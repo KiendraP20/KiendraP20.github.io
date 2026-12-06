@@ -59,7 +59,7 @@ a { color: inherit; }
 .brand span { display: block; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-top: 5px; }
 .status { text-align: right; font-size: 13.5px; color: var(--ink-2); max-width: 520px; }
 .status strong { color: var(--ink); font-weight: 600; }
-.tabs { display: flex; gap: 4px 26px; flex-wrap: wrap; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); padding: 0; margin: 0 0 6px; }
+.tabs { display: flex; gap: 4px 22px; flex-wrap: wrap; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); padding: 0; margin: 0 0 6px; }
 .tabs a { display: block; padding: 11px 0 9px; font-size: 13px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .tabs a:hover { color: var(--ink); }
 .tabs a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--brass); }
@@ -278,6 +278,22 @@ input.wq { width: 66px; } input.wm { width: 78px; }
 .t td.txt .term { border-bottom-style: dotted; }
 .t.tight td.txt { min-width: 150px; font-size: 13.5px; }
 
+/* platform, strategies, PM desk */
+.t td.bad { color: var(--neg); font-weight: 600; } .t td.bad small { color: var(--neg); }
+.t td.na { color: var(--muted); }
+.t tr.off td { color: var(--muted); } .t tr.off td.name a { color: var(--muted); }
+.t tr.total td { border-top: 1px solid var(--ink); font-weight: 600; }
+.t tr.sel td { background: var(--panel); }
+.podon { display: inline-flex; align-items: center; gap: 8px; }
+.podon input { margin: 0; flex: none; }
+button.link { all: unset; cursor: pointer; font: inherit; color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+button.link:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.figs2 { grid-template-columns: 1fr 1fr; }
+.figs2 .fig { margin-left: 0; border-left: 0; padding-left: 0; border-bottom: 1px solid var(--rule-2); }
+.field .term { text-transform: uppercase; }
+.heat.pods td { width: 38px; height: 28px; font-size: 11px; }
+.heat.pods th { font-size: 12px; padding: 2px 5px; }
+
 </style>
 </head>
 <body>
@@ -290,7 +306,7 @@ input.wq { width: 66px; } input.wm { width: 78px; }
     <div class="status" id="status" aria-live="polite"></div>
   </header>
   <nav class="tabs" id="tabs" aria-label="Views">
-    <a href="#book">Book</a><a href="#risk">Risk</a><a href="#sizing">Sizing</a><a href="#performance">Performance</a><a href="#currency">Currency</a><a href="#scenarios">Scenarios</a><a href="#optimizer">Optimizer</a><a href="#factors">Factors</a><a href="#glossary">Glossary</a>
+    <a href="#book">Book</a><a href="#risk">Risk</a><a href="#sizing">Sizing</a><a href="#performance">Performance</a><a href="#currency">Currency</a><a href="#scenarios">Scenarios</a><a href="#optimizer">Optimizer</a><a href="#platform">Platform</a><a href="#strategies">Strategies</a><a href="#desk">PM desk</a><a href="#factors">Factors</a><a href="#glossary">Glossary</a>
   </nav>
   <main id="view"></main>
   <footer>Claudia Securities is the name of this calculator, not a registered firm. It runs a simplified factor model on assumptions you can edit. It is not investment advice, and its numbers are estimates that can be badly wrong in a crisis.</footer>
@@ -776,6 +792,223 @@ D.LIMITS = [
 
 root.OrreryData = D;
 if (typeof module !== 'undefined' && module.exports) module.exports = D;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+/* Claudia Securities: the multi-manager platform. Strategy descriptions, sample pod books, limits and fee terms.
+   Every number here is a hand-typed assumption, not a measurement of any real fund. */
+(function (root) {
+'use strict';
+var D = root.OrreryData;
+
+/* Extra names used only inside the sample pod books: [name, factor loadings, stock-specific volatility]. */
+D.PODNAMES = {
+  ABBV: ['AbbVie', { MKT: 0.5, LOWVOL: 0.7, VALUE: 0.3 }, 0.20], MRK: ['Merck', { MKT: 0.4, LOWVOL: 0.8, VALUE: 0.3 }, 0.19],
+  PFE: ['Pfizer', { MKT: 0.55, VALUE: 0.5, LOWVOL: 0.5 }, 0.22], TMO: ['Thermo Fisher', { MKT: 0.95, QUAL: 0.4 }, 0.20],
+  ISRG: ['Intuitive Surgical', { MKT: 1.2, MOM: 0.3, VALUE: -0.3 }, 0.26], VRTX: ['Vertex', { MKT: 0.55, LOWVOL: 0.3, MOM: 0.2 }, 0.27],
+  AMGN: ['Amgen', { MKT: 0.5, LOWVOL: 0.6, VALUE: 0.2 }, 0.20], CVS: ['CVS Health', { MKT: 0.65, VALUE: 0.7 }, 0.28],
+  BMY: ['Bristol Myers Squibb', { MKT: 0.4, VALUE: 0.6, LOWVOL: 0.5 }, 0.24], MRNA: ['Moderna', { MKT: 1.3, SIZE: 0.8 }, 0.60],
+  BAC: ['Bank of America', { MKT: 1.15, VALUE: 0.9, RATES: -0.35 }, 0.20], GS: ['Goldman Sachs', { MKT: 1.2, VALUE: 0.6 }, 0.20],
+  MS: ['Morgan Stanley', { MKT: 1.25, VALUE: 0.5 }, 0.21], WFC: ['Wells Fargo', { MKT: 1.05, VALUE: 0.9, RATES: -0.3 }, 0.22],
+  C: ['Citigroup', { MKT: 1.25, VALUE: 1.0 }, 0.23], SCHW: ['Charles Schwab', { MKT: 1.1, VALUE: 0.5, RATES: -0.5 }, 0.27],
+  AXP: ['American Express', { MKT: 1.2, VALUE: 0.3, QUAL: 0.3 }, 0.20], SPGI: ['S&P Global', { MKT: 1.1, QUAL: 0.45 }, 0.18],
+  PGR: ['Progressive', { MKT: 0.5, LOWVOL: 0.6, QUAL: 0.3 }, 0.20], COF: ['Capital One', { MKT: 1.4, VALUE: 0.8, CREDIT: 0.5 }, 0.27],
+  MA: ['Mastercard', { MKT: 0.95, QUAL: 0.7 }, 0.16], KRE: ['Regional banks fund', { MKT: 1.1, SIZE: 0.9, VALUE: 1.0, RATES: -0.4 }, 0.12],
+  HD: ['Home Depot', { MKT: 1.0, QUAL: 0.4 }, 0.18], MCD: ['McDonald’s', { MKT: 0.55, LOWVOL: 0.8 }, 0.15],
+  NKE: ['Nike', { MKT: 1.05, QUAL: 0.2 }, 0.28], SBUX: ['Starbucks', { MKT: 0.9, QUAL: 0.2 }, 0.25],
+  PG: ['Procter & Gamble', { MKT: 0.4, LOWVOL: 1.0, QUAL: 0.3 }, 0.14], TGT: ['Target', { MKT: 0.95, VALUE: 0.4 }, 0.28],
+  LULU: ['Lululemon', { MKT: 1.3, MOM: 0.2 }, 0.35], CMG: ['Chipotle', { MKT: 1.1, MOM: 0.4, QUAL: 0.3 }, 0.27],
+  CVX: ['Chevron', { MKT: 0.7, VALUE: 0.8, CMDTY: 0.6 }, 0.18], COP: ['ConocoPhillips', { MKT: 0.9, VALUE: 0.7, CMDTY: 0.9 }, 0.24],
+  SLB: ['SLB', { MKT: 1.1, VALUE: 0.6, CMDTY: 1.0 }, 0.30], CAT: ['Caterpillar', { MKT: 1.15, VALUE: 0.5, CMDTY: 0.2 }, 0.22],
+  DE: ['Deere', { MKT: 1.0, VALUE: 0.3, CMDTY: 0.15 }, 0.22], GE: ['GE Aerospace', { MKT: 1.15, MOM: 0.5 }, 0.24],
+  BA: ['Boeing', { MKT: 1.3, SIZE: 0.2 }, 0.32], UNP: ['Union Pacific', { MKT: 0.85, QUAL: 0.3, VALUE: 0.2 }, 0.17],
+  HON: ['Honeywell', { MKT: 0.9, QUAL: 0.4 }, 0.16], LMT: ['Lockheed Martin', { MKT: 0.4, LOWVOL: 0.8 }, 0.20],
+  UPS: ['UPS', { MKT: 0.95, VALUE: 0.4 }, 0.24], XLI: ['Industrials sector fund', { MKT: 1.05, VALUE: 0.3 }, 0.05],
+  /* baskets and instruments that are not single shares */
+  QLONG: ['Long basket, about 900 stocks', { MKT: 1.0, QUAL: 0.15, MOM: 0.1, VALUE: 0.08 }, 0.018],
+  QSHORT: ['Short basket, about 900 stocks', { MKT: 1.01, SIZE: 0.06 }, 0.018],
+  DEALCASH: ['Targets of 14 cash takeovers', { MKT: 0.22, SIZE: 0.1 }, 0.045],
+  DEALSTK: ['Targets of 6 share-for-share takeovers', { MKT: 1.0, SIZE: 0.2 }, 0.07],
+  DEALACQ: ['Acquirers in those 6 deals', { MKT: 1.05 }, 0.06],
+  DEALBIG: ['One large contested deal', { MKT: 0.3 }, 0.16],
+  CVBOND: ['Convertible bonds, shares hedged', { CREDIT: 1.5, RATES: 0.25, MKT: 0.06, SIZE: 0.1 }, 0.035],
+  CVVOL: ['Options bought on single shares', { MKT: -0.1 }, 0.05],
+  IDXVOL: ['Options sold on the index', { MKT: 0.18 }, 0.045],
+  HYLONG: ['Improving high-yield issuers', { CREDIT: 1.1, RATES: 0.45, MKT: 0.3 }, 0.035],
+  HYSHORT: ['Deteriorating issuers', { CREDIT: 1.5, RATES: 0.3, MKT: 0.42, SIZE: 0.2 }, 0.05],
+  LOANS: ['Leveraged loans', { CREDIT: 0.8, MKT: 0.2 }, 0.03],
+  CAPSTR: ['Senior bonds against junior bonds', { CREDIT: -0.3 }, 0.03],
+  USTCASH: ['Treasury bonds bought', { RATES: 1.0 }, 0.004],
+  USTFUT: ['Treasury futures sold', { RATES: 1.0 }, 0.004],
+  CURVE: ['Curve trades, 2-year against 10-year', { RATES: 0.1 }, 0.012],
+  SWAPSP: ['Swaps against Treasuries', { RATES: 0.05, CREDIT: 0.1 }, 0.008],
+  FRONT: ['Short-term interest-rate futures', { RATES: 0.3 }, 0.012],
+  OIL: ['Crude oil futures', { MKT: 0.4, CMDTY: 1.8 }, 0.20],
+  JGB: ['Japanese government bond futures', { RATES: 0.35 }, 0.03],
+  BUND: ['German government bond futures', { RATES: 0.8 }, 0.025],
+  COPPER: ['Copper futures', { MKT: 0.5, CMDTY: 1.1, EM: 0.3 }, 0.15]
+};
+
+D.PODBASKETS = 'KRE XLI QLONG QSHORT DEALCASH DEALSTK DEALACQ CVBOND CVVOL IDXVOL HYLONG HYSHORT LOANS CAPSTR USTCASH USTFUT CURVE SWAPSP FRONT OIL JGB BUND COPPER'.split(' ');
+
+/* Limits a risk team would hold a pod to. net, beta and name are shares of the pod's gross book; idio is the least
+   share of risk that must come from stock picking; var is one-day 95% value at risk as a share of allocated capital. */
+var EQ = { net: 0.10, beta: 0.05, idio: 0.70, name: 0.08, v: 0.0125 };
+
+/* id, n = name, fam = family, lev = gross book per dollar of capital, sr = Sharpe assumed for a skilled team,
+   cap = default capital as a multiple of the fund's own, fin = yearly financing cost per dollar of gross,
+   breadth = names a real book would hold when the sample lists fewer. */
+D.STRATS = [
+  { id: 'tmt', n: 'Technology long/short', fam: 'Fundamental equity', lev: 1.8, sr: 1.1, cap: 0.30, fin: 0.004, breadth: 70, lim: EQ,
+    one: 'Stock picking in technology, media and telecoms with the market hedged out.',
+    what: 'Analysts model a few dozen technology companies in detail. The pod owns the ones it expects to beat forecasts and sells short the ones it expects to miss, then hedges the index and the sector so that the result depends on picking, not on where technology shares go.',
+    edge: 'Knowing the next few quarters better than the market does: supplier checks, product cycles, data on spending, and how estimates move around earnings.',
+    risk: 'Earnings gaps in single names, and positions that many funds hold at once. Popular longs and popular shorts can move against everyone together.',
+    breaks: 'January 2021: heavily shorted shares were squeezed higher while funds sold their favourite longs to cover the losses.',
+    desk: 'Market, sector and style exposure are kept near zero. Single names are capped, and exposure is cut when several holdings report in the same week. In this sample the largest long has grown past the single-name cap, so risk would ask for it to be trimmed.',
+    book: [['NVDA', 0.085], ['MSFT', 0.065], ['AVGO', 0.045], ['TSM', 0.05], ['META', 0.055], ['AMZN', 0.05], ['NFLX', 0.045], ['ORCL', 0.035],
+      ['AAPL', -0.06], ['AMD', -0.045], ['MU', -0.04], ['TSLA', -0.03], ['PLTR', -0.025], ['GOOGL', -0.055], ['ASML', -0.045], ['QQQ', -0.05], ['SMH', -0.045], ['MTUM', -0.05], ['IWM', 0.035]] },
+  { id: 'hc', n: 'Healthcare long/short', fam: 'Fundamental equity', lev: 1.8, sr: 1.0, cap: 0.30, fin: 0.004, breadth: 70, lim: EQ,
+    one: 'Drug makers, device makers and insurers, long against short.',
+    what: 'The same long and short structure applied to healthcare. Much of the work is scientific: reading trial designs, judging whether a drug will be approved and how quickly doctors will prescribe it.',
+    edge: 'Trial results, drug launches and reimbursement decisions are hard to price without specialist knowledge, so specialists are paid for it.',
+    risk: 'Binary events. A trial result or a regulator’s decision can move a share 30% overnight, in either direction.',
+    breaks: 'A policy shock that reprices the whole sector at once, such as a drug-pricing law, or a failed trial in a large position.',
+    desk: 'Position sizes are cut ahead of binary events, and the pod’s loss if any one trial fails is capped.',
+    book: [['LLY', 0.075], ['ISRG', 0.06], ['VRTX', 0.06], ['TMO', 0.06], ['ABBV', 0.07], ['UNH', 0.065], ['MRK', 0.055],
+      ['PFE', -0.07], ['BMY', -0.06], ['CVS', -0.055], ['MRNA', -0.03], ['AMGN', -0.065], ['JNJ', -0.07], ['SPY', -0.085], ['MTUM', -0.095], ['IWD', 0.10]] },
+  { id: 'fin', n: 'Financials long/short', fam: 'Fundamental equity', lev: 1.8, sr: 1.0, cap: 0.30, fin: 0.004, breadth: 70, lim: EQ,
+    one: 'Banks, insurers, brokers and payment networks, long against short.',
+    what: 'Picks among banks, insurers, asset managers and payment companies. The analysis is about balance sheets: what deposits cost, how loans are performing and how much capital can be returned.',
+    edge: 'Bank accounts are complicated and reported in detail. Small differences in funding costs or credit quality compound into large differences in earnings.',
+    risk: 'Interest rates and the value style. A book of banks can be hedged against the market and still move with the shape of the yield curve.',
+    breaks: 'March 2023: the failure of several US regional banks repriced every deposit franchise within days.',
+    desk: 'Rate and value exposure are measured alongside market beta, because a beta-neutral bank book is rarely rate-neutral.',
+    book: [['JPM', 0.075], ['GS', 0.06], ['V', 0.065], ['PGR', 0.06], ['AXP', 0.06], ['SPGI', 0.05], ['MS', 0.05],
+      ['BAC', -0.06], ['WFC', -0.06], ['C', -0.05], ['SCHW', -0.05], ['COF', -0.05], ['MA', -0.065], ['KRE', -0.05], ['BRK.B', -0.04], ['SPY', -0.055], ['QUAL', -0.085], ['IEF', -0.055], ['IWD', 0.135], ['XLF', 0.055]] },
+  { id: 'cons', n: 'Consumer long/short', fam: 'Fundamental equity', lev: 1.8, sr: 0.9, cap: 0.30, fin: 0.004, breadth: 70, lim: EQ,
+    one: 'Retailers, restaurants and brands, long against short.',
+    what: 'Picks among shops, restaurants, clothing and household brands. The pod tracks what households are buying week by week and compares it with what companies have promised.',
+    edge: 'Card spending, store visits, app downloads and prices can be measured before a company reports them.',
+    risk: 'A change in household spending that hits every holding, and squeezes in heavily shorted retailers.',
+    breaks: 'A sudden turn in consumer demand that the data did not show, or a crowd of buyers forcing shorts to close.',
+    desk: 'This sample pod is running too long: its market exposure is above the limit, so risk would ask the manager to add a hedge or sell.',
+    book: [['COST', 0.07], ['AMZN', 0.07], ['CMG', 0.065], ['HD', 0.075], ['WMT', 0.075], ['LULU', 0.045], ['MCD', 0.06], ['NFLX', 0.04],
+      ['TGT', -0.06], ['NKE', -0.055], ['SBUX', -0.055], ['TSLA', -0.03], ['KO', -0.06], ['PG', -0.065], ['IWF', -0.07], ['QUAL', -0.03], ['MTUM', -0.03]] },
+  { id: 'ind', n: 'Industrials and energy long/short', fam: 'Fundamental equity', lev: 1.8, sr: 0.9, cap: 0.30, fin: 0.004, breadth: 70, lim: EQ,
+    one: 'Manufacturers, transport and oil companies, long against short.',
+    what: 'Picks among makers of machinery and aircraft, railways and couriers, and oil and gas producers. These companies follow the business cycle, so the work is about orders, costs and commodity prices.',
+    edge: 'Order books and input costs show up in public data months before they reach earnings.',
+    risk: 'Commodity prices and the value style. Energy holdings carry the oil price whatever the hedge.',
+    breaks: 'Early 2020: demand for oil vanished, energy shares roughly halved within weeks and in April the price of US crude briefly went negative.',
+    desk: 'Commodity exposure is measured and capped as its own line, separately from market beta.',
+    book: [['GE', 0.06], ['CAT', 0.06], ['XOM', 0.06], ['COP', 0.05], ['HON', 0.06], ['LMT', 0.055], ['UNP', 0.06],
+      ['BA', -0.05], ['DE', -0.055], ['CVX', -0.058], ['SLB', -0.05], ['UPS', -0.055], ['SPY', -0.06], ['USMV', -0.045], ['XLI', -0.01]] },
+  { id: 'quant', n: 'Statistical arbitrage', fam: 'Systematic equity', lev: 3.5, sr: 1.6, cap: 0.30, fin: 0.004, lim: { net: 0.03, beta: 0.02, idio: 0.6, v: 0.0125 },
+    one: 'A computer holding thousands of tiny long and short positions.',
+    what: 'Programs rank thousands of shares every day on signals such as recent reversals, changes in analyst estimates, quality and flows. The pod buys the top of the ranking and shorts the bottom. No single position matters.',
+    edge: 'Breadth. A signal that is right 51% of the time is worth little on one share and a great deal across thousands of independent bets.',
+    risk: 'Signals shared with other funds. When one fund is forced to sell, the same longs fall and the same shorts rise for everyone who holds them.',
+    breaks: 'August 2007: over a few days crowded computer-driven books lost heavily as funds sold the same positions, then prices snapped back.',
+    desk: 'Run at high leverage with very tight neutrality, quick cuts on a loss and a cap on how much money each signal may carry.',
+    book: [['QLONG', 0.5], ['QSHORT', -0.5]] },
+  { id: 'event', n: 'Merger arbitrage', fam: 'Event-driven', lev: 1.35, sr: 1.0, cap: 0.30, fin: 0.004, lim: { beta: 0.2, idio: 0.5, name: 0.12, v: 0.0125 },
+    one: 'Buying takeover targets below the offer price and waiting for the deal to close.',
+    what: 'After a takeover is announced the target usually trades a little below the offer. The pod buys the target and, when the buyer is paying in its own shares, shorts the buyer. It earns the gap if the deal completes.',
+    edge: 'Judging competition regulators, financing and shareholder votes better than the gap implies.',
+    risk: 'A broken deal. The target can fall 20% to 40% in a day, against a gain of a few percent if all goes well.',
+    breaks: 'A regulator blocking a large deal that many funds hold, or a crash in which every gap widens at once, as in March 2020.',
+    desk: 'Each deal is capped, and the pod is limited by what it would lose if its largest deal broke tomorrow.',
+    book: [['DEALCASH', 0.55], ['DEALSTK', 0.15], ['DEALACQ', -0.14], ['DEALBIG', 0.10], ['SPY', -0.06]] },
+  { id: 'vol', n: 'Convertible and volatility arbitrage', fam: 'Relative value', lev: 1.3, sr: 1.1, cap: 0.30, fin: 0.006, lim: { beta: 0.10, v: 0.0125 },
+    one: 'Buying cheap options hidden in convertible bonds and hedging the shares.',
+    what: 'A convertible bond can be swapped for the issuer’s shares, so it contains an option that is often priced cheaply. The pod buys the bond and shorts the shares to remove the stock exposure. What is left is the cheap option and the bond’s yield.',
+    edge: 'Companies sell convertibles to raise money quickly and accept a low price for the option inside them.',
+    risk: 'Credit spreads widening, and financing. The positions are leveraged and cannot be sold quickly.',
+    breaks: 'Autumn 2008: lenders withdrew financing, bans on short selling stopped the hedges working and convertibles fell far more than their parts justified.',
+    desk: 'Credit exposure and the loss from a financing squeeze are limited directly. Volatility itself is not in this page’s factor model, so the figures understate this pod.',
+    book: [['CVBOND', 0.62], ['CVVOL', 0.12], ['IDXVOL', -0.10], ['HYG', -0.16]] },
+  { id: 'firv', n: 'Fixed-income relative value', fam: 'Relative value', lev: 16, sr: 1.4, cap: 0.20, fin: 0.0004, lim: { net: 0.05, v: 0.0125 },
+    one: 'Very large trades on very small gaps between near-identical bonds.',
+    what: 'Trades the gap between interest-rate instruments that should be worth almost the same: a Treasury bond against its future, one maturity against its neighbours, a bond against a swap. Each gap is a few hundredths of a percent, so the positions are very large and paid for with borrowed money.',
+    edge: 'Banks have limited room on their balance sheets, so someone is paid to carry these positions.',
+    risk: 'Financing, not the direction of interest rates, which is hedged. If lenders ask for more collateral the fund must sell at the worst moment.',
+    breaks: 'March 2020, when the Treasury market seized up until the Federal Reserve stepped in. In 1998 the same style sank the fund Long-Term Capital Management.',
+    desk: 'Limited by total size and by the loss in a financing squeeze. Ordinary volatility makes this pod look far safer than it is.',
+    book: [['USTCASH', 0.43], ['USTFUT', -0.43], ['CURVE', 0.04], ['SWAPSP', 0.05], ['FRONT', -0.07]] },
+  { id: 'macro', n: 'Global macro', fam: 'Macro', lev: 1.5, sr: 0.8, cap: 0.30, fin: 0.0005, lim: { v: 0.0125 },
+    one: 'Views on interest rates, currencies, commodities and stock indices.',
+    what: 'Takes positions on whole markets from a reading of economies and policy: where central banks are heading, which currencies are too cheap, whether oil is short of supply.',
+    edge: 'Reading policy and how other investors are positioned before prices adjust. A few large calls a year carry the result.',
+    risk: 'It is directional by design, so results are uneven, and several positions can be one opinion expressed five ways.',
+    breaks: 'A policy surprise against a popular position: the Swiss franc’s jump in January 2015, or UK government bonds in autumn 2022.',
+    desk: 'Limits are set in value at risk and in loss under named scenarios, not in beta.',
+    book: [['IEF', 0.20], ['BUND', -0.12], ['EURUSD', -0.12], ['JPYUSD', 0.10], ['GLD', 0.08], ['OIL', 0.04], ['EEM', 0.10], ['SPY', -0.08], ['MXNUSD', 0.08], ['FRONT', 0.08]] },
+  { id: 'trend', n: 'Trend following', fam: 'Macro', lev: 0.75, sr: 0.6, cap: 0.30, fin: 0.0005, lim: { v: 0.0125 },
+    one: 'Rules that buy what has been rising and sell what has been falling.',
+    what: 'A program follows price trends across dozens of futures markets: stock indices, bonds, currencies, metals, energy and crops. Position sizes shrink when a market becomes more volatile.',
+    edge: 'Trends persist because investors and central banks adjust slowly. The style has tended to do well in long crises such as 2008 and 2022.',
+    risk: 'Sharp reversals, and choppy markets with no trend, in which it loses a little every week.',
+    breaks: 'March 2023: after a year of falling bond prices, a banking scare produced one of the sharpest bond rallies in decades within days.',
+    desk: 'Sized to a fixed volatility. Its value to a platform is that it often gains when the stock-picking pods are losing.',
+    book: [['SPY', 0.20], ['EFA', 0.12], ['GLD', 0.13], ['COPPER', 0.06], ['IEF', -0.18], ['JGB', -0.10], ['UUP', 0.12], ['OIL', -0.05], ['IBIT', 0.04]] },
+  { id: 'credit', n: 'Credit long/short', fam: 'Credit', lev: 2.8, sr: 0.9, cap: 0.30, fin: 0.006, lim: { beta: 0.15, v: 0.0125 },
+    one: 'Corporate bonds and loans: improving borrowers against deteriorating ones.',
+    what: 'Owns the bonds and loans of companies whose finances are improving and bets against those that are getting worse, or trades one layer of a company’s debt against another.',
+    edge: 'Many bond buyers must sell when a rating changes, whatever the price. Careful reading of loan terms is rewarded.',
+    risk: 'Bonds cannot be sold quickly in a sell-off, and defaults arrive in clusters.',
+    breaks: '2008 and March 2020: borrowing costs rose for every company at once and index hedges did not track the bonds held.',
+    desk: 'Limited by credit exposure and by how many days the book would take to sell.',
+    book: [['HYLONG', 0.36], ['LOANS', 0.12], ['HYSHORT', -0.2], ['HYG', -0.2], ['CAPSTR', 0.12]] }
+];
+
+/* Styles the sample fund does not run, named so the vocabulary is complete. */
+D.OTHERSTRATS = [
+  ['Index rebalancing', 'Trading ahead of the forced buying and selling when shares enter or leave an index.'],
+  ['Dispersion', 'Selling options on an index and buying options on its members, a bet that shares will move less in step than the options imply.'],
+  ['Commodities relative value', 'One delivery month against another, or crude oil against the fuels refined from it.'],
+  ['Emerging markets', 'Local bonds, currencies and shares in developing economies, often with a view on politics.'],
+  ['Distressed debt', 'Buying the debt of companies in or near bankruptcy and working through the restructuring.'],
+  ['Activism', 'Taking a large stake in a company and pressing its board to change strategy.'],
+  ['Capital-structure arbitrage', 'A company’s bonds against its shares or its credit insurance.'],
+  ['Selling volatility', 'Collecting option premiums in calm markets, at the cost of large losses in a crash.'],
+  ['Structured credit', 'Slices of pooled mortgages and loans, priced on how many borrowers will default.'],
+  ['Long-biased equity', 'Concentrated stock picking that stays net long, so it carries the market as well as the picks.'],
+  ['Crypto basis', 'Holding a coin and selling its future when the future trades above the coin.'],
+  ['Risk premia', 'Rules-based versions of value, momentum, carry and quality across every asset class, held for their long-run reward.']
+];
+
+/* Fee and risk-rule defaults. Placeholders the reader can change, not any real fund's terms. */
+D.PLATFORM = { nav: 1e9, skill: 1, crowd: 0.05, cut: 0.05, stop: 0.075, bad: 0.10, badsr: -0.5, payout: 0.20, pass: 0.025, fee: 0.20, yousr: 0.5 };
+
+D.GLOSSARY.push({ g: 'Hedge funds and multi-manager platforms', items: [
+  ['multi', 'Multi-manager platform', 'A hedge fund built from many independent teams, each given capital, leverage and strict limits by a central risk group. The firm sells investors the combined result. Citadel, Millennium and Point72 are the best-known examples.'],
+  ['pod', 'Pod', 'One team on a platform: a portfolio manager, a few analysts and a book of positions. A pod is paid on its own profit and is closed if it loses too much.'],
+  ['gmv', 'Gross market value (GMV)', 'Longs plus shorts, ignoring signs. A pod that is long $60m and short $40m has $100m of gross. It measures how much is in play, which is not the same as how much is at risk.', 'gross = long + |short|     net = long - |short|'],
+  ['podcap', 'Allocated capital', 'The amount a pod is measured against. Its drawdown limits and its return are percentages of this figure. Platforms hand out more capital than they hold, because the pods do not all lose at once.'],
+  ['podlev', 'Pod leverage', 'Gross book divided by allocated capital. Strategies that trade small price gaps need far more of it than strategies that take direction: on this page a stock-picking pod runs under two times and the bond relative-value pod sixteen. Firms define capital differently, so their figures are not comparable.'],
+  ['mneutral', 'Market neutral', 'Built so that a move in the stock market leaves the book roughly unchanged: the beta of the longs offsets the beta of the shorts. Dollar neutral, with equal longs and shorts, is a weaker test.'],
+  ['facneutral', 'Factor neutral', 'Neutral to the market and also to shared drivers such as size, value, momentum and sector. What remains is the part of each share’s return that belongs to that company alone.'],
+  ['idioshare', 'Stock-specific share of risk', 'The share of a book’s variance that comes from company-specific moves instead of shared factors. Platforms want it high, often above 70%, because stock-specific bets across pods do not add up and factor bets do.'],
+  ['ddrule', 'Drawdown limit', 'A rule that takes capital away after losses. A common shape: down 5% from the peak and the pod’s capital is halved, down 7.5% to 10% and the pod is closed. It turns a pod into something like an option for the firm: losses are capped, gains are not.'],
+  ['payout', 'PM payout', 'The share of a pod’s profit paid to its manager and team, often 15% to 25%. It is paid on each pod separately.'],
+  ['passthru', 'Pass-through costs', 'Platforms charge investors the fund’s running costs directly, such as salaries, data and technology, instead of a fixed management fee. The total can reach several percent of capital a year.'],
+  ['netting', 'Netting risk', 'Winning pods are paid even when losing pods cancel their gains. Investors can therefore pay large bonuses in a year when the fund as a whole made little or nothing.'],
+  ['centre', 'Centre book', 'A book run by the firm itself. It hedges the factor exposure left over after all the pods are added together, and sometimes puts extra money behind the pods’ best ideas.'],
+  ['crowd', 'Crowding', 'Many funds holding the same positions. Crowded positions behave normally until someone must sell, then fall together, so pods that looked independent lose on the same day.'],
+  ['degross', 'Degrossing', 'Cutting longs and shorts at the same time to reduce the gross book, usually after losses. When many funds do it together, popular longs fall and popular shorts rise.'],
+  ['finance', 'Financing and short rebate', 'A leveraged fund borrows money to buy and borrows shares to sell short. It pays a spread above the cash rate on the money and a fee on the borrowed shares. A fund’s own cash still earns interest.'],
+  ['breadth', 'Breadth', 'The number of independent bets made in a year. Twenty positions in one industry that all depend on the oil price are closer to one bet than to twenty.'],
+  ['ic', 'Skill per bet', 'How well forecasts line up with results, on a scale where 0 is a coin flip and 1 is perfect. Professionals call it the information coefficient. A value of 0.05 is good.'],
+  ['flaw', 'Fundamental law of active management', 'A manager’s risk-adjusted return is roughly skill per bet times the square root of the number of independent bets. It is why a computer with a faint edge on thousands of shares can match an analyst with a strong edge on thirty.', 'information ratio = skill per bet x sqrt(independent bets a year)'],
+  ['slug', 'Win/loss ratio', 'The average gain on winning positions divided by the average loss on losing ones. Traders call it slugging. With a ratio of 2 a manager can be wrong most of the time and still make money.', 'break-even hit rate = 1 / (1 + win/loss ratio)'],
+  ['pair', 'Pair trade', 'A long in one share against a short in a similar one. The aim is to keep the difference between the two companies and remove what they have in common.'],
+  ['hratio', 'Hedge ratio', 'Dollars of hedge per dollar of position. Equal dollars is the simplest choice; matching betas removes the market; the lowest-variance ratio also uses how closely the two move together.', 'lowest-variance ratio = correlation x vol(position) / vol(hedge)'],
+  ['squeeze', 'Short squeeze', 'A rising price forces short sellers to buy back, which pushes the price higher and forces more of them to buy.'],
+  ['capacity', 'Capacity', 'The amount of money a strategy can run before its own trading moves prices and erodes the edge.']
+] });
+
+D.METHOD.push(['The platform page', 'Each sample pod is a list of positions with weights. Its factor exposure and volatility come from the same factor model as your own book. Pods are combined through their factor exposures, any names they share, and a crowding setting that makes their stock-specific results move together. The fee and drawdown figures are a simulation of 3,000 one-year paths in weekly steps.']);
+D.LIMITS.push('The platform is an illustration. The pods, their sample books, the assumed Sharpe ratios, the fee terms and the drawdown rules are hand-typed assumptions and do not describe any real fund. Financing squeezes, the risk that sinks relative-value pods, are not in the model.');
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
@@ -1502,6 +1735,154 @@ root.OrreryEngine = E;
 if (typeof module !== 'undefined' && module.exports) module.exports = E;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
+/* Orrery engine, part two: a multi-manager platform. Pure functions, no DOM. */
+(function (root) {
+'use strict';
+var E = root.OrreryEngine;
+
+/* pods: [{id, gmv, k, book: [[riskId, weight], ...]}]. Weights are scaled so their absolute values sum to gmv.
+   k scales stock-specific volatility (a listed line standing for several names). loadOf(id) -> {beta: [], idio}.
+   crowd in [0, 1): how far the pods' stock-specific results move together. isName(id) marks single names. */
+E.platform = function (pods, model, loadOf, crowd, isName) {
+  var K = model.factors.length, F = model.F, P = pods.length, mk = Math.max(model.factors.indexOf('MKT'), 0), out = [], i, j;
+  crowd = Math.min(Math.max(crowd || 0, 0), 0.95);
+  pods.forEach(function (p) {
+    var tot = 0, f = new Array(K).fill(0), lines = [], long = 0, short = 0, names = {}, maxName = 0, maxId = null;
+    p.book.forEach(function (b) { tot += Math.abs(b[1]); });
+    p.book.forEach(function (b) {
+      var w = tot > 0 ? b[1] / tot : 0, usd = p.gmv * w, L = loadOf(b[0]), idio = L.idio * (p.k || 1);
+      for (var q = 0; q < K; q++) f[q] += usd * L.beta[q];
+      if (usd >= 0) long += usd; else short -= usd;
+      names[b[0]] = (names[b[0]] || 0) + usd * idio;
+      if ((!isName || isName(b[0])) && Math.abs(w) > maxName) { maxName = Math.abs(w); maxId = b[0]; }
+      lines.push({ id: b[0], usd: usd, w: w, beta: L.beta, idio: idio });
+    });
+    var Ff = E.matVec(F, f), varF = Math.max(E.dot(f, Ff), 0), varI = 0;
+    Object.keys(names).forEach(function (n) { varI += names[n] * names[n]; });
+    var v = varF + varI;
+    lines.forEach(function (l) { l.rc = v > 0 ? (l.usd * E.dot(l.beta, Ff) + l.usd * l.usd * l.idio * l.idio) / v : 0; });
+    out.push({ id: p.id, gmv: p.gmv, long: long, short: short, net: long - short, f: f, Ff: Ff, varF: varF, varI: varI, vol: Math.sqrt(v), sI: Math.sqrt(varI),
+      sysShare: v > 0 ? varF / v : 0, idioShare: v > 0 ? varI / v : 0, betaUsd: f[mk], maxName: maxName, maxId: maxId, lines: lines, names: names,
+      facRc: f.map(function (x, q) { return v > 0 ? x * Ff[q] / v : 0; }), var95: 1.6448536 * Math.sqrt(v) / Math.sqrt(252) });
+  });
+  var cov = E.zeros(P, P);
+  for (i = 0; i < P; i++) for (j = i; j < P; j++) {
+    var c = E.dot(out[i].f, out[j].Ff);
+    if (i === j) c += out[i].varI;
+    else {
+      var ov = 0, a = out[i].names, b = out[j].names;
+      Object.keys(a).forEach(function (n) { if (b[n] !== undefined) ov += a[n] * b[n]; });
+      c += (1 - crowd) * ov + crowd * out[i].sI * out[j].sI;
+    }
+    cov[i][j] = c; cov[j][i] = c;
+  }
+  return E.platformTotals(out, cov, model);
+};
+/* Totals for a set of pods and their covariance. Kept separate so a hedge can be added as one more pod. */
+E.platformTotals = function (out, cov, model) {
+  var K = model.factors.length, F = model.F, P = out.length, i, j, tot = 0, f = new Array(K).fill(0), gmv = 0, long = 0, short = 0, sumVol = 0;
+  var row = new Array(P).fill(0);
+  for (i = 0; i < P; i++) { for (j = 0; j < P; j++) row[i] += cov[i][j]; tot += row[i]; }
+  tot = Math.max(tot, 0);
+  out.forEach(function (p) { for (var q = 0; q < K; q++) f[q] += p.f[q]; gmv += p.gmv; long += p.long; short += p.short; sumVol += p.vol; });
+  var Ff = E.matVec(F, f), varF = Math.max(E.dot(f, Ff), 0), vol = Math.sqrt(tot);
+  var corr = E.zeros(P, P), offSum = 0, offN = 0;
+  for (i = 0; i < P; i++) for (j = 0; j < P; j++) {
+    corr[i][j] = out[i].vol > 0 && out[j].vol > 0 ? cov[i][j] / (out[i].vol * out[j].vol) : (i === j ? 1 : 0);
+    if (i < j) { offSum += corr[i][j]; offN++; }
+  }
+  // what the pods hold against each other
+  var net = {}, grs = {};
+  out.forEach(function (p) { p.lines.forEach(function (l) { net[l.id] = (net[l.id] || 0) + l.usd; grs[l.id] = (grs[l.id] || 0) + Math.abs(l.usd); }); });
+  var crossed = 0, names = Object.keys(net).map(function (id) { crossed += grs[id] - Math.abs(net[id]); return { id: id, net: net[id], gross: grs[id] }; });
+  names.sort(function (a, b) { return Math.abs(b.net) - Math.abs(a.net); });
+  return { pods: out, cov: cov, corr: corr, avgCorr: offN ? offSum / offN : 0, vol: vol, sumVol: sumVol, divRatio: vol > 0 ? sumVol / vol : null,
+    rc: row.map(function (r) { return tot > 0 ? r / tot : 0; }), f: f, Ff: Ff, varF: varF, sysShare: tot > 0 ? Math.min(varF / tot, 1) : 0,
+    facRc: f.map(function (x, q) { return tot > 0 ? x * Ff[q] / tot : 0; }), gmv: gmv, long: long, short: short, net: long - short,
+    var95: 1.6448536 * vol / Math.sqrt(252), names: names, crossed: crossed, crossShare: gmv > 0 ? crossed / gmv : 0 };
+};
+
+/* The trades in the given funds that remove as much factor variance as they can from an exposure vector f (dollars per factor).
+   Each fund's own leftover volatility counts against it, and a small ridge keeps offsetting trades from ballooning. */
+E.factorHedge = function (f, model, loadOf, ids, ridge) {
+  var F = model.F, H = ids.map(loadOf), m = ids.length, A = E.zeros(m, m), b = new Array(m), i, j;
+  var FH = H.map(function (h) { return E.matVec(F, h.beta); });
+  for (i = 0; i < m; i++) {
+    for (j = 0; j < m; j++) A[i][j] = E.dot(H[i].beta, FH[j]);
+    A[i][i] += H[i].idio * H[i].idio + (ridge == null ? 0.03 : ridge) * (A[i][i] + 1e-8);
+    b[i] = -E.dot(f, FH[i]);
+  }
+  var h = E.solve(A, b);
+  if (!h) return null;
+  var f2 = f.slice(), varH = 0;
+  h.forEach(function (x, a) { for (var q = 0; q < f2.length; q++) f2[q] += x * H[a].beta[q]; varH += x * x * H[a].idio * H[a].idio; });
+  return { trades: ids.map(function (id, a) { return { id: id, usd: h[a] }; }), f: f2, varF: Math.max(E.quad(F, f2), 0), varI: varH,
+    before: Math.max(E.quad(F, f), 0) };
+};
+
+/* One year of the fund, many times over. o: {mu: [], muBad: [], bad, cov: [[]], cap: [], nav, cut, stop, payout, pass, fee, carry, paths, steps, seed}
+   mu = each pod's expected profit above cash, in dollars a year; cov = the pods' covariance, dollars squared a year.
+   With probability `bad` a pod spends the year with its edge gone and earns muBad instead. Nobody can see which pods those are;
+   the drawdown rule is the firm's only signal. A pod that falls `cut` of its capital below its peak runs at half size until it has
+   made back half of that loss; at `stop` it is closed for the rest of the year. */
+E.platformSim = function (o) {
+  var P = o.mu.length, n = o.paths || 3000, T = o.steps || 52, dt = 1 / T, sq = Math.sqrt(dt), L = E.cholesky(o.cov), rnd = E.rng(o.seed || 7), i, t, k;
+  if (!L || !P) return null;
+  var gross = new Array(n), net = new Array(n), base = new Array(n), cutN = new Array(P).fill(0), stopN = new Array(P).fill(0), podSum = new Array(P).fill(0);
+  var paySum = 0, feeSum = 0, posSum = 0, lossN = 0, paidDown = 0, z = new Array(P), cum = new Array(P), cumB = new Array(P), peak = new Array(P), s = new Array(P), flag = new Array(P);
+  var cutOn = o.cut > 0, stopOn = o.stop > 0, badP = o.bad || 0, mu = new Array(P), was = new Array(P), badSaved = 0, badLost = 0;
+  for (var p = 0; p < n; p++) {
+    for (i = 0; i < P; i++) { cum[i] = 0; cumB[i] = 0; peak[i] = 0; s[i] = 1; flag[i] = 0; was[i] = 0; mu[i] = badP > 0 && rnd() < badP ? o.muBad[i] : o.mu[i]; }
+    for (t = 0; t < T; t++) {
+      for (i = 0; i < P; i++) z[i] = E.gauss(rnd);
+      for (i = 0; i < P; i++) {
+        var x = 0; for (k = 0; k <= i; k++) x += L[i][k] * z[k];
+        var step = mu[i] * dt + x * sq;
+        cumB[i] += step;
+        if (s[i] > 0) {
+          cum[i] += s[i] * step;
+          if (cum[i] > peak[i]) peak[i] = cum[i];
+          var dd = o.cap[i] > 0 ? (peak[i] - cum[i]) / o.cap[i] : 0;
+          if (stopOn && dd >= o.stop) { s[i] = 0; flag[i] = 2; was[i] = 1; }
+          else if (cutOn && dd >= o.cut) { s[i] = 0.5; flag[i] = 1; was[i] = 1; }
+          else if (flag[i] === 1 && dd < o.cut / 2) { s[i] = 1; flag[i] = 0; }
+        }
+      }
+    }
+    var g = 0, gb = 0, pay = 0;
+    for (i = 0; i < P; i++) { g += cum[i]; gb += cumB[i]; podSum[i] += cum[i]; if (cum[i] > 0) pay += o.payout * cum[i]; if (was[i]) cutN[i]++; if (flag[i] === 2) stopN[i]++; }
+    var pre = g + o.carry - pay - o.pass * o.nav, fee = pre > 0 ? o.fee * pre : 0, nt = pre - fee;
+    gross[p] = g / o.nav; base[p] = gb / o.nav; net[p] = nt / o.nav;
+    paySum += pay; feeSum += fee; posSum += Math.max(g, 0) * o.payout; if (nt < 0) { lossN++; if (pay > 0) paidDown++; }
+  }
+  function stats(a) {
+    var m = 0, v = 0, srt = a.slice().sort(function (x, y) { return x - y; });
+    a.forEach(function (x) { m += x; }); m /= n; a.forEach(function (x) { v += (x - m) * (x - m); }); v = Math.sqrt(v / Math.max(n - 1, 1));
+    return { mean: m, sd: v, p5: srt[Math.floor(n * 0.05)], p50: srt[Math.floor(n * 0.5)], p95: srt[Math.floor(n * 0.95)], worst: srt[0], sorted: srt };
+  }
+  return { n: n, gross: stats(gross), net: stats(net), base: stats(base), pay: paySum / n / o.nav, fees: feeSum / n / o.nav, costs: o.pass, carry: o.carry / o.nav,
+    netting: (paySum - posSum) / n / o.nav, pLoss: lossN / n, paidDown: paidDown / n,
+    pCut: cutN.map(function (c) { return c / n; }), pStop: stopN.map(function (c) { return c / n; }), podMean: podSum.map(function (x) { return x / n; }) };
+};
+
+/* A year of independent bets: win with probability p for +W, otherwise lose L, each on `size` of the book. */
+E.betStats = function (p, W, L, bets, size) {
+  var m1 = p * W - (1 - p) * L, s1 = Math.sqrt(Math.max(p * W * W + (1 - p) * L * L - m1 * m1, 0));
+  return { mean: bets * size * m1, sd: Math.sqrt(bets) * size * s1, sharpe: s1 > 0 ? Math.sqrt(bets) * m1 / s1 : 0, perBet: s1 > 0 ? m1 / s1 : 0,
+    breakeven: W + L > 0 ? L / (W + L) : null, edge: m1 };
+};
+
+/* Long one dollar of a against `ratio` dollars short of b. La, Lb = loadings; returns risk per dollar of the long. */
+E.pairStats = function (La, Lb, model, ratio) {
+  var F = model.F, mk = Math.max(model.factors.indexOf('MKT'), 0), Fa = E.matVec(F, La.beta), Fb = E.matVec(F, Lb.beta);
+  var va = E.dot(La.beta, Fa) + La.idio * La.idio, vb = E.dot(Lb.beta, Fb) + Lb.idio * Lb.idio, cab = E.dot(La.beta, Fb);
+  var r = ratio == null ? 1 : ratio, f = La.beta.map(function (x, q) { return x - r * Lb.beta[q]; });
+  var varF = Math.max(E.quad(F, f), 0), varI = La.idio * La.idio + r * r * Lb.idio * Lb.idio, v = varF + varI;
+  return { volA: Math.sqrt(va), volB: Math.sqrt(vb), corr: va > 0 && vb > 0 ? cab / Math.sqrt(va * vb) : 0, vol: Math.sqrt(v), beta: f[mk], idioShare: v > 0 ? varI / v : 0,
+    f: f, betaNeutral: Math.abs(Lb.beta[mk]) > 1e-9 ? La.beta[mk] / Lb.beta[mk] : null, minVar: vb > 0 ? cab / vb : null };
+};
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
 </script>
 <script>
 /* Orrery app: state, rendering, live sync. */
@@ -1547,7 +1928,7 @@ function pct(x, d, sign) { if (!fin(x)) return DASH; var t = Math.abs(x * 100).t
 function num(x, d, sign) { if (!fin(x)) return DASH; var t = Math.abs(x).toFixed(d == null ? 2 : d), z = +t === 0; return (z ? '' : (x < 0 ? MINUS : (sign ? '+' : ''))) + t; }
 function px(x) { if (!fin(x)) return DASH; return x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 function tone(html, x) { return '<span class="' + (x > 0 ? 'pos' : (x < 0 ? 'neg' : '')) + '">' + html + '</span>'; }
-function term(key, label) { return '<button type="button" class="term" data-term="' + key + '">' + esc(label) + '</button>'; }
+function term(key, label) { return '<button type="button" class="term" data-term="' + key + '">' + esc(label) + '</button>\u2060'; }
 function fbtn(id) { return '<button type="button" class="fbtn" data-factor="' + esc(id) + '">' + esc(FAC[id] ? FAC[id].name : id) + '</button>'; }
 function tip(lines) { return ' tabindex="0" data-tip="' + esc(lines.join('|')) + '"'; }
 function nameOf(id) {
@@ -1575,7 +1956,9 @@ function defaults() {
   return { src: 'sample', positions: clone(D.SAMPLE.positions), cash: D.SAMPLE.cash, navReported: null, syncedAt: null,
     spots: clone(D.SAMPLE.spots), settings: { r: 0.042, horizon: 1, fat: true }, premia: {}, views: {}, conids: { SPY: 756733 },
     opt: { objective: 'sharpe', cap: 0.35, lev: 'cur', extras: [], off: {}, gby: 'theme', gcap: 1, ra: 4 }, scen: { mode: 'beta', dv: 0, days: 0 }, editing: false, origin: null,
-    cls: {}, lim: { pos: 0.2, grp: 0.4, tvol: 0.2 }, perf: { lev: 'mix' }, base: 'USD', fx: {}, fxAt: null, map: {} };
+    cls: {}, lim: { pos: 0.2, grp: 0.4, tvol: 0.2 }, perf: { lev: 'mix' }, base: 'USD', fx: {}, fxAt: null, map: {},
+    plat: { nav: D.PLATFORM.nav, cap: {}, off: {}, skill: D.PLATFORM.skill, crowd: D.PLATFORM.crowd, cut: D.PLATFORM.cut, stop: D.PLATFORM.stop, bad: D.PLATFORM.bad, payout: D.PLATFORM.payout, pass: D.PLATFORM.pass, fee: D.PLATFORM.fee, hedge: 'off', you: 'off', sel: 'tmt' },
+    desk: { hit: 0.53, win: 0.12, loss: 0.08, n: 60, size: 0.03, pa: 'NVDA', pb: 'AMD' } };
 }
 var KINDS = { STK: 1, OPT: 1, OTHER: 1, BOND: 1, FUT: 1, FX: 1, CUSTOM: 1 }, ISO = /^\d{4}-\d{2}-\d{2}$/;
 function cleanCcy(c) { c = String(c || 'USD').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3); return c.length === 3 ? c : 'USD'; }
@@ -1633,13 +2016,26 @@ function load() {
       if (o.fx && typeof o.fx === 'object') Object.keys(o.fx).forEach(function (k) { var c = cleanCcy(k); if (c !== 'USD' && fin(o.fx[k]) && o.fx[k] > 0) s.fx[c] = +o.fx[k]; });
       if (typeof o.fxAt === 'string' && ISO.test(o.fxAt)) s.fxAt = o.fxAt;
       if (typeof o.base === 'string' && (D.CCY[cleanCcy(o.base)] || s.fx[cleanCcy(o.base)])) s.base = cleanCcy(o.base);
+      if (o.plat && typeof o.plat === 'object') {
+        var pl = o.plat, rng = { skill: [0, 1.5], crowd: [0, 0.6], cut: [0, 0.15], stop: [0, 0.25], bad: [0, 0.5], payout: [0, 0.3], pass: [0, 0.08], fee: [0, 0.3] };
+        if (pl.nav >= 1e6 && pl.nav <= 1e13) s.plat.nav = +pl.nav;
+        Object.keys(rng).forEach(function (k) { if (fin(pl[k]) && pl[k] >= rng[k][0] && pl[k] <= rng[k][1]) s.plat[k] = pl[k]; });
+        if (pl.hedge === 'on') s.plat.hedge = 'on'; if (pl.you === 'on') s.plat.you = 'on';
+        if (typeof pl.sel === 'string' && /^[a-z]{2,8}$/.test(pl.sel)) s.plat.sel = pl.sel;
+        ['cap', 'off'].forEach(function (k) { if (pl[k] && typeof pl[k] === 'object') Object.keys(pl[k]).forEach(function (id) { if (!/^[a-z]{2,8}$/.test(id)) return; if (k === 'off') { if (pl.off[id]) s.plat.off[id] = true; } else if (fin(pl.cap[id]) && pl.cap[id] >= 0 && pl.cap[id] <= 50) s.plat.cap[id] = pl.cap[id]; }); });
+      }
+      if (o.desk && typeof o.desk === 'object') {
+        var dk = o.desk, dr = { hit: [0.35, 0.7], win: [0.01, 0.4], loss: [0.01, 0.4], size: [0.005, 0.1], n: [1, 5000] };
+        Object.keys(dr).forEach(function (k) { if (fin(dk[k]) && dk[k] >= dr[k][0] && dk[k] <= dr[k][1]) s.desk[k] = dk[k]; });
+        ['pa', 'pb'].forEach(function (k) { if (typeof dk[k] === 'string' && E.cleanSym(dk[k])) s.desk[k] = E.cleanSym(dk[k]); });
+      }
       if (o.map && typeof o.map === 'object') Object.keys(o.map).forEach(function (k) { var m = o.map[k]; if (m && typeof m.p === 'string' && /^@?[A-Za-z0-9.\-]{1,20}$/.test(m.p)) s.map[E.cleanSym(k)] = { p: m.p, k: fin(m.k) && m.k !== 0 ? Math.max(-10, Math.min(10, m.k)) : 1 }; });
     }
   } catch (e) { /* storage may be unavailable; the page works without it */ }
   return s;
 }
 function save() {
-  try { localStorage.setItem(LS, JSON.stringify({ v: 1, src: S.src, origin: S.origin, positions: S.src === 'sample' ? [] : S.positions, cash: S.cash, navReported: S.navReported, syncedAt: S.syncedAt, spots: S.spots, settings: S.settings, premia: S.premia, views: S.views, conids: S.conids, opt: S.opt, scen: { mode: S.scen.mode }, cls: S.cls, lim: S.lim, perf: S.perf, base: S.base, fx: S.fx, fxAt: S.fxAt, map: S.map })); } catch (e) { /* ignore */ }
+  try { localStorage.setItem(LS, JSON.stringify({ v: 1, src: S.src, origin: S.origin, positions: S.src === 'sample' ? [] : S.positions, cash: S.cash, navReported: S.navReported, syncedAt: S.syncedAt, spots: S.spots, settings: S.settings, premia: S.premia, views: S.views, conids: S.conids, opt: S.opt, scen: { mode: S.scen.mode }, cls: S.cls, lim: S.lim, perf: S.perf, base: S.base, fx: S.fx, fxAt: S.fxAt, map: S.map, plat: S.plat, desk: S.desk })); } catch (e) { /* ignore */ }
 }
 var S = load(), SERIES = {}, FIT = null, C = null, OPT = null, CUSTOM = {};
 var SYNC = { busy: false, msg: '', done: 0, total: 0, error: null, failed: [], note: '' };
@@ -2297,6 +2693,370 @@ function addHedge(c) { // sell what you hold of a currency forward, back into yo
   S.positions = cleanPositions(S.positions); changed();
 }
 
+/* ---------- the multi-manager platform ---------- */
+var STRAT = {}, BASKET = {}, SHORTN = { tmt: 'Technology', hc: 'Healthcare', fin: 'Financials', cons: 'Consumer', ind: 'Industrials', quant: 'Stat arb', event: 'Merger arb', vol: 'Convertibles', firv: 'Fixed income', macro: 'Macro', trend: 'Trend', credit: 'Credit', you: 'Your book', centre: 'Centre book' };
+D.STRATS.forEach(function (s) { STRAT[s.id] = s; });
+D.PODBASKETS.forEach(function (id) { BASKET[id] = 1; });
+var HELD = {}; // underlyings in your own book; their own loadings win over a pod sample's
+function podLoad(id) {
+  var m = C.model, a = m.assets[id];
+  if (a && a.src === 'fit') return a;
+  if (D.PODNAMES[id] && !HELD[id]) return E.loadingsFrom({ b: D.PODNAMES[id][1], idio: D.PODNAMES[id][2], src: 'builtin' }, m.factors, m.F);
+  return C.loadOf(id);
+}
+function podIsName(id) {
+  if (fxCur(id)) return false;
+  if (D.UNIVERSE[id]) return D.UNIVERSE[id].k === 'Stock';
+  if (D.PODNAMES[id] && !HELD[id]) return !BASKET[id];
+  return true;
+}
+function podLabel(id) {
+  if (D.PODNAMES[id] && !HELD[id]) return D.PODNAMES[id][0];
+  return nameOf(id) || id;
+}
+function isTicker(id) { return !(D.PODNAMES[id] && BASKET[id] && !HELD[id]) || id === 'KRE' || id === 'XLI'; }
+function ownStrat() {
+  if (!C.risk) return null;
+  var ex = invest(), gross = sum(ex.map(function (e) { return Math.abs(e.usd); }));
+  if (!(gross > 0) || !(C.nav > 0)) return null;
+  return { id: 'you', n: 'Your book', fam: 'Your own', lev: Math.max(gross / C.nav, 0.05), sr: D.PLATFORM.yousr, cap: 0.30, fin: 0.004, lim: STRAT.tmt.lim, own: true,
+    one: 'The book on your Book page, given a seat on the platform and scaled to the capital you allot it.', book: ex.map(function (e) { return [e.id, e.usd]; }) };
+}
+function podDef(s, P) {
+  var x = fin(P.cap[s.id]) ? P.cap[s.id] : s.cap, capital = P.nav * x;
+  return { s: s, id: s.id, capital: capital, gmv: capital * s.lev, k: s.breadth ? Math.sqrt(Math.min(s.book.length / s.breadth, 1)) : 1, book: s.book };
+}
+function podChecks(p, s, capital) {
+  var L = s.lim || {}, out = {};
+  if (!(p.gmv > 0)) return out;
+  if (L.net != null) out.net = { v: p.net / p.gmv, lim: L.net, over: Math.abs(p.net) / p.gmv > L.net + 1e-9, what: 'Net exposure ' + pct(p.net / p.gmv, 1, true) + ' of gross, limit ' + pct(L.net, 0) + ' either way' };
+  if (L.beta != null) out.beta = { v: p.betaUsd / p.gmv, lim: L.beta, over: Math.abs(p.betaUsd) / p.gmv > L.beta + 1e-9, what: 'Market beta ' + pct(p.betaUsd / p.gmv, 1, true) + ' of gross, limit ' + pct(L.beta, 0) + ' either way' };
+  if (L.idio != null) out.idio = { v: p.idioShare, lim: L.idio, over: p.idioShare < L.idio - 1e-9, what: 'Stock-specific risk ' + pct(p.idioShare, 0) + ', at least ' + pct(L.idio, 0) + ' required' };
+  if (L.name != null && p.maxId) out.name = { v: p.maxName, lim: L.name, over: p.maxName > L.name + 1e-9, id: isTicker(p.maxId) ? p.maxId : podLabel(p.maxId), what: 'Largest position ' + (isTicker(p.maxId) ? p.maxId : podLabel(p.maxId)) + ' at ' + pct(p.maxName, 1) + ' of gross, limit ' + pct(L.name, 0) };
+  if (L.v != null && capital > 0) out.v = { v: p.var95 / capital, lim: L.v, over: p.var95 / capital > L.v + 1e-9, what: 'One-day value at risk ' + pct(p.var95 / capital, 2) + ' of capital, limit ' + pct(L.v, 2) };
+  return out;
+}
+function breaches(ch) { return Object.keys(ch).filter(function (k) { return ch[k].over; }); }
+function platData() {
+  var P = S.plat, m = C.model, mk = Math.max(m.factors.indexOf('MKT'), 0);
+  HELD = {}; C.ids.forEach(function (id) { HELD[id] = 1; });
+  var list = D.STRATS.filter(function (s) { return !P.off[s.id]; }), own = P.you === 'on' ? ownStrat() : null;
+  if (own) list = list.concat([own]);
+  var defs = list.map(function (s) { return podDef(s, P); }), R = defs.length ? E.platform(defs, m, podLoad, P.crowd, podIsName) : null, hedge = null, R0 = R;
+  if (R) {
+    var hid = PROXIES.filter(function (id) { return m.assets[id] || D.UNIVERSE[id]; });
+    hedge = E.factorHedge(R.f, m, podLoad, hid);
+    if (hedge) hedge.trades = hedge.trades.filter(function (t) { return Math.abs(t.usd) >= 0.002 * P.nav; }).sort(function (a, b) { return Math.abs(b.usd) - Math.abs(a.usd); });
+    if (hedge && hedge.trades.length && P.hedge === 'on') {
+      var g = sum(hedge.trades.map(function (t) { return Math.abs(t.usd); }));
+      defs = defs.concat([{ s: { id: 'centre', n: 'Centre book hedge', fam: 'The firm', lev: 0, sr: 0, fin: 0.0005, lim: {}, centre: true, one: 'Index and style funds that offset what the pods leave over.' }, id: 'centre', capital: 0, gmv: g, k: 1, book: hedge.trades.map(function (t) { return [t.id, t.usd]; }) }]);
+      R = E.platform(defs, m, podLoad, P.crowd, podIsName);
+    }
+  }
+  if (!R) return { P: P, defs: [], R: null };
+  var sr = defs.map(function (d) { return d.s.sr * (d.s.centre ? 0 : P.skill); });
+  var mu = R.pods.map(function (p, i) { return sr[i] * p.vol; }), muBad = R.pods.map(function (p, i) { return defs[i].s.centre ? 0 : D.PLATFORM.badsr * p.vol; });
+  var muE = mu.map(function (x, i) { return defs[i].s.centre ? 0 : (1 - P.bad) * x + P.bad * muBad[i]; });
+  var checks = R.pods.map(function (p, i) { return podChecks(p, defs[i].s, defs[i].capital); });
+  var carry = S.settings.r * P.nav - sum(defs.map(function (d) { return d.gmv * d.s.fin; }));
+  return { P: P, defs: defs, R: R, R0: R0, hedge: hedge, sr: sr, mu: mu, muBad: muBad, muE: muE, exp: sum(muE), checks: checks, carry: carry, mk: mk,
+    capital: sum(defs.map(function (d) { return d.capital; })), out: defs.filter(function (d, i) { return breaches(checks[i]).length; }) };
+}
+function platSim(X) {
+  var P = X.P;
+  return E.platformSim({ mu: X.mu, muBad: X.muBad, bad: P.bad, cov: X.R.cov, cap: X.defs.map(function (d) { return d.capital; }), nav: P.nav, cut: P.cut, stop: P.stop,
+    payout: P.payout, pass: P.pass, fee: P.fee, carry: X.carry, paths: 3000, steps: 52, seed: 20261206 });
+}
+function slider(id, path, label, val, lo, hi, step, suffix) {
+  var v = Math.round(val * 100 / step) * step; v = +v.toFixed(2);
+  return '<label class="field"><span>' + label + '</span><input type="range" id="' + id + '" min="' + lo + '" max="' + hi + '" step="' + step + '" value="' + v + '" data-range="' + path + '" data-suffix="' + esc(suffix) + '"><output id="' + id + '-o">' + v + esc(suffix) + '</output></label>';
+}
+function bUsd(x, sign) { // fund-sized sums: fewer decimals than the personal-account formatter
+  if (!fin(x)) return DASH;
+  var y = x / BASE.rate, a = Math.abs(y), sg = y < 0 ? MINUS : (sign && y > 0 ? '+' : '');
+  if (a >= 1e9) return sg + BASE.sym + (a / 1e9).toFixed(2) + 'B';
+  if (a >= 1e8) return sg + BASE.sym + (a / 1e6).toFixed(0) + 'M';
+  if (a >= 1e6) return sg + BASE.sym + (a / 1e6).toFixed(1) + 'M';
+  return usd(x, sign);
+}
+function mUsd(x) { if (!fin(x)) return ''; var v = x / 1e6 / BASE.rate; return String(+v.toFixed(Math.abs(v) >= 10 ? 0 : 1)); }
+function podHeat(R, labels, short) {
+  var n = labels.length, s = '<div class="tw"><table class="heat pods"><thead><tr><th></th>' + labels.map(function (l, i) { return '<th' + tip([l]) + '>' + (i + 1) + '</th>'; }).join('') + '</tr></thead><tbody>';
+  for (var i = 0; i < n; i++) {
+    s += '<tr><th' + tip([labels[i]]) + '>' + (i + 1) + ' ' + esc(short[i]) + '</th>';
+    for (var j = 0; j < n; j++) {
+      var c = R.corr[i][j], a = Math.min(Math.abs(c), 1);
+      s += '<td class="' + (a > 0.62 ? 'hi' : '') + '" style="background:color-mix(in oklab, var(' + (c >= 0 ? '--div-pos' : '--div-neg') + ') ' + Math.round(a * 100) + '%, var(--well))"' + (i === j ? '' : tip([labels[i] + ' and ' + labels[j], 'Correlation ' + num(c, 2)])) + '>' + (i === j ? '' : num(c, 2).replace('0.', '.')) + '</td>';
+    }
+    s += '</tr>';
+  }
+  return s + '</tbody></table></div><div class="scale"><span>' + MINUS + '1 move opposite</span><i></i><span>+1 move together</span></div>';
+}
+function distChart(sorted, marks, label) { // a histogram of yearly returns, as fractions
+  var W = 780, H = 250, m = { l: 14, r: 14, t: 26, b: 34 }, n = sorted.length;
+  var lo = sorted[Math.floor(n * 0.004)], hi = sorted[Math.ceil(n * 0.996) - 1], span = Math.max(hi - lo, 1e-9), bins = 40;
+  var hs = E.histogram(sorted.filter(function (v) { return v >= lo && v <= hi; }), bins, lo, hi), mxc = Math.max.apply(null, hs.map(function (b) { return b.c; }));
+  function X(v) { return m.l + (v - lo) / span * (W - m.l - m.r); }
+  function Y(c) { return H - m.b - c / mxc * (H - m.t - m.b); }
+  var s = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(label) + '"><line class="axis" x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + (H - m.b) + '" y2="' + (H - m.b) + '"/>';
+  hs.forEach(function (b) {
+    var x = X(b.x0) + 1, w = Math.max(X(b.x1) - X(b.x0) - 2, 1), y = Y(b.c);
+    if (b.c > 0) s += '<path class="hb' + (b.x1 <= 0 ? ' tail' : '') + '" d="M' + x.toFixed(1) + ' ' + (H - m.b) + ' V' + (y + 2).toFixed(1) + ' q0 -2 2 -2 h' + (w - 4).toFixed(1) + ' q2 0 2 2 V' + (H - m.b) + ' Z"' + tip([pct(b.x0, 1, true) + ' to ' + pct(b.x1, 1, true), (b.c / n * 100).toFixed(1) + '% of simulated years']) + '/>';
+  });
+  ticks(lo, hi, 6).forEach(function (v) { if (v >= lo && v <= hi) s += '<text x="' + X(v).toFixed(1) + '" y="' + (H - m.b + 18) + '" text-anchor="middle">' + pct(v, 0, true) + '</text>'; });
+  (marks || []).forEach(function (mk, a) { if (mk.x > lo && mk.x < hi) { var vx = X(mk.x); s += '<line class="vline" x1="' + vx.toFixed(1) + '" x2="' + vx.toFixed(1) + '" y1="' + (m.t - 6 + a * 14) + '" y2="' + (H - m.b) + '"/><text class="lbl" x="' + (vx + 7).toFixed(1) + '" y="' + (m.t + 2 + a * 14) + '">' + esc(mk.t) + '</text>'; } });
+  return s + '</svg>';
+}
+function cell(c, f) { return c ? '<td class="' + (c.over ? 'bad' : '') + '"' + tip([c.what]) + '>' + f(c) + '</td>' : '<td class="na">' + DASH + '</td>'; }
+
+function vPlatform() {
+  var X = platData(), P = X.P, R = X.R, nav = P.nav, h;
+  h = '<section class="sec"><h2>A multi-manager fund on one page</h2><p class="lede">The fund below gives capital to a set of independent teams, called ' + term('pod', 'pods') + ', each running a different strategy under strict limits. The firm keeps what they earn together. This is how a ' + term('multi', 'multi-manager platform') + ' works. Every pod, limit and fee here is an assumption you can change, and none of it describes a real fund.</p>' +
+    '<div class="controls"><label class="field"><span>The fund’s own capital, ' + esc(BASE.code) + ' millions</span><input type="number" id="pl-nav" min="1" step="50" data-pnav="1" value="' + mUsd(nav) + '"></label>' +
+    slider('pl-skill', 'plat.skill', 'How good the managers are', P.skill, 0, 150, 10, '% of the assumed Sharpe ratios') +
+    slider('pl-crowd', 'plat.crowd', term('crowd', 'Crowding'), P.crowd, 0, 60, 5, '% correlation between pods’ stock picks') +
+    '<div class="field"><span>' + term('centre', 'Centre book') + ' hedge</span>' + seg('plhedge', 'plat.hedge', [['off', 'Off'], ['on', 'On']], P.hedge) + '</div>' +
+    '<div class="field"><span>Seat your own book as a pod</span>' + seg('plyou', 'plat.you', [['off', 'No'], ['on', 'Yes']], P.you) + '</div></div>';
+  if (!R) return h + '<p class="note">Every pod is switched off. Turn one on in the table below.</p></section>' + podTable(X);
+  h += figs([
+    { k: 'Fund capital', v: bUsd(nav), s: X.defs.filter(function (d) { return !d.s.centre; }).length + ' pods hold ' + bUsd(X.capital) + ' of ' + term('podcap', 'allocated capital') },
+    { k: term('gmv', 'Gross book'), v: bUsd(R.gmv), s: num(R.gmv / nav, 1) + TIMES + ' capital · long ' + bUsd(R.long) + ', short ' + bUsd(R.short) },
+    { k: 'Net exposure', v: bUsd(R.net, true), s: pct(R.net / nav, 0) + ' of capital · market ' + term('beta', 'beta') + ' ' + num(R.f[X.mk] / nav, 2, true) },
+    { k: term('vol', 'Volatility'), v: pct(R.vol / nav, 1), s: 'of capital a year · about ' + bUsd(R.vol / Math.sqrt(252)) + ' a day' },
+    { k: 'Expected before costs', v: pct(X.exp / nav, 1, true), s: 'a year above cash · ' + term('sharpe', 'Sharpe') + ' ' + num(R.vol > 0 ? X.exp / R.vol : 0, 1) },
+    { k: '1-day ' + term('var', 'VaR') + ', 95%', v: bUsd(R.var95), s: pct(R.var95 / nav, 2) + ' of capital' }
+  ]);
+  var chips = [];
+  if (X.out.length) chips.push('<li class="chip warn"><i>Limits</i>' + X.out.length + (X.out.length > 1 ? ' pods are' : ' pod is') + ' outside limits: ' + esc(X.out.map(function (d) { return d.s.n; }).join(', ')) + '.</li>');
+  chips.push('<li class="chip info"><i>Diversification</i>One by one the pods carry ' + bUsd(R.sumVol) + ' of yearly risk. Together they carry ' + bUsd(R.vol) + ', because their results rarely line up.</li>');
+  if (P.crowd >= 0.2) chips.push('<li class="chip crit"><i>Crowding</i>At ' + pct(P.crowd, 0) + ' the pods no longer diversify each other much. This is what a week of forced selling looks like.</li>');
+  if (R.gmv / nav > 12) chips.push('<li class="chip warn"><i>Leverage</i>The gross book is ' + num(R.gmv / nav, 1) + TIMES + ' capital. A 1% loss on the gross book would cost ' + pct(R.gmv / nav * 0.01, 0) + ' of the fund.</li>');
+  h += '<ul class="chips">' + chips.join('') + '</ul></section>';
+  h += podTable(X);
+  // money against risk, and how the pods move together
+  var labels = X.defs.map(function (d) { return d.s.n; });
+  h += '<section class="sec two wide-r"><div class="col"><h2>Money and risk are different things</h2><div class="legend"><span><i class="ref"></i>share of the gross book</span><span><i></i>share of the fund’s risk</span></div>' +
+    bars(R.pods.map(function (p, i) { return { label: esc(SHORTN[X.defs[i].id] || labels[i]), v: p.gmv / R.gmv, v2: R.rc[i], val: pct(R.rc[i], 0) + ' of risk', tip: [labels[i], pct(p.gmv / R.gmv, 0) + ' of the gross book', pct(R.rc[i], 0) + ' of the fund’s risk', 'Volatility ' + pct(p.vol / p.gmv, 1) + ' of its own gross'] }; }),
+      { c1: 'ref', c2: 's1', div: R.rc.some(function (x) { return x < 0; }), max: Math.max.apply(null, R.pods.map(function (p, i) { return Math.max(p.gmv / R.gmv, Math.abs(R.rc[i])); }).concat([0.01])) }) +
+    '<p class="note">A pod that trades tiny gaps between bonds holds a huge gross book and little risk. A trend follower is the reverse. This is why platforms budget risk and treat ' + term('gmv', 'gross') + ' only as a cap.</p></div>' +
+    '<div class="col"><h2>How the pods move together</h2>' + podHeat(R, labels, X.defs.map(function (d) { return SHORTN[d.id] || d.s.n; })) + '<p class="note">Average correlation between pods ' + num(R.avgCorr, 2) + '. It comes from three places: shared factor exposure, shares held by more than one pod, and the ' + term('crowd', 'crowding') + ' setting above. Raise crowding and watch the fund’s volatility climb while each pod’s stays the same.</p></div></section>';
+  h += limitBoard(X) + centreSec(X) + allocSec(X) + simSec(X);
+  return h;
+}
+function podTable(X) {
+  var P = X.P, R = X.R, on = {}, h;
+  X.defs.forEach(function (d, i) { on[d.id] = i; });
+  h = '<section class="sec"><h2>The pods</h2><p class="note" style="margin:0 0 6px">Untick a pod to close it. Change its capital and its gross book scales with it. ' + term('podlev', 'Leverage') + ' and the assumed ' + term('sharpe', 'Sharpe ratio') + ' are fixed per strategy; the skill slider scales every Sharpe together.</p>' +
+    '<div class="tw"><table class="t tight"><thead><tr><th class="l">Pod</th><th>Capital, m</th><th>Gross</th><th>Net</th><th>' + term('beta', 'Beta') + '</th><th>' + term('vol', 'Volatility') + '</th><th>Fund risk</th><th>' + term('idioshare', 'Stock-specific') + '</th><th>' + term('sharpe', 'Sharpe') + '</th><th class="l">Limits</th></tr></thead><tbody>';
+  var rows = D.STRATS.slice();
+  if (P.you === 'on') { var o = ownStrat(); if (o) rows.push(o); }
+  rows.forEach(function (s) {
+    var i = on[s.id], live = i !== undefined, p = live ? R.pods[i] : null, d = live ? X.defs[i] : podDef(s, P), br = live ? breaches(X.checks[i]) : [];
+    h += '<tr' + (live ? '' : ' class="off"') + '><td class="name"><label class="podon"><input type="checkbox" id="pon-' + s.id + '" data-poff="' + s.id + '"' + (live ? ' checked' : '') + (s.own ? ' disabled' : '') + ' aria-label="Run ' + esc(s.n) + '"><span>' + (s.own ? esc(s.n) : '<a href="#strategies" data-act="strat" data-id="' + s.id + '">' + esc(s.n) + '</a>') + '</span></label><small>' + esc(s.fam) + ' · gross ' + num(s.lev, s.lev < 3 ? 1 : 0) + TIMES + ' capital</small></td>' +
+      '<td><input type="number" class="tiny" id="pc-' + s.id + '" min="0" step="10" data-pcap="' + s.id + '" value="' + mUsd(d.capital) + '" aria-label="Capital for ' + esc(s.n) + ', millions"></td>';
+    if (!live) { h += '<td colspan="8" class="l" style="color:var(--muted)">Closed</td></tr>'; return; }
+    h += '<td>' + bUsd(p.gmv) + '</td><td>' + pct(p.net / p.gmv, 0, true) + '</td><td>' + pct(p.betaUsd / p.gmv, 1, true) + '</td><td>' + pct(d.capital > 0 ? p.vol / d.capital : null, 1) + '</td><td>' + pct(R.rc[i], 0) + meter(R.rc[i]) + '</td><td>' + pct(p.idioShare, 0) + '</td><td>' + num(X.sr[i], 2) + '</td>' +
+      '<td class="l">' + (br.length ? '<span class="tag over"' + tip(br.map(function (k) { return X.checks[i][k].what; })) + '>▲ ' + br.length + ' outside</span>' : tag(false, 'Within')) + '</td></tr>';
+  });
+  if (R) {
+    var ci = on.centre;
+    if (ci !== undefined) h += '<tr><td class="name">Centre book hedge<small>The firm · index and style funds</small></td><td>' + DASH + '</td><td>' + bUsd(R.pods[ci].gmv) + '</td><td>' + pct(R.pods[ci].net / R.pods[ci].gmv, 0, true) + '</td><td>' + pct(R.pods[ci].betaUsd / R.pods[ci].gmv, 1, true) + '</td><td>' + DASH + '</td><td>' + pct(R.rc[ci], 0) + meter(R.rc[ci]) + '</td><td>' + pct(R.pods[ci].idioShare, 0) + '</td><td>' + DASH + '</td><td class="l"></td></tr>';
+    h += '<tr class="total"><td class="name">The fund</td><td>' + mUsd(X.capital) + '</td><td>' + bUsd(R.gmv) + '</td><td>' + pct(R.net / R.gmv, 0, true) + '</td><td>' + pct(R.f[X.mk] / R.gmv, 1, true) + '</td><td>' + pct(R.vol / P.nav, 1) + '</td><td>100%</td><td>' + pct(1 - R.sysShare, 0) + '</td><td>' + num(R.vol > 0 ? sum(X.mu) / R.vol : 0, 2) + '</td><td class="l"></td></tr>';
+  }
+  return h + '</tbody></table></div><p class="note">Net and beta are shares of each pod’s own gross book. Volatility is a year’s, on the pod’s capital. Fund risk is the pod’s share of the whole fund’s variance. Sharpe is the assumed figure for the strategy times the skill setting. The fund row shows volatility on the fund’s own capital and the Sharpe ratio the pods reach together if every team is as good as assumed.</p></section>';
+}
+function limitBoard(X) {
+  var R = X.R, h = '<section class="sec"><h2>The risk limits</h2><p class="lede">A platform does not tell its managers what to buy. It tells them what they may not carry: market direction, too much of one name, too little stock picking. Red cells would get a call from the risk team this morning.</p>' +
+    '<div class="tw"><table class="t tight"><thead><tr><th class="l">Pod</th><th>Net exposure</th><th>' + term('mneutral', 'Market beta') + '</th><th>' + term('idioshare', 'Stock-specific share') + '</th><th>Largest position</th><th>1-day ' + term('var', 'VaR') + ' on capital</th><th class="l">Verdict</th></tr></thead><tbody>';
+  R.pods.forEach(function (p, i) {
+    var d = X.defs[i], c = X.checks[i], br = breaches(c);
+    if (d.s.centre) return;
+    h += '<tr><td class="name">' + esc(d.s.n) + '</td>' + cell(c.net, function (q) { return pct(q.v, 1, true) + '<small>limit ±' + pct(q.lim, 0) + '</small>'; }) + cell(c.beta, function (q) { return pct(q.v, 1, true) + '<small>limit ±' + pct(q.lim, 0) + '</small>'; }) +
+      cell(c.idio, function (q) { return pct(q.v, 0) + '<small>at least ' + pct(q.lim, 0) + '</small>'; }) + cell(c.name, function (q) { return pct(q.v, 1) + '<small>' + esc(q.id) + ' · limit ' + pct(q.lim, 0) + '</small>'; }) + cell(c.v, function (q) { return pct(q.v, 2) + '<small>limit ' + pct(q.lim, 2) + '</small>'; }) +
+      '<td class="l">' + (br.length ? '<span class="tag over">▲ Outside</span>' : tag(false, 'Within')) + '</td></tr>';
+  });
+  return h + '</tbody></table></div><p class="note">A dash means the strategy is not limited that way: a macro pod is meant to take direction, so it is held to value at risk instead. Shares of gross are of each pod’s own book. Value at risk is measured on its ' + term('podcap', 'allocated capital') + '.</p></section>';
+}
+function centreSec(X) {
+  var R = X.R, R0 = X.R0, nav = X.P.nav, m = C.model, H = X.hedge, on = X.P.hedge === 'on';
+  var fx = m.factors.map(function (f, k) { return { f: f, usd: R0.f[k], rc: R0.facRc[k], vol: Math.abs(R0.f[k]) * Math.sqrt(m.F[k][k]) }; }).sort(function (a, b) { return b.vol - a.vol; }).slice(0, 8);
+  var h = '<section class="sec two wide-r"><div class="col"><h2>What is left when the pods are added up</h2><p class="note" style="margin:0 0 8px">Each pod is close to neutral. Their leftovers still add up, and the firm owns the total. Bars show the pods’ combined exposure to each factor as a share of the fund’s capital.</p>' +
+    bars(fx.map(function (x) { return { label: fbtn(x.f), v: x.usd / nav, val: num(x.usd / nav, 2, true) + TIMES, tip: [FAC[x.f] ? FAC[x.f].name : x.f, bUsd(x.usd, true) + ' of exposure', pct(x.rc, 0) + ' of the fund’s risk before any hedge'] }; }), { div: true }) +
+    '<p class="note">Shared factors are ' + pct(R0.sysShare, 0) + ' of the fund’s risk before a hedge. Pods also trade against each other: ' + pct(R0.crossShare, 1) + ' of the gross book is one pod long what another is short, which the firm pays to finance twice.</p></div>';
+  h += '<div class="col"><h2>The ' + 'centre book’s hedge</h2>';
+  if (!H || !H.trades.length) return h + '<p class="note">Nothing worth hedging: the pods’ leftovers are already small.</p></div></section>';
+  h += '<p class="note" style="margin:0 0 8px">These trades in index and style funds remove most of that leftover. ' + (on ? 'They are <b>switched on</b> and counted in every figure on this page.' : 'They are switched off; turn the centre book hedge on above to add them to the fund.') + '</p>' +
+    '<div class="tw"><table class="t tight"><thead><tr><th class="l">Fund</th><th>Trade</th><th>Size</th><th>Share of capital</th></tr></thead><tbody>' +
+    H.trades.slice(0, 10).map(function (t) { return '<tr><td class="name">' + esc(t.id) + '<small>' + esc(nameOf(t.id)) + '</small></td><td>' + (t.usd < 0 ? 'Sell short' : 'Buy') + '</td><td>' + bUsd(Math.abs(t.usd)) + '</td><td>' + pct(t.usd / nav, 1, true) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+    '<p class="note">Risk from shared factors falls from ' + bUsd(Math.sqrt(H.before)) + ' to ' + bUsd(Math.sqrt(H.varF + H.varI)) + ' a year. ' + (on ? 'With the hedge on the fund’s volatility is ' + pct(R.vol / nav, 1) + ' against ' + pct(R0.vol / nav, 1) + ' without it.' : 'It would take the fund’s volatility from ' + pct(R0.vol / nav, 1) + ' to about ' + pct(Math.sqrt(Math.max(R0.vol * R0.vol - H.before + H.varF + H.varI, 0)) / nav, 1) + '.') + ' The hedge costs financing and earns nothing by itself, so its value is entirely in what it removes.</p></div></section>';
+  return h;
+}
+function allocSec(X) {
+  var R = X.R, P = X.P, idx = [], i, j;
+  X.defs.forEach(function (d, k) { if (d.capital > 0 && !d.s.centre) idx.push(k); });
+  var n = idx.length, h = '<section class="sec"><h2>Handing out capital</h2><p class="lede">The firm’s own decision is how much capital each pod gets. The same optimiser that weights your holdings can weight pods: each pod is one asset, with the volatility, correlation and Sharpe ratio shown above.</p>';
+  if (n < 2) return h + '<p class="note">Needs at least two pods with capital.</p></section>';
+  var Sg = E.zeros(n, n), muEx = new Array(n), cap = idx.map(function (k) { return X.defs[k].capital; }), tot = sum(cap);
+  for (i = 0; i < n; i++) { muEx[i] = X.muE[idx[i]] / cap[i]; for (j = 0; j < n; j++) Sg[i][j] = R.cov[idx[i]][idx[j]] / (cap[i] * cap[j]); }
+  var lo = new Array(n).fill(0), hi = new Array(n).fill(Math.max(0.25, 1.5 / n)), fr = E.frontier(muEx, Sg, lo, hi);
+  var iv = Sg.map(function (r, a) { return 1 / Math.sqrt(Math.max(r[a], 1e-12)); }), ivs = sum(iv);
+  var methods = [['cur', 'Now', cap.map(function (c) { return c / tot; })], ['equal', 'Equal capital', new Array(n).fill(1 / n)], ['invvol', 'Equal volatility', iv.map(function (x) { return x / ivs; })], ['parity', 'Equal share of risk', E.riskParity(Sg)], ['sharpe', 'Highest Sharpe', E.maxSharpe(muEx, Sg, lo, hi, fr).w]];
+  var st = methods.map(function (mm) { return E.pstats(mm[2], muEx, Sg); });
+  ALLOC = { ids: idx.map(function (k) { return X.defs[k].id; }), tot: tot, w: {} };
+  methods.forEach(function (mm) { ALLOC.w[mm[0]] = mm[2]; });
+  h += '<div class="tw"><table class="t tight"><thead><tr><th class="l">Capital, ' + esc(BASE.code) + ' m</th>' + methods.map(function (mm) { return '<th>' + esc(mm[1]) + '</th>'; }).join('') + '</tr></thead><tbody>';
+  idx.forEach(function (k, a) { h += '<tr><td class="name">' + esc(X.defs[k].s.n) + '</td>' + methods.map(function (mm) { return '<td>' + mUsd(mm[2][a] * tot) + '</td>'; }).join('') + '</tr>'; });
+  h += '<tr class="total"><td class="name">Fund volatility</td>' + st.map(function (s) { return '<td>' + pct(s.vol * tot / P.nav, 1) + '</td>'; }).join('') + '</tr>' +
+    '<tr><td class="name">Expected before costs</td>' + st.map(function (s) { return '<td>' + pct(s.ret * tot / P.nav, 1, true) + '</td>'; }).join('') + '</tr>' +
+    '<tr><td class="name">' + term('sharpe', 'Sharpe ratio') + '</td>' + st.map(function (s) { return '<td>' + num(s.sharpe, 2) + '</td>'; }).join('') + '</tr>' +
+    '<tr><td class="name"></td><td></td>' + methods.slice(1).map(function (mm) { return '<td><button class="btn sm" data-act="plat-alloc" data-id="' + mm[0] + '">Use this</button></td>'; }).join('') + '</tr></tbody></table></div>' +
+    '<p class="note">Total capital is held at ' + bUsd(tot) + ' in every column. Highest Sharpe caps any pod at ' + pct(hi[0], 0) + ' of the total, because an optimiser fed assumed Sharpe ratios will otherwise pile into whichever assumption is most generous. <button class="btn sm" data-act="plat-alloc" data-id="reset">Back to the defaults</button></p></section>';
+  return h;
+}
+var ALLOC = null;
+function simSec(X) {
+  var P = X.P, R = X.R, nav = P.nav, sm = platSim(X), h;
+  h = '<section class="sec"><h2>Drawdown rules, fees and what investors keep</h2><p class="lede">Two things make a platform different from a fund of funds. Losing pods are cut quickly, by a ' + term('ddrule', 'drawdown limit') + '. And each pod is paid on its own profit, so investors carry ' + term('netting', 'netting risk') + '. The figures below come from 3,000 simulated years.</p>' +
+    '<div class="controls">' + slider('pl-cut', 'plat.cut', 'Halve a pod’s capital at', P.cut, 0, 15, 0.5, '% below its peak') + slider('pl-stop', 'plat.stop', 'Close the pod at', P.stop, 0, 25, 0.5, '% below its peak') +
+    slider('pl-bad', 'plat.bad', 'Pods whose edge has gone', P.bad, 0, 50, 5, '% of pods in a year') + slider('pl-pay', 'plat.payout', term('payout', 'Manager payout'), P.payout, 0, 30, 1, '% of each pod’s profit') +
+    slider('pl-pass', 'plat.pass', term('passthru', 'Running costs'), P.pass, 0, 8, 0.5, '% of capital a year') + slider('pl-fee', 'plat.fee', 'The firm’s performance fee', P.fee, 0, 30, 1, '% of what is left') + '</div>';
+  if (!sm) return h + '<p class="note">The simulation needs at least one pod carrying risk.</p></section>';
+  var r = S.settings.r, nPods = X.defs.filter(function (d) { return !d.s.centre; }).length;
+  h += figs([
+    { k: 'Pods’ profit', v: pct(sm.gross.mean, 1, true), s: 'of capital a year, before any cost' },
+    { k: 'Left for investors', v: pct(sm.net.mean, 1, true), s: 'a year · cash alone pays ' + pct(r, 1) },
+    { k: term('sharpe', 'Sharpe') + ' after fees', v: num(sm.net.sd > 0 ? (sm.net.mean - r) / sm.net.sd : 0, 2), s: 'against ' + num(sm.gross.sd > 0 ? sm.gross.mean / sm.gross.sd : 0, 2) + ' before them' },
+    { k: 'A losing year', v: pct(sm.pLoss, sm.pLoss < 0.1 ? 1 : 0), s: 'of simulated years · worst in twenty ' + pct(sm.net.p5, 1, true) },
+    { k: 'Pods cut in a year', v: num(sum(sm.pCut), 1), s: 'of ' + nPods + ', capital halved at least once' },
+    { k: 'Pods closed in a year', v: num(sum(sm.pStop), 2), s: 'one every ' + (sum(sm.pStop) > 0.01 ? num(1 / sum(sm.pStop), 1) : 'many') + ' years' }
+  ]);
+  var fl = [['Profit from the pods', sm.gross.mean, 'Every pod’s result added up, with the drawdown rules applied'], ['Interest on cash, less ' + 'financing', sm.carry, 'The fund’s own cash earns the cash rate; leverage and borrowed shares cost a spread'], ['Manager payouts', -sm.pay, 'Paid pod by pod on profits only'], ['Running costs', -sm.costs, 'Salaries, data and technology passed through to investors'], ['Performance fee', -sm.fees, 'The firm’s share of what remains, when positive'], ['Left for investors', sm.net.mean, 'What reaches the people whose money it is']];
+  h += '<div class="two" style="margin-top:22px"><div class="col"><h3 class="h3">Where the money goes</h3>' +
+    bars(fl.map(function (x, a) { return { label: esc(x[0]), v: x[1], val: pct(x[1], 1, true), tip: [x[0], pct(x[1], 2, true) + ' of capital a year', x[2]] }; }), { div: true, c1: 's1' }) +
+    '<p class="note">Payouts average ' + pct(sm.pay, 1) + ' of capital. Of that, ' + pct(sm.netting, 2) + ' is ' + term('netting', 'netting') + ': money paid to winning pods that one fee on the combined result would not have paid. In ' + pct(sm.paidDown, 1) + ' of simulated years investors lost money and bonuses were still paid.</p></div>' +
+    '<div class="col"><h3 class="h3">A year for investors, 3,000 times</h3>' + distChart(sm.net.sorted, [{ x: r, t: 'Cash ' + pct(r, 1) }], 'Distribution of yearly return to investors') +
+    '<p class="note">Each bar is a share of simulated years. Grey bars are years in which investors lost money. Returns include interest on the fund’s cash.</p></div></div>';
+  h += '<div class="two" style="margin-top:22px"><div class="col"><h3 class="h3">What the drawdown rules did</h3><div class="tw"><table class="t tight"><thead><tr><th class="l">Pods’ profit, of capital</th><th>With the rules</th><th>Without</th></tr></thead><tbody>' +
+    '<tr><td class="name">Average year</td><td>' + pct(sm.gross.mean, 1, true) + '</td><td>' + pct(sm.base.mean, 1, true) + '</td></tr><tr><td class="name">Volatility</td><td>' + pct(sm.gross.sd, 1) + '</td><td>' + pct(sm.base.sd, 1) + '</td></tr>' +
+    '<tr><td class="name">Worst year in twenty</td><td>' + pct(sm.gross.p5, 1, true) + '</td><td>' + pct(sm.base.p5, 1, true) + '</td></tr><tr><td class="name">Worst year simulated</td><td>' + pct(sm.gross.worst, 1, true) + '</td><td>' + pct(sm.base.worst, 1, true) + '</td></tr></tbody></table></div>' +
+    '<p class="note">Cutting a pod that is merely unlucky costs its recovery, so the rules give up ' + pct(Math.max(sm.base.mean - sm.gross.mean, 0), 1) + ' of capital in an average year. What they buy is protection against a pod whose edge has gone, which nobody can identify except by its losses. Raise that slider and the rules start to pay for themselves. A halved pod gets its capital back once it has recovered half the loss.</p></div>' +
+    '<div class="col"><h3 class="h3">Pod by pod</h3><div class="tw"><table class="t tight"><thead><tr><th class="l">Pod</th><th>Profit</th><th>On capital</th><th>Cut</th><th>Closed</th></tr></thead><tbody>' +
+    X.defs.map(function (d, i) { return d.s.centre ? '' : '<tr><td class="name">' + esc(SHORTN[d.id] || d.s.n) + '</td><td>' + bUsd(sm.podMean[i], true) + '</td><td>' + pct(d.capital > 0 ? sm.podMean[i] / d.capital : null, 1, true) + '</td><td>' + pct(sm.pCut[i], 0) + '</td><td>' + pct(sm.pStop[i], sm.pStop[i] < 0.1 ? 1 : 0) + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+    '<p class="note">Profit is the average year. Cut and Closed are the chance of each in a year. Averages include the years in which a pod had lost its edge, earning a Sharpe ratio of ' + num(D.PLATFORM.badsr, 1) + ' instead of the assumed one.</p></div></div></section>';
+  return h;
+}
+
+/* ---------- strategies ---------- */
+function stratPod(s) { // one strategy alone, at its default size
+  var P = S.plat, d = podDef(s, { nav: P.nav, cap: {} }), R = E.platform([d], C.model, podLoad, 0, podIsName);
+  return { d: d, p: R.pods[0], checks: podChecks(R.pods[0], s, d.capital) };
+}
+function vStrats() {
+  HELD = {}; C.ids.forEach(function (id) { HELD[id] = 1; });
+  var m = C.model, selId = STRAT[S.plat.sel] ? S.plat.sel : D.STRATS[0].id, all = D.STRATS.map(function (s) { return { s: s, x: stratPod(s) }; });
+  var h = '<section class="sec"><h2>Twelve ways to run money</h2><p class="lede">A platform holds many strategies because their bad months rarely coincide. Each row is one, with a sample book measured by the same factor model as your own holdings. Choose a row to open it.</p>' +
+    '<div class="tw"><table class="t tight"><thead><tr><th class="l">Strategy</th><th class="l">What it does</th><th>' + term('podlev', 'Leverage') + '</th><th>' + term('vol', 'Volatility') + '</th><th>' + term('beta', 'Beta') + '</th><th>' + term('idioshare', 'Stock-specific') + '</th><th>' + term('sharpe', 'Sharpe') + '</th></tr></thead><tbody>';
+  all.forEach(function (a) {
+    var s = a.s, p = a.x.p;
+    h += '<tr' + (s.id === selId ? ' class="sel"' : '') + '><td class="name"><button type="button" class="link" id="st-' + s.id + '" data-act="strat" data-id="' + s.id + '">' + esc(s.n) + '</button><small>' + esc(s.fam) + '</small></td><td class="txt" style="min-width:300px">' + esc(s.one) + '</td><td>' + num(s.lev, s.lev < 3 ? 1 : 0) + TIMES + '</td><td>' + pct(p.vol / p.gmv, 1) + '</td><td>' + pct(p.betaUsd / p.gmv, 0, true) + '</td><td>' + pct(p.idioShare, 0) + '</td><td>' + num(s.sr, 1) + '</td></tr>';
+  });
+  h += '</tbody></table></div><p class="note">Leverage is gross book per dollar of capital. Volatility is a year’s, per dollar of gross book, and beta is a share of gross: both are computed from each sample book, as is the stock-specific share. The Sharpe ratios are assumptions for a skilled team, typed in by hand.</p></section>';
+  var a = all.filter(function (q) { return q.s.id === selId; })[0], s = a.s, p = a.x.p, d = a.x.d, br = breaches(a.x.checks);
+  h += '<section class="sec" id="strat-detail"><h2>' + esc(s.n) + '</h2><p class="lede">' + esc(s.what) + '</p>' + figs([
+    { k: 'Sample capital', v: bUsd(d.capital), s: num(s.lev, 1) + TIMES + ' gross · book of ' + bUsd(p.gmv) },
+    { k: 'Net exposure', v: pct(p.net / p.gmv, 0, true), s: 'of gross · long ' + bUsd(p.long) + ', short ' + bUsd(p.short) },
+    { k: term('beta', 'Market beta'), v: pct(p.betaUsd / p.gmv, 1, true), s: 'of gross · ' + bUsd(p.betaUsd, true) + ' of market exposure' },
+    { k: term('vol', 'Volatility'), v: pct(p.vol / d.capital, 1), s: 'on capital a year · ' + pct(p.vol / p.gmv, 1) + ' on gross' },
+    { k: term('idioshare', 'Stock-specific'), v: pct(p.idioShare, 0), s: 'of risk · the rest is shared factors' },
+    { k: 'Limits', v: br.length ? br.length + ' outside' : 'Within', s: br.length ? esc(br.map(function (k) { return a.x.checks[k].what; }).join('. ')) : 'every limit set for this strategy' }
+  ]) + '<div class="fcards" style="margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))"><article class="fcard"><p><b>Where the edge comes from.</b> ' + esc(s.edge) + '</p><p><b>What it is exposed to.</b> ' + esc(s.risk) + '</p></article><article class="fcard"><p><b>What breaks it.</b> ' + esc(s.breaks) + '</p><p><b>How a platform controls it.</b> ' + esc(s.desk) + '</p></article></div></section>';
+  var fx = m.factors.map(function (f, k) { return { f: f, x: p.f[k] / p.gmv, rc: p.facRc[k], vol: Math.abs(p.f[k]) * Math.sqrt(m.F[k][k]) }; }).sort(function (q, w) { return w.vol - q.vol; }).slice(0, 7);
+  var lines = p.lines.slice().sort(function (q, w) { return (q.usd < 0) - (w.usd < 0) || Math.abs(w.usd) - Math.abs(q.usd); });
+  h += '<section class="sec two wide-r"><div class="col"><h2>What the sample book carries</h2><p class="note" style="margin:0 0 8px">Exposure to each factor per dollar of gross book.</p>' +
+    bars(fx.map(function (x) { return { label: fbtn(x.f), v: x.x, val: num(x.x, 3, true), tip: [FAC[x.f] ? FAC[x.f].name : x.f, num(x.x, 3, true) + ' per dollar of gross', pct(x.rc, 0) + ' of this pod’s risk'] }; }), { div: true }) +
+    '<p class="note">Shared factors carry ' + pct(p.sysShare, 0) + ' of this pod’s risk and stock-specific moves the other ' + pct(p.idioShare, 0) + '.' + (s.breadth ? ' The table lists ' + s.book.length + ' representative lines. A real pod spreads the same exposure over about ' + s.breadth + ' names, so the model shrinks stock-specific risk to match.' : '') + '</p></div>' +
+    '<div class="col"><h2>The sample book</h2><div class="tw"><table class="t tight"><thead><tr><th class="l">Position</th><th>Side</th><th>Share of gross</th><th>Exposure</th><th>' + term('beta', 'Beta') + '</th><th>' + term('rc', 'Share of pod risk') + '</th></tr></thead><tbody>' +
+    lines.map(function (l) { var tk = isTicker(l.id); return '<tr><td class="name">' + esc(tk ? l.id : podLabel(l.id)) + (tk ? '<small>' + esc(podLabel(l.id)) + '</small>' : '') + '</td><td>' + (l.usd < 0 ? 'Short' : 'Long') + '</td><td>' + pct(Math.abs(l.w), 1) + '</td><td>' + bUsd(l.usd, true) + '</td><td>' + num(l.beta[Math.max(m.factors.indexOf('MKT'), 0)], 2) + '</td><td>' + pct(l.rc, 0) + meter(l.rc) + '</td></tr>'; }).join('') +
+    '</tbody></table></div><p class="note">Sample positions chosen to show the shape of the strategy. They are not recommendations and not any fund’s holdings.</p></div></section>';
+  h += '<section class="sec"><h2>Styles this fund does not run</h2><div class="gl">' + D.OTHERSTRATS.map(function (o) { return '<dl><dt>' + esc(o[0]) + '</dt><dd>' + esc(o[1]) + '</dd></dl>'; }).join('') + '</div></section>';
+  return h;
+}
+
+/* ---------- the manager's desk ---------- */
+function deskReview() {
+  var R = C.risk; if (!R) return '<section class="sec"><h2>Would your book pass a risk review?</h2><p class="lede">Add holdings on the <a href="#book">Book</a> page and this section holds them to the limits a platform sets for a stock-picking pod.</p></section>';
+  HELD = {}; C.ids.forEach(function (id) { HELD[id] = 1; });
+  var s = ownStrat(); if (!s) return '';
+  var m = C.model, mk = Math.max(m.factors.indexOf('MKT'), 0), gross = sum(s.book.map(function (b) { return Math.abs(b[1]); }));
+  var X = E.platform([{ id: 'you', gmv: gross, k: 1, book: s.book }], m, podLoad, 0, podIsName), p = X.pods[0], c = podChecks(p, s, gross), br = breaches(c), L = s.lim;
+  var h = '<section class="sec"><h2>Would your book pass a risk review?</h2><p class="lede">A platform holds every ' + term('pod', 'pod') + ' that picks stocks to the five limits below. Here they are applied to the book on your Book page. A personal account has no reason to meet them. The point is to see which risks a professional book would not be allowed to carry, and what removing them would take.</p>' + figs([
+    { k: term('gmv', 'Gross book'), v: usd(gross), s: 'long ' + usd(p.long) + ', short ' + usd(p.short) },
+    { k: 'Net exposure', v: pct(p.net / gross, 0, true), s: 'of gross · limit ' + pct(L.net, 0) + ' either way' },
+    { k: term('mneutral', 'Market beta'), v: pct(p.betaUsd / gross, 0, true), s: 'of gross · limit ' + pct(L.beta, 0) + ' either way' },
+    { k: term('idioshare', 'Stock-specific'), v: pct(p.idioShare, 0), s: 'of risk · at least ' + pct(L.idio, 0) + ' wanted' },
+    { k: 'Largest position', v: p.maxId ? pct(p.maxName, 0) : DASH, s: (p.maxId ? esc(p.maxId) + ' · ' : '') + 'limit ' + pct(L.name, 0) + ' of gross' },
+    { k: 'Verdict', v: br.length ? br.length + ' outside' : 'Within', s: br.length ? 'of 5 limits, listed below' : 'all 5 limits met' }
+  ]);
+  h += '<div class="tw" style="margin-top:14px"><table class="t tight"><thead><tr><th class="l">Limit</th><th>Your book</th><th>Allowed</th><th class="l">Result</th><th class="l">Why a platform sets it</th></tr></thead><tbody>' +
+    [['net', 'Net exposure, of gross', pct(c.net.v, 0, true), '±' + pct(L.net, 0), 'A book that is mostly long rises and falls with the market. The firm can buy an index fund for almost nothing and will not pay a manager for it.'],
+      ['beta', 'Market beta, of gross', pct(c.beta.v, 0, true), '±' + pct(L.beta, 0), 'Equal dollars long and short is not enough: volatile longs against steady shorts still carry the market.'],
+      ['idio', 'Stock-specific share of risk', pct(c.idio.v, 0), 'at least ' + pct(L.idio, 0), 'Factor bets from many pods add up. Stock-specific bets mostly cancel, which is what lets the firm use leverage.'],
+      ['name', 'Largest single position', c.name ? esc(c.name.id) + ' ' + pct(c.name.v, 0) : DASH, pct(L.name, 0), 'One earnings report should not decide the year.'],
+      ['v', '1-day value at risk, of gross', pct(c.v.v, 2), pct(L.v, 2), 'A cap on the loss expected on a bad day, whatever the positions are.']].map(function (r) {
+      var q = c[r[0]]; return '<tr><td class="name">' + r[1] + '</td><td class="' + (q && q.over ? 'bad' : '') + '">' + r[2] + '</td><td>' + r[3] + '</td><td class="l">' + (q ? tag(q.over, q.over ? 'Outside' : 'Within') : DASH) + '</td><td class="txt">' + r[4] + '</td></tr>';
+    }).join('') + '</tbody></table></div></section>';
+  // the hedge that would bring it inside
+  var hid = PROXIES.filter(function (id) { return (m.assets[id] || D.UNIVERSE[id]) && id !== 'UUP'; }), H = E.factorHedge(p.f, m, podLoad, hid);
+  if (H) {
+    var tr = H.trades.filter(function (t) { return Math.abs(t.usd) >= 0.01 * gross; }).sort(function (a, b) { return Math.abs(b.usd) - Math.abs(a.usd); }).slice(0, 8), f2 = p.f.slice(), vI = 0;
+    tr.forEach(function (t) { var l = podLoad(t.id); for (var q = 0; q < f2.length; q++) f2[q] += t.usd * l.beta[q]; vI += t.usd * t.usd * l.idio * l.idio; });
+    var vF2 = Math.max(E.quad(m.F, f2), 0), v2 = vF2 + vI + p.varI, hg = sum(tr.map(function (t) { return Math.abs(t.usd); }));
+    h += '<section class="sec two wide-l"><div class="col"><h2>What neutral would take</h2><p class="note" style="margin:0 0 8px">A professional would keep the stock picks and sell index and style funds against them until only the picks were left. For your book that means:</p>' + figs([
+      { k: 'Hedges to add', v: usd(hg), s: pct(hg / gross, 0) + ' of your gross book' },
+      { k: term('vol', 'Volatility'), v: usd(Math.sqrt(v2)), s: 'a year, down from ' + usd(p.vol) },
+      { k: 'Market beta after', v: pct(f2[mk] / (gross + hg), 0, true), s: 'of the larger gross book' },
+      { k: term('idioshare', 'Stock-specific') + ' after', v: pct(v2 > 0 ? (p.varI + vI) / v2 : 0, 0), s: 'of risk, from ' + pct(p.idioShare, 0) }
+    ]).replace('class="figs"', 'class="figs figs2"') + '<p class="note">What would be left is ' + pct(v2 > 0 ? Math.sqrt(v2) / p.vol : 0, 0) + ' of today’s volatility, and nearly all of it would depend on whether your particular companies beat the others. That is the bet a pod is paid for. Options in your book are counted at today’s ' + term('delta', 'delta') + ', so the hedge would need adjusting as prices move.</p></div>' +
+      '<div class="col"><h2>The trades</h2>' + (tr.length ? '<div class="tw"><table class="t tight"><thead><tr><th class="l">Fund</th><th>Trade</th><th>Size</th><th>Of your gross</th></tr></thead><tbody>' + tr.map(function (t) { return '<tr><td class="name">' + esc(t.id) + '<small>' + esc(nameOf(t.id)) + '</small></td><td>' + (t.usd < 0 ? 'Sell short' : 'Buy') + '</td><td>' + usd(Math.abs(t.usd)) + '</td><td>' + pct(t.usd / gross, 0, true) + '</td></tr>'; }).join('') + '</tbody></table></div><p class="note">An illustration of how neutrality is built, not a suggestion to place these trades. Shorting funds needs a margin account and carries its own costs.</p>' : '<p class="note">No hedge larger than 1% of the book is needed.</p>') + '</div></section>';
+  }
+  return h;
+}
+function deskBets() {
+  var d = S.desk, nb = Math.min(Math.max(Math.round(d.n) || 1, 1), 5000), b = E.betStats(d.hit, d.win, d.loss, nb, d.size);
+  var h = '<section class="sec"><h2>Hit rate, win size and how many bets</h2><p class="lede">A manager’s record comes down to three numbers: how often the bets work, how much the winners make against what the losers cost, and how many independent bets there are in a year. This is the arithmetic behind the ' + term('flaw', 'fundamental law of active management') + '.</p>' +
+    '<div class="controls">' + slider('dk-hit', 'desk.hit', 'Bets that work', d.hit, 35, 70, 1, '% of the time') + slider('dk-win', 'desk.win', 'Average winner', d.win, 1, 40, 1, '% gain on the position') + slider('dk-loss', 'desk.loss', 'Average loser', d.loss, 1, 40, 1, '% loss on the position') +
+    slider('dk-size', 'desk.size', 'Size of each bet', d.size, 0.5, 10, 0.5, '% of the gross book') + '<label class="field"><span>' + term('breadth', 'Independent bets') + ' a year</span><input type="number" id="dk-n" min="1" max="5000" step="1" data-num="desk.n" value="' + nb + '"></label></div>' + figs([
+    { k: 'Expected return', v: pct(b.mean, 1, true), s: 'on the gross book a year' },
+    { k: term('vol', 'Volatility'), v: pct(b.sd, 1), s: 'a year, if the bets are independent' },
+    { k: term('sharpe', 'Sharpe ratio'), v: num(b.sharpe, 2), s: 'edge per bet ' + num(b.perBet, 3) + ' × √' + nb },
+    { k: term('slug', 'Win/loss ratio'), v: num(d.loss > 0 ? d.win / d.loss : 0, 2), s: 'break even at a ' + pct(b.breakeven, 0) + ' hit rate' },
+    { k: 'Edge per bet', v: pct(b.edge, 2, true), s: 'average result of one position' },
+    { k: 'Bets for a Sharpe of 2', v: b.perBet > 0 ? Math.ceil(4 / (b.perBet * b.perBet)).toLocaleString('en-US') : DASH, s: 'at this hit rate and win size' }
+  ]) + '<p class="note">' + (b.edge <= 0 ? 'At these settings each bet loses money on average. No number of bets fixes a negative edge; it only makes the loss more certain. ' : '') + 'The square root is the whole story of the two main schools. A stock picker needs a real edge on a few dozen ideas. A computer needs a faint edge on thousands. Bets that share a driver are not independent: thirty technology longs in a week when the sector falls are closer to one bet.</p></section>';
+  return h;
+}
+function deskPair() {
+  var d = S.desk, ids = uniq(Object.keys(D.UNIVERSE).concat(C.ids.filter(function (id) { return !fxCur(id); }))).sort();
+  var a = ids.indexOf(d.pa) >= 0 ? d.pa : 'NVDA', b = ids.indexOf(d.pb) >= 0 ? d.pb : 'AMD', La = C.loadOf(a), Lb = C.loadOf(b), base = E.pairStats(La, Lb, C.model, 1);
+  var rows = [['Equal dollars', 1, 'Simple, and what most people mean by a pair.'], ['Equal beta', base.betaNeutral, 'Removes the market: the two legs gain or lose the same amount when stocks move 1%.'], ['Lowest variance', base.minVar, 'Uses how closely the two move together, so it also offsets shared sector and style exposure.']];
+  var h = '<section class="sec"><h2>Sizing a pair</h2><p class="lede">A ' + term('pair', 'pair trade') + ' buys one share and shorts a similar one. How much of the second to short is the ' + term('hratio', 'hedge ratio') + ', and there are three common answers. Figures are per $100 bought of the first.</p>' +
+    '<div class="controls"><label class="field"><span>Buy</span>' + sel('id="dk-pa" data-set="desk.pa" aria-label="Share to buy"', ids, a) + '</label><label class="field"><span>Sell short against it</span>' + sel('id="dk-pb" data-set="desk.pb" aria-label="Share to sell short"', ids, b) + '</label>' +
+    '<p class="note" style="margin:0">' + esc(a) + ' volatility ' + pct(base.volA, 0) + ', ' + esc(b) + ' ' + pct(base.volB, 0) + ', ' + term('corr', 'correlation') + ' ' + num(base.corr, 2) + '.</p></div>';
+  if (a === b) return h + '<p class="note">Choose two different holdings.</p></section>';
+  h += '<div class="tw"><table class="t tight"><thead><tr><th class="l">Hedge ratio</th><th>Short per $100</th><th>Beta left</th><th>' + term('vol', 'Volatility') + '</th><th>Of the long’s</th><th>' + term('idioshare', 'Stock-specific') + '</th><th class="l">What it does</th></tr></thead><tbody>' +
+    rows.map(function (r) { if (!fin(r[1])) return ''; var st = E.pairStats(La, Lb, C.model, r[1]); return '<tr><td class="name">' + r[0] + '</td><td>$' + (r[1] * 100).toFixed(0) + '</td><td>' + num(st.beta, 2, true) + '</td><td>' + pct(st.vol, 0) + '</td><td>' + pct(st.vol / base.volA, 0) + '</td><td>' + pct(st.idioShare, 0) + '</td><td class="txt" style="min-width:280px">' + r[2] + '</td></tr>'; }).join('') +
+    '</tbody></table></div><p class="note">Volatility is the pair’s over a year, per dollar of the long, and the next column compares it with holding the long alone. A good pair leaves mostly stock-specific risk: the difference between the two companies. If the hedge barely lowers volatility the two shares have less in common than their industry label suggests.</p></section>';
+  return h;
+}
+function deskDrawdown() {
+  var rows = [0.05, 0.10, 0.20, 0.33, 0.50], sr = [0.5, 1, 2];
+  return '<section class="sec"><h2>The arithmetic of a drawdown</h2><p class="lede">Losses and gains are not symmetric, which is why platforms cut early. The table shows the gain needed to get back to the peak, and how long that takes on average for a book with 10% volatility at different ' + term('sharpe', 'Sharpe ratios') + '.</p>' +
+    '<div class="tw"><table class="t tight"><thead><tr><th class="l">Loss from the peak</th><th>Gain needed to recover</th>' + sr.map(function (s) { return '<th>Years at Sharpe ' + s + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    rows.map(function (d) { var g = 1 / (1 - d) - 1; return '<tr><td class="name">' + pct(-d, 0) + '</td><td>' + pct(g, 1, true) + '</td>' + sr.map(function (s) { return '<td>' + num(Math.log(1 + g) / (s * 0.10), 1) + '</td>'; }).join('') + '</tr>'; }).join('') +
+    '</tbody></table></div><p class="note">Years to recover is the gain needed divided by the expected yearly return, which is Sharpe ratio times volatility. A manager with a Sharpe of 0.5 who loses 20% should expect to wait more than four years. A firm that pays managers on new profits will not wait, which is the commercial reason for a ' + term('ddrule', 'drawdown limit') + '.</p></section>';
+}
+function vDesk() { return deskReview() + deskBets() + deskPair() + deskDrawdown(); }
+
 /* ---------- shared view pieces ---------- */
 function argmax(a) { var b = 0; for (var i = 1; i < a.length; i++) if (a[i] > a[b]) b = i; return b; }
 function figs(items) { return '<div class="figs">' + items.map(function (f) { return '<div class="fig"><div class="k">' + f.k + '</div><div class="v">' + f.v + '</div><div class="s">' + (f.s || '') + '</div></div>'; }).join('') + '</div>'; }
@@ -2659,7 +3419,7 @@ function vGloss() {
 }
 
 /* ---------- render ---------- */
-var VIEWS = { book: vBook, risk: vRisk, sizing: vSizing, performance: vPerf, currency: vCcy, scenarios: vScen, optimizer: vOpt, factors: vFactors, glossary: vGloss };
+var VIEWS = { book: vBook, risk: vRisk, sizing: vSizing, performance: vPerf, currency: vCcy, scenarios: vScen, optimizer: vOpt, platform: vPlatform, strategies: vStrats, desk: vDesk, factors: vFactors, glossary: vGloss };
 function renderStatus() {
   var who = S.src === 'ibkr' ? 'Interactive Brokers' : (S.src === 'manual' ? 'Your own book' : 'Sample book');
   $('status').innerHTML = '<strong>' + who + '</strong>' + (S.src === 'ibkr' && S.syncedAt ? ' · positions ' + esc(fmtTime(S.syncedAt)) : '') + '<br>' + (FIT ? 'Model fitted to prices to ' + esc(fmtDate(FIT.asOf)) : 'Built-in model estimates') + (SYNC.busy ? ' · syncing' : '');
@@ -2841,6 +3601,12 @@ document.addEventListener('click', function (ev) {
   else if (act === 'reset-prem') { S.premia = {}; changed(); }
   else if (act === 'add-extra') { var sel = $('extra-add'); if (sel && sel.value && S.opt.extras.indexOf(sel.value) < 0) { S.opt.extras.push(E.cleanSym(sel.value)); refit(); changed(); } }
   else if (act === 'rm-extra') { S.opt.extras = S.opt.extras.filter(function (x) { return x !== id; }); delete S.opt.off[id]; changed(); }
+  else if (act === 'strat') { if (STRAT[id]) { S.plat.sel = id; save(); if (S.view === 'strategies') { render(); var sd = $('strat-detail'); if (sd && sd.scrollIntoView) sd.scrollIntoView({ block: 'start' }); } } }
+  else if (act === 'plat-alloc') {
+    if (id === 'reset') S.plat.cap = {};
+    else if (ALLOC && ALLOC.w[id]) ALLOC.ids.forEach(function (pid, a) { S.plat.cap[pid] = Math.round(ALLOC.w[id][a] * ALLOC.tot / S.plat.nav * 1e4) / 1e4; });
+    changed();
+  }
 });
 document.addEventListener('change', function (ev) {
   var t = ev.target; if (!t || !t.getAttribute) return;
@@ -2860,6 +3626,9 @@ document.addEventListener('change', function (ev) {
   }
   if (t.hasAttribute('data-fx')) { v = parseFloat(t.value); if (fin(v) && v > 0) { S.fx[cleanCcy(t.getAttribute('data-fx'))] = v; S.fxAt = null; changed(); } else render(); return; }
   if (t.hasAttribute('data-cash')) { v = parseFloat(t.value); S.cash = fin(v) ? v : 0; detach(); changed(); return; }
+  if (t.hasAttribute('data-pnav')) { v = parseFloat(t.value); if (fin(v) && v >= 1 && v <= 1e7) { S.plat.nav = v * 1e6 * BASE.rate; changed(); } else render(); return; }
+  if (t.hasAttribute('data-pcap')) { v = parseFloat(t.value); if (fin(v) && v >= 0 && v * 1e6 * BASE.rate <= 50 * S.plat.nav) { S.plat.cap[t.getAttribute('data-pcap')] = v * 1e6 * BASE.rate / S.plat.nav; changed(); } else render(); return; }
+  if (t.hasAttribute('data-poff')) { var pid = t.getAttribute('data-poff'); if (t.checked) delete S.plat.off[pid]; else S.plat.off[pid] = true; changed(); return; }
   if (t.hasAttribute('data-set')) {
     var path = t.getAttribute('data-set'); v = t.value;
     if (path === 'settings.horizon') v = +v; else if (path === 'settings.fat') v = v === 'true'; else if (path === 'opt.lev') v = ['cur', 'kelly', 'halfkelly', 'vol'].indexOf(v) >= 0 ? v : +v;

@@ -13,6 +13,10 @@ A portfolio risk and optimisation calculator that runs entirely in the browser.
 - **Currency**: exposure by currency, hedges, and a choice of reporting currency.
 - **Scenarios**: stress tests and a Monte Carlo simulation that reprices every option.
 - **Optimizer**: mean-variance, maximum Sharpe, minimum volatility, risk parity and more.
+- **Platform**: a simulated multi-manager hedge fund. Twelve strategy pods, their capital and leverage, risk limits, a
+  central hedge, capital allocation, and a simulation of drawdown rules and fees.
+- **Strategies**: twelve hedge fund strategies explained, each with a sample book measured by the factor model.
+- **PM desk**: your own book held to a pod's risk limits, a hit-rate and bet-count calculator, and pair-trade sizing.
 - **Factors and Glossary**: every factor and term explained in plain language.
 
 ## How it works
@@ -24,4 +28,6 @@ the day's exchange rates from the Frankfurter service.
 ## Important
 
 Claudia Securities is the name of this calculator, not a registered firm. Nothing here is
-investment advice. The model's numbers are estimates and can be wrong.
+investment advice. The model's numbers are estimates and can be wrong. The platform, its pods,
+their sample books, Sharpe ratios, fees and drawdown rules are hand-typed assumptions for
+illustration and do not describe any real fund.
