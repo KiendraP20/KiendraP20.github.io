@@ -32,10 +32,14 @@ paper portfolio. It is pretend money: no order is ever sent to a broker, Polymar
 - **Research**: the idea pipeline by stage, with analysts, target prices, catalysts and risks.
 - **Tasks**: projects and weekly jobs with owners, deadlines and status.
 
-**Nothing about a society is stored in this repository or on this site.** On this public copy
-the desk is private to each browser: what you enter stays in your own browser, and you can save
-it to a desk file or load one from the Fund page. A society that wants one shared, members-only
-desk runs it from the private copy of the page inside Claude.
+**A society's desk is never stored here in a readable form.** On this public copy a desk is either
+private to one browser, or a locked copy: the file `desk.locked.json`, named by `"desk"` in
+`fund.json`. That file is encrypted with the society's passphrase (AES-256, with the key stretched
+from the passphrase by PBKDF2) and is unlocked inside each member's own browser, so the
+passphrase is never sent anywhere. Without it the Fund, Trade, Research and Tasks pages show only
+a passphrase box. An unlocked desk is view-only here; the committee keeps it up to date elsewhere
+and replaces the locked file. Live prices come from a price sheet the society owns, whose address
+is inside the locked file.
 
 ### Optional: a public ledger
 

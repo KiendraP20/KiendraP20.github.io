@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Claudia Securities</title>
+<meta name="theme-color" content="#08070f">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,500;0,700;1,500;1,700&display=swap" rel="stylesheet">
@@ -11,37 +12,28 @@
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root {
-  /* Layout: a ruled almanac page. One column of sections split by double hairlines, figures set in mono,
-     and a single ornament: the dial that draws the book as planets in orbit. */
-  --bg: #eceef2; --panel: #f9fafb; --well: #e2e5eb; --ink: #10162a; --ink-2: #3b4459; --muted: #687187;
-  --rule: #c6cbd7; --rule-2: #dadee6; --brass: #86630f; --on-ink: #f4f5f8;
-  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s-ref: #a4abbb;
-  --pos: #0a6a0a; --neg: #bf2c2c; --warn: #96620a; --div-pos: #1c5cab; --div-neg: #c23030;
+  /* One visual world, taken from the society's mark: black ground, a white wordmark, and diagonal bands of plum and midnight blue.
+     Layout: a ruled almanac page. One column of sections split by double hairlines, figures set in mono.
+     The palette stays quiet: lavender greys for text, one soft violet accent, and muted emerald and rose for gains and losses. */
+  --bg: #08070f; --panel: #110f1c; --well: #1a1729; --ink: #f2f0f8; --ink-2: #c3bdd4; --muted: #8f89a6;
+  --rule: #2c2743; --rule-2: #1f1b31; --brass: #b79cf0; --on-ink: #0b0a14;
+  --stripe-a: #25102f; --stripe-b: #0d1330;
+  --s1: #8f73e6; --s2: #c57f34; --s3: #22a98a; --s-ref: #6a6485;
+  --pos: #58c98c; --neg: #f0808f; --warn: #e0b45c; --div-pos: #7d9cf2; --div-neg: #ee7f8e;
   --f-display: "Bodoni Moda", "Bodoni 72", Didot, "Libre Bodoni", Georgia, serif;
   --f-ui: "Sofia Sans Semi Condensed", "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
   --f-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  color-scheme: light;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0b1020; --panel: #131a2c; --well: #1b243b; --ink: #e9ecf4; --ink-2: #b9c1d3; --muted: #8a94ad;
-    --rule: #303b59; --rule-2: #222c46; --brass: #d6ae5c; --on-ink: #0b1020;
-    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s-ref: #56617d;
-    --pos: #2fb62f; --neg: #ec6a6a; --warn: #e3a52e; --div-pos: #3987e5; --div-neg: #e66767;
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #0b1020; --panel: #131a2c; --well: #1b243b; --ink: #e9ecf4; --ink-2: #b9c1d3; --muted: #8a94ad;
-  --rule: #303b59; --rule-2: #222c46; --brass: #d6ae5c; --on-ink: #0b1020;
-  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s-ref: #56617d;
-  --pos: #2fb62f; --neg: #ec6a6a; --warn: #e3a52e; --div-pos: #3987e5; --div-neg: #e66767;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-body { background: var(--bg); color: var(--ink); font: 400 15.5px/1.5 var(--f-ui); -webkit-font-smoothing: antialiased; }
-.wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px 64px; }
+body { background: var(--bg); color: var(--ink); font: 400 15.5px/1.5 var(--f-ui); -webkit-font-smoothing: antialiased; position: relative; min-height: 100vh; overflow-x: clip; }
+/* the mark's two striped quarter-discs: one behind the masthead, one at the foot of the page */
+body::before, body::after { content: ""; position: absolute; z-index: 0; pointer-events: none; width: min(70vw, 460px); aspect-ratio: 1;
+  background-image: repeating-linear-gradient(135deg, var(--stripe-a) 0 10px, transparent 10px 27px, var(--stripe-b) 27px 37px, transparent 37px 54px); }
+body::before { top: 0; left: 0; border-bottom-right-radius: 100%; }
+body::after { bottom: 0; right: 0; border-top-left-radius: 100%; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px 64px; position: relative; z-index: 1; }
 button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; border-radius: 2px; }
 h1, h2, h3, p { margin: 0; }
@@ -113,7 +105,7 @@ a { color: inherit; }
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-2); min-width: 0; }
 .field > span { letter-spacing: 0.06em; text-transform: uppercase; font-size: 12.5px; color: var(--muted); }
 .field output { font: 500 13px var(--f-mono); color: var(--ink); }
-input[type="number"], input[type="text"], select, textarea { background: var(--panel); border: 1px solid var(--rule); border-radius: 2px; padding: 6px 8px; min-width: 0; }
+input[type="number"], input[type="text"], input[type="password"], select, textarea { background: var(--panel); border: 1px solid var(--rule); border-radius: 2px; padding: 6px 8px; min-width: 0; }
 input[type="number"] { font: 500 13px var(--f-mono); width: 84px; text-align: right; }
 input.tiny { width: 66px; padding: 3px 6px; }
 input[type="range"] { accent-color: var(--ink); width: 100%; min-width: 120px; }
@@ -168,7 +160,7 @@ table.t { border-collapse: collapse; width: 100%; font-size: 14px; }
 .legend i.ln.ref { border-color: var(--s-ref); } .legend i.ring { background: none; border: 1.5px solid var(--brass); border-radius: 50%; width: 11px; height: 11px; }
 .legend i.dot { width: 10px; height: 10px; border-radius: 50%; } .legend i.hollow { background: none; border: 2px solid var(--s1); width: 10px; height: 10px; border-radius: 50%; }
 .segbar { display: flex; gap: 2px; height: 28px; margin: 10px 0 4px; }
-.segbar div { display: flex; align-items: center; padding: 0 9px; font: 600 13px var(--f-mono); color: #fff; border-radius: 4px; overflow: hidden; white-space: nowrap; min-width: 0; }
+.segbar div { display: flex; align-items: center; padding: 0 9px; font: 600 13px var(--f-mono); color: var(--on-ink); border-radius: 4px; overflow: hidden; white-space: nowrap; min-width: 0; }
 .segbar .a { background: var(--s1); } .segbar .b { background: var(--s2); }
 
 /* svg charts */
@@ -204,7 +196,7 @@ table.t { border-collapse: collapse; width: 100%; font-size: 14px; }
 .heat th { font: 600 12px var(--f-ui); color: var(--ink-2); padding: 2px 6px; text-align: right; white-space: nowrap; }
 .heat thead th { text-align: center; }
 .heat td { width: 44px; height: 30px; text-align: center; border-radius: 2px; color: var(--ink); }
-.heat td.hi { color: #fff; }
+.heat td.hi { color: var(--on-ink); }
 .scale { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); margin-top: 10px; }
 .scale i { display: block; width: 180px; height: 8px; border-radius: 2px; background: linear-gradient(90deg, var(--div-neg), var(--well) 50%, var(--div-pos)); }
 
@@ -298,7 +290,7 @@ button.link:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px
 .navln { fill: none; stroke: var(--s1); stroke-width: 2; stroke-linejoin: round; }
 .ticket .field.wide, .controls .field.wide { grid-column: span 2; }
 @media (max-width: 520px) { .ticket .field.wide, .controls .field.wide { grid-column: auto; } }
-.ticket input[type=text], .controls input[type=text] { width: 100%; }
+.ticket input[type=text], .controls input[type=text], .controls input[type=password] { width: 100%; }
 .source .row { margin-top: 10px; }
 .tabs .brk { flex-basis: 100%; height: 0; }
 @media (max-width: 760px) { .tabs .brk { display: none; } }
@@ -2131,6 +2123,10 @@ E.cfgClean = function (o) {
   if (okNum(o.capital, 1, 1e13)) c.capital = o.capital;
   if (Array.isArray(o.desks)) c.desks = o.desks.map(function (d) { return txt(d, 24); }).filter(Boolean).slice(0, 30);
   if (typeof o.bench === 'string') c.bench = txt(o.bench, 30); // an empty name switches the comparison off
+  if (typeof o.benchTicker === 'string' && /^[A-Za-z0-9:.\-]{0,30}$/.test(o.benchTicker.trim())) c.benchTicker = o.benchTicker.trim().toUpperCase(); // the benchmark's row in the price sheet
+  if (typeof o.feed === 'string' && /^[A-Za-z0-9_\-]{20,100}$/.test(o.feed)) c.feed = o.feed; // the price sheet's id
+  if (typeof o.salt === 'string' && /^[A-Za-z0-9+\/=]{16,64}$/.test(o.salt)) c.salt = o.salt; // for locking a copy of the desk: not a secret
+  if (typeof o.check === 'string' && /^[A-Za-z0-9+\/=]{8,24}$/.test(o.check)) c.check = o.check; // tells a right passphrase from a wrong one before a copy is locked
   return Object.keys(c).length ? c : null;
 };
 /* One stored record, whatever its kind, checked. base is needed to judge trades. Returns null when it fails. */
@@ -3377,8 +3373,11 @@ function deskDrawdown() {
 function vDesk() { return deskReview() + deskBets() + deskPair() + deskDrawdown(); }
 
 /* ---------- the society's desk: one fund with its trades, research and tasks ---------- */
-var FUND0 = { name: 'Society Fund', base: 'USD', capital: 1e6, bench: '', members: [], desks: ['Equities', 'Macro', 'Rates', 'Credit', 'Commodities', 'Events', 'Quant'], repo: null, quoteKey: '', store: 'local' };
-var FUND = { file: {}, cfg: Object.assign({}, FUND0), cached: null, issues: [], at: null, err: null, busy: false, pending: false, cfgTried: false, msg: null };
+var FUND0 = { name: 'Society Fund', base: 'USD', capital: 1e6, bench: '', benchTicker: '', feed: '', salt: '', check: '', members: [], desks: ['Equities', 'Macro', 'Rates', 'Credit', 'Commodities', 'Events', 'Quant'], repo: null, quoteKey: '', store: 'local' };
+var FUND = { file: {}, cfg: Object.assign({}, FUND0), cached: null, issues: [], at: null, err: null, busy: false, pending: false, cfgTried: false, cfgDone: false, msg: null };
+/* On the public site a society can keep a locked copy of its desk: a file nobody can read without the society's passphrase, unlocked in the visitor's own browser. */
+var SITE = { status: 'none', blob: null, recs: null, at: null, err: null, busy: false }, SITEKEY = 'orrery.desk.key', LOCKITER = 600000;
+var PXF = { px: {}, at: 0, tried: 0, busy: false, err: null }; // live prices read from the society's own price sheet
 /* Where the desk's records are kept. local: this browser only. claude: the page's own private database inside Claude, read by whoever the owner invites. */
 var SOC = { mode: 'local', wait: false, db: null, user: null, uid: null, owner: false, admin: false, canWrite: null, docs: {}, got: false, late: false, err: null, ro: false, names: {}, chain: Promise.resolve(), ver: 0, cache: null, started: false, stale: false, msg: null };
 var FEED = { poly: { rows: [], at: 0, err: null, busy: false }, kalshi: { rows: [], at: 0, err: null, busy: false }, crypto: { px: {}, at: 0, err: null, busy: false }, live: {}, liveAt: 0, liveBusy: false };
@@ -3408,7 +3407,7 @@ function socRepaint() { if (!socView()) return; if (typing()) { SOC.stale = true
 function fundConfig() { // on the public site the fund's settings can live in a small file beside the page
   if (FUND.cfgTried) return; FUND.cfgTried = true;
   try { var c = JSON.parse(localStorage.getItem(FUNDKEY) || 'null'); if (c && Array.isArray(c.issues)) FUND.cached = c; } catch (e) { /* no cache */ }
-  if (!online || !/^https?:$/.test(location.protocol)) { fundLive(); return; }
+  if (!online || !/^https?:$/.test(location.protocol)) { FUND.cfgDone = true; fundLive(); return; }
   getJson('fund.json?t=' + Date.now()).then(function (r) {
     var j = r.ok && r.json && typeof r.json === 'object' ? r.json : {}, f = {};
     if (clip(j.name, 60)) f.name = clip(j.name, 60);
@@ -3420,9 +3419,10 @@ function fundConfig() { // on the public site the fund's settings can live in a 
     if (typeof j.repo === 'string' && /^[\w.\-]{1,60}\/[\w.\-]{1,100}$/.test(j.repo)) f.repo = j.repo;
     if (typeof j.quoteKey === 'string' && /^[A-Za-z0-9_]{10,60}$/.test(j.quoteKey)) f.quoteKey = j.quoteKey;
     if (j.store === 'github') f.store = 'github';
+    if (typeof j.desk === 'string' && /^[A-Za-z0-9._\-]{1,60}\.json$/.test(j.desk)) f.desk = j.desk;
     FUND.file = f; SOC.ver++;
     if (shared() && FUND.cached && FUND.cached.repo === fundRepo()) { FUND.issues = FUND.cached.issues; FUND.at = FUND.cached.at || null; }
-  }, function () { /* no settings file: defaults */ }).then(function () { if (shared()) fundLoad(false); else { fundLive(); socRepaint(); } });
+  }, function () { /* no settings file: defaults */ }).then(function () { FUND.cfgDone = true; if (shared()) fundLoad(false); else if (FUND.file.desk && SOC.mode === 'local') siteLoad(); else { fundLive(); socRepaint(); } });
 }
 function fundLoad(force) { // the public ledger, when it is switched on: every issue in the site's GitHub repository
   if (!shared() || FUND.busy) return;
@@ -3445,6 +3445,101 @@ function fundLoad(force) { // the public ledger, when it is switched on: every i
     }, function () { done('GitHub could not be reached from this browser.'); });
   })();
 }
+
+/* ---------- a locked copy of the desk on the public site ---------- */
+function b64(buf) { var s = '', a = new Uint8Array(buf); for (var i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s); }
+function unb64(s) { var bin = atob(s), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; }
+function normPass(p) { return String(p || '').trim().toLowerCase().replace(/\s+/g, '-'); } // phones capitalise and add spaces: neither should lock a member out
+function canLock() { return !!(window.crypto && window.crypto.subtle && window.TextEncoder); }
+function lockKey(pass, salt, iter) { // the passphrase stretched into a key, slowly on purpose
+  return crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']).then(function (k) {
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: salt, iterations: iter, hash: 'SHA-256' }, k, { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt']);
+  });
+}
+function keyCheck(key) { return crypto.subtle.exportKey('raw', key).then(function (raw) { return crypto.subtle.digest('SHA-256', raw); }).then(function (h) { return b64(h).slice(0, 12); }); }
+function siteLoad() {
+  SOC.mode = 'site'; SITE.status = 'loading'; SOC.ver++;
+  getJson(FUND.file.desk + '?t=' + Date.now()).then(function (r) {
+    var j = r.ok ? r.json : null;
+    if (!j || j.claudia !== 'desk-locked/1' || !(j.iter >= 100000 && j.iter <= 5000000) || [j.salt, j.iv, j.data].some(function (x) { return typeof x !== 'string' || !/^[A-Za-z0-9+\/=]+$/.test(x); }) || j.data.length > 12e6) { SITE.status = 'error'; SITE.err = 'The society’s desk could not be loaded.'; socRepaint(); return; }
+    SITE.blob = j; SITE.status = 'locked';
+    var saved = null; try { saved = JSON.parse(localStorage.getItem(SITEKEY) || 'null'); } catch (e) { /* nothing saved */ }
+    if (saved && saved.salt === j.salt && typeof saved.key === 'string' && /^[A-Za-z0-9+\/=]{40,48}$/.test(saved.key) && canLock()) {
+      SITE.status = 'loading';
+      crypto.subtle.importKey('raw', unb64(saved.key), 'AES-GCM', true, ['encrypt', 'decrypt']).then(siteOpen).then(null, function () { try { localStorage.removeItem(SITEKEY); } catch (e) { /* ignore */ } SITE.status = 'locked'; socRepaint(); });
+    } else socRepaint();
+  }, function () { SITE.status = 'error'; SITE.err = 'The society’s desk could not be reached.'; socRepaint(); });
+}
+function siteOpen(key) { // resolves once the desk is open, rejects when the key does not fit
+  var j = SITE.blob;
+  return crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(j.iv) }, key, unb64(j.data)).then(function (buf) {
+    var imp = E.deskImport(JSON.parse(new TextDecoder().decode(buf)), 'USD');
+    if (!imp) throw new Error('not a desk');
+    SITE.recs = imp.records.map(function (r) { r.by = 'site'; return r; }); SITE.at = Date.parse(j.at) || null; SITE.status = 'open'; SITE.err = null; SOC.ver++;
+    socAll(); pxLoad(true); socRepaint();
+  });
+}
+function siteUnlock() {
+  var el = $('gate-pass'), keep = $('gate-keep'), go = $('gate-go'), msg = $('gate-msg'), pass = el ? normPass(el.value) : '', j = SITE.blob;
+  if (!pass || SITE.busy || !j) return;
+  function say(text, bad) { if (msg) { msg.textContent = text; msg.className = bad ? 'err' : 'note'; } }
+  if (!canLock()) { say('This browser cannot unlock the desk. Try a current version of Chrome, Safari, Edge or Firefox.', true); return; }
+  SITE.busy = true; if (go) go.disabled = true; say('Opening…', false);
+  lockKey(pass, unb64(j.salt), j.iter).then(function (key) {
+    return siteOpen(key).then(function () {
+      if (keep && !keep.checked) return null;
+      return crypto.subtle.exportKey('raw', key).then(function (raw) { try { localStorage.setItem(SITEKEY, JSON.stringify({ salt: j.salt, key: b64(raw) })); } catch (e) { /* storage off: the passphrase is asked for next time */ } });
+    });
+  }).then(function () { SITE.busy = false; fundRepaint(); }, function () { SITE.busy = false; SITE.status = 'locked'; if (go) go.disabled = false; say('That passphrase does not open the desk.', true); });
+}
+function siteLock() { try { localStorage.removeItem(SITEKEY); } catch (e) { /* ignore */ } SITE.recs = null; SITE.status = SITE.blob ? 'locked' : 'error'; PXF.px = {}; PXF.at = 0; PXF.tried = 0; SOC.ver++; fundRepaint(); }
+function siteGate(title) { // what a visitor sees in place of the desk until it is unlocked
+  if (SOC.mode !== 'site' || SITE.status === 'open') return '';
+  if (SITE.status === 'loading') return socWaitPage(title);
+  if (SITE.status === 'error') return '<section class="sec"><h2>' + esc(title) + '</h2><p class="err">' + esc(SITE.err || 'The society’s desk could not be loaded.') + '</p></section>';
+  return '<section class="sec"><h2>' + esc(title) + '</h2><p class="lede">This is a society’s internal desk: its paper fund, research and tasks. Enter the society passphrase to open it.</p>' +
+    '<form id="gate-form" class="controls ticket calc"><label class="field"><span>Society passphrase</span><input type="password" id="gate-pass" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false"></label>' +
+    '<label class="field check"><span>On this device</span><span class="chk"><input type="checkbox" id="gate-keep" checked> Keep it open</span></label>' +
+    '<div class="field"><span>&nbsp;</span><button class="btn pri" id="gate-go" type="submit">Open the desk</button></div></form>' +
+    '<p class="note" id="gate-msg">Members only. The desk is stored locked and is unlocked inside your own browser, so the passphrase is never sent anywhere.</p></section>';
+}
+/* A locked copy of this desk, for the society's site. Resolves with the file's text. */
+function lockBuild(pass) {
+  var cfg = FUND.cfg, d = socAll();
+  if (!canLock()) return Promise.reject({ say: 'This browser cannot lock a copy.' });
+  if (!cfg.salt) return Promise.reject({ say: 'This desk has not been set up for a locked copy yet.' });
+  var salt = unb64(cfg.salt), iv = crypto.getRandomValues(new Uint8Array(12));
+  return lockKey(normPass(pass), salt, LOCKITER).then(function (key) {
+    return keyCheck(key).then(function (chk) {
+      if (cfg.check && chk !== cfg.check) throw { say: 'That is not the passphrase the society’s site was locked with, so members could not open this copy. Nothing was saved.' };
+      var body = JSON.stringify({ claudia: 'desk/1', exported: new Date().toISOString(), records: d.records.map(function (r) { var o = {}; Object.keys(r).forEach(function (k) { if (k !== 'by') o[k] = r[k]; }); return o; }) });
+      return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, new TextEncoder().encode(body));
+    });
+  }).then(function (ct) { return JSON.stringify({ claudia: 'desk-locked/1', kdf: 'PBKDF2-SHA256', iter: LOCKITER, salt: cfg.salt, iv: b64(iv), at: new Date().toISOString(), data: b64(ct) }); });
+}
+/* ---------- live prices from the society's own price sheet ---------- */
+function pxRows(o) { // the sheet's answer -> {TICKER: price}; every cell is checked
+  var out = {}, rows = o && o.status === 'ok' && o.table && Array.isArray(o.table.rows) ? o.table.rows : null; if (!rows) return null;
+  rows.slice(0, 2000).forEach(function (r) { var c = r && r.c ? r.c : [], t = c[0] && c[0].v, p = c[1] && c[1].v; if (typeof t === 'string' && /^[A-Za-z0-9:.\-]{1,30}$/.test(t.trim()) && fin(p) && p > 0 && p < 1e9) out[t.trim().toUpperCase()] = p; });
+  return out;
+}
+function pxLoad(force) {
+  var id = FUND.cfg.feed; if (!online || !id || PXF.busy || (!force && Date.now() - PXF.tried < 60000)) return;
+  PXF.busy = true; PXF.tried = Date.now();
+  var url = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(id) + '/gviz/tq?tqx=out:json&headers=1&tq=' + encodeURIComponent('select A,B');
+  function done(px) { PXF.busy = false; if (px && Object.keys(px).length) { PXF.px = px; PXF.at = Date.now(); PXF.err = null; } else PXF.err = 'The price sheet could not be read, so prices are the last ones recorded.'; socRepaint(); }
+  function viaScript() { // the sheet's older way of answering another site: a script that calls back
+    var cb = '__cq' + Math.random().toString(36).slice(2), s = document.createElement('script'), tm = setTimeout(function () { end(null); }, 12000);
+    function end(o) { clearTimeout(tm); try { delete window[cb]; } catch (e) { window[cb] = undefined; } if (s.parentNode) s.parentNode.removeChild(s); done(o ? pxRows(o) : null); }
+    window[cb] = function (o) { end(o); }; s.onerror = function () { end(null); };
+    s.src = url.replace('tqx=out:json', 'tqx=' + encodeURIComponent('out:json;responseHandler:' + cb)); document.head.appendChild(s);
+  }
+  fetch(url, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('status'); return r.text(); }).then(function (text) {
+    var i = text.indexOf('{'), j = text.lastIndexOf('}'), px = i >= 0 && j > i ? pxRows(JSON.parse(text.slice(i, j + 1))) : null;
+    if (!px) throw new Error('shape'); done(px);
+  }).then(null, viaScript);
+}
+function pxOf(id) { var p = PXF.px[String(id).toUpperCase()]; return p > 0 ? p : null; }
 
 /* ---------- the private store inside Claude ---------- */
 function socStart() {
@@ -3487,9 +3582,10 @@ function socNames() { // the names of the accounts that have written to the desk
   }, function () { /* never rejects */ });
 }
 function socDoc() { return SOC.uid || (SOC.admin ? 'editors' : null); } // each account writes one document of its own
-function socCanWrite() { return SOC.mode !== 'claude' ? true : (!SOC.ro && SOC.canWrite !== false && !!socDoc()); }
+function socCanWrite() { return SOC.mode === 'site' ? false : (SOC.mode !== 'claude' ? true : (!SOC.ro && SOC.canWrite !== false && !!socDoc())); }
 function socName() { return clip(S.fund.who, 39).replace(/[^A-Za-z0-9 .\-]/g, '').trim(); }
 function socRaw() {
+  if (SOC.mode === 'site') return SITE.status === 'open' && SITE.recs ? SITE.recs : [];
   if (SOC.mode !== 'claude') return S.fund.local.map(function (x) { return Object.assign({}, x, { by: 'me' }); });
   var out = [];
   Object.keys(SOC.docs).forEach(function (id) { SOC.docs[id].forEach(function (x) { if (x && typeof x === 'object') out.push(Object.assign({}, x, { by: id, who: (typeof x.who === 'string' && x.who) || SOC.names[id] || (id.indexOf('import') === 0 ? 'Spreadsheet' : 'A member') })); }); });
@@ -3502,7 +3598,7 @@ function socAll() {
   var imp = E.deskImport({ records: socRaw() }, FUND.file.base || 'USD') || { records: [], base: FUND.file.base || 'USD', dropped: 0 };
   var st = E.deskState(imp.records), cfg = Object.assign({}, FUND0, FUND.file);
   if (shared()) cfg.base = FUND.file.base || 'USD'; // the public ledger takes its settings from the site's file alone
-  else { ['name', 'capital', 'desks', 'bench'].forEach(function (k) { if (st.cfg[k] !== undefined) cfg[k] = st.cfg[k]; }); cfg.base = imp.base; }
+  else { ['name', 'capital', 'desks', 'bench', 'benchTicker', 'feed', 'salt', 'check'].forEach(function (k) { if (st.cfg[k] !== undefined) cfg[k] = st.cfg[k]; }); cfg.base = imp.base; }
   FUND.cfg = cfg;
   return (SOC.cache = { key: key, records: imp.records, state: st, dropped: imp.dropped });
 }
@@ -3541,12 +3637,12 @@ function socRemove(rid, by) { // take one record back out: the person who entere
     return SOC.db.doc('desk/' + by).set({ v: 1, recs: left }).then(function () { var d = {}; Object.keys(SOC.docs).forEach(function (k) { d[k] = SOC.docs[k]; }); d[by] = left; SOC.docs = d; SOC.ver++; });
   }).then(function () { FUND.msg = null; socRepaint(); }, function (e) { FUND.msg = { err: true, html: esc(socFail(e)) }; socRepaint(); });
 }
-function socMine(by) { return SOC.mode !== 'claude' ? !shared() : (!SOC.ro && !!by && (by === socDoc() || SOC.admin)); }
+function socMine(by) { return SOC.mode === 'site' ? false : (SOC.mode !== 'claude' ? !shared() : (!SOC.ro && !!by && (by === socDoc() || SOC.admin))); }
 
 /* ---------- the fund's own money ---------- */
 function fxHome(c) { var b = FUND.cfg.base; if (c === b) return 1; var u = c === 'USD' ? 1 : usdPer(c), ub = b === 'USD' ? 1 : usdPer(b); return u && ub ? u / ub : null; } // home currency per unit of c, from the rates table
 function fxFresh(c) { return c === 'USD' || S.fx[c] > 0; } // a rate read or typed, as against the one the page shipped with
-function fxBest(c, b) { var base = FUND.cfg.base; if (c === base) return 1; if (fxFresh(c) && fxFresh(base)) return fxHome(c); return (b && b.fxLast && b.fxLast[c]) || fxHome(c); } // for a new entry: today's rate if there is one, else the last one the desk recorded, else the stored table
+function fxBest(c, b) { var base = FUND.cfg.base; if (c === base) return 1; var lv = pxOf('CURRENCY:' + c + base); if (lv) return lv; if (fxFresh(c) && fxFresh(base)) return fxHome(c); return (b && b.fxLast && b.fxLast[c]) || fxHome(c); } // for a new entry: today's rate if there is one, else the last one the desk recorded, else the stored table
 function fm(x, sign) { // an amount in the fund's home currency; a small fund is shown to the penny
   if (!fin(x)) return DASH;
   var a = Math.abs(x), small = FUND.cfg.capital < 1e5, b;
@@ -3574,9 +3670,14 @@ function fundData() {
   var d = socAll(), evs = fundEvents(), base = FUND.cfg.base, table = {}, now = {}, live = {};
   ccyList().concat(['USD']).forEach(function (c) { var f = fxHome(c); if (f && c !== base) { table[c] = f; if (fxFresh(c) && fxFresh(base)) now[c] = f; } });
   Object.keys(FEED.live).forEach(function (k) { live[k] = FEED.live[k]; });
-  evs.forEach(function (ev) { if (ev.type === 'trade' && ev.t.k === 'FX') { var u = usdPer(ev.t.id.slice(0, 3)); if (u) live[E.fundKey(ev.t)] = u; } });
+  evs.forEach(function (ev) {
+    if (ev.type !== 'trade') return;
+    if (ev.t.k === 'FX') { var u = usdPer(ev.t.id.slice(0, 3)); if (u) live[E.fundKey(ev.t)] = u; }
+    else if (ev.t.k === 'STK') { var lp = pxOf(ev.t.id); if (lp) live[E.fundKey(ev.t)] = lp; } // the society's price sheet, where it has the ticker
+  });
+  Object.keys(PXF.px).forEach(function (k) { var m = /^CURRENCY:([A-Z]{3})([A-Z]{3})$/.exec(k); if (m && m[2] === base && m[1] !== base) now[m[1]] = PXF.px[k]; }); // its exchange rates too
   var b = E.fundBook(evs, { capital: FUND.cfg.capital, base: base, members: shared() ? FUND.cfg.members : null, live: live, fxNow: now, fxTable: table });
-  b.events = evs; b.desk = d; return b;
+  b.events = evs; b.desk = d; b.benchLive = FUND.cfg.benchTicker ? pxOf(FUND.cfg.benchTicker) : null; return b;
 }
 function polyRow(m) {
   if (!m || typeof m !== 'object' || typeof m.slug !== 'string' || !/^[A-Za-z0-9._\-]{1,120}$/.test(m.slug)) return null;
@@ -3621,7 +3722,7 @@ function fundLive(force) { // today's prices for what the fund holds, where a fr
 }
 function srcLabelF(p) {
   var m = p.meta;
-  if (p.markSrc === 'live') return m.k === 'PM' ? E.FUND_VENUES[m.venue] + ' now' : (m.k === 'FX' ? 'Rates table' : (m.k === 'CRYPTO' ? 'Coinbase now' : 'Quote feed'));
+  if (p.markSrc === 'live') return m.k === 'PM' ? E.FUND_VENUES[m.venue] + ' now' : (m.k === 'FX' ? 'Rates table' : (m.k === 'CRYPTO' ? 'Coinbase now' : (pxOf(m.id) ? 'Live, price sheet' : 'Quote feed')));
   return p.markSrc === 'mark' ? 'Price update' : 'Last trade';
 }
 function pnlCls(x) { return x > 0.005 ? 'pos' : (x < -0.005 ? 'neg' : ''); }
@@ -3637,6 +3738,10 @@ function socBanner(b) {
       (FUND.err ? '<p class="err">' + esc(FUND.err) + (FUND.at ? ' Showing the copy from ' + esc(when(FUND.at)) + '.' : '') + '</p>' : '') +
       (FUND.pending ? '<p class="note">A ticket was opened on GitHub. Once you have pressed Create there, press Refresh.</p>' : '') +
       '<div class="row"><button class="btn pri" data-act="fund-refresh"' + (FUND.busy ? ' disabled' : '') + '>' + (FUND.busy ? 'Reading…' : 'Refresh the ledger') + '</button></div>';
+  } else if (SOC.mode === 'site') {
+    h += '<p><b>Society desk, members only.</b> Opened on this device with the society passphrase. This is the copy saved ' + (SITE.at ? esc(when(SITE.at)) : 'earlier') + '; trades are entered by the committee and appear here when the copy is refreshed. ' +
+      (FUND.cfg.feed ? (PXF.at ? 'Prices and exchange rates are live from the society’s price sheet, read ' + esc(when(PXF.at)) + ' and about 20 minutes behind the market.' : (PXF.err ? '' : 'Reading live prices…')) : 'Prices are the last ones recorded.') + '</p>' +
+      (PXF.err ? '<p class="err">' + esc(PXF.err) + '</p>' : '') + '<div class="row"><button class="btn" data-act="site-lock">Lock this device</button></div>';
   } else if (SOC.mode === 'claude') {
     var me = socName() || SOC.names[SOC.uid] || '';
     h += '<p><b>Members-only desk.</b> The trades, research and tasks are kept in this page’s private store inside Claude. Only people the owner has invited as contributors or editors can read it, and none of it is on the public website. ' +
@@ -3669,6 +3774,7 @@ function socSeries(b, hist) {
   b.history.forEach(function (h) { if (h.flow) flows += h.flow; if (h.at > lastAt) pts.push({ at: h.at, v: h.nav - flows }); });
   if (b.events.length) pts.push({ at: Math.max(Date.now(), pts.length ? pts[pts.length - 1].at + 1 : 0), v: b.nav - b.paidIn }); // the last point is always the fund as it stands
   b.bench.slice().sort(function (x, y) { return x.at - y.at; }).forEach(function (x) { if (!bn.length || x.at > bn[bn.length - 1].at) bn.push({ at: x.at, v: x.v }); });
+  if (b.benchLive && bn.length) bn.push({ at: Math.max(Date.now(), bn[bn.length - 1].at + 1), v: b.benchLive }); // the index as it stands now
   if (pts.length < 2) return null;
   var d0 = Math.floor(pts[0].at / DAY), d1 = Math.floor(pts[pts.length - 1].at / DAY), step = Math.max(1, Math.ceil((d1 - d0 + 1) / 800)), dates = [], fund = [], bench = [], i = 0, j = 0, d;
   if (d1 - d0 < 1) return null;
@@ -3694,11 +3800,13 @@ function socChart(b, ser) {
     '<p class="note">One value a day' + (b.paidIn ? ', with money paid in or taken out left out so the line shows investment results alone' : '') + '. ' + (ser.bench ? 'The grey line is what the fund would be worth had it moved exactly like the ' + esc(name) + ' since ' + esc(fmtDate(new Date(ser.since).toISOString().slice(0, 10))) + ', so the gap between the lines is the fund’s lead or lag. ' : '') + 'Point at the chart to read a day.</p>';
 }
 function fundStale() { if (FUND.cfgTried && shared() && !FUND.busy && Date.now() - (FUND.tried || 0) > 120000) fundLoad(true); }
-function socWaiting() { return SOC.wait || (SOC.mode === 'claude' && !SOC.got && !SOC.late); }
+function socWaiting() { return SOC.wait || (SOC.mode === 'claude' && !SOC.got && !SOC.late) || (SOC.mode === 'local' && FUND.cfgTried && !FUND.cfgDone); }
 function socWaitPage(title) { return '<section class="sec"><h2>' + esc(title) + '</h2><p class="lede">Opening the desk…</p></section>'; }
 function vFund() {
   fundConfig(); fundStale();
   if (socWaiting()) return socWaitPage('Fund');
+  var gate = siteGate('Fund'); if (gate) return gate;
+  pxLoad(false);
   var b = fundData(), cfg = FUND.cfg, h, kinds = E.FUND_KINDS, ser = socSeries(b, b.desk.state.hist), put = b.capital + b.paidIn, can = socCanWrite() && !shared();
   var figsList = [
     { k: 'Fund value', v: fm(b.nav), s: 'started with ' + fm(b.capital) + (b.paidIn ? ', ' + fm(b.paidIn, true) + ' paid in since' : '') + ' of pretend money' },
@@ -3835,7 +3943,7 @@ function ticketForm(b) {
   f += tkField('Desk', '<select id="tk-desk" data-tk="desk"><option value="">None</option>' + cfg.desks.map(function (d) { return '<option' + (d === k.desk ? ' selected' : '') + '>' + esc(d) + '</option>'; }).join('') + '</select>') +
     (shared() ? '' : tkField('Your name', tkInput('tk-who', 'who', S.fund.who, 'type="text" maxlength="39" placeholder="' + esc(SOC.names[SOC.uid] || 'you') + '"'))) +
     '<label class="field wide"><span>Thesis, in a sentence</span>' + tkInput('tk-note', 'note', k.note, 'type="text" maxlength="280" placeholder="Why this trade, and what would prove it wrong"') + '</label>';
-  return '<div class="controls ticket">' + f + '</div><div id="tk-sum">' + tkSummary(b, res) + '</div><div class="row"><button class="btn pri" id="tk-go" data-act="tk-submit"' + (res.err || !can ? ' disabled' : '') + '>' + (shared() ? 'Send to the ledger on GitHub' : (SOC.mode === 'claude' ? 'Record the trade' : 'Add to the desk')) + '</button><button class="btn" data-act="tk-clear">Clear</button></div>' +
+  return '<div class="controls ticket">' + f + '</div><div id="tk-sum">' + tkSummary(b, res) + '</div><div class="row"><button class="btn pri" id="tk-go" data-act="tk-submit"' + (res.err || !can ? ' disabled' : '') + '>' + (shared() ? 'Send to the ledger on GitHub' : (SOC.mode === 'site' ? 'View-only' : (SOC.mode === 'claude' ? 'Record the trade' : 'Add to the desk'))) + '</button><button class="btn" data-act="tk-clear">Clear</button></div>' +
     (FUND.msg ? '<p class="' + (FUND.msg.err ? 'err' : 'note') + '">' + FUND.msg.html + '</p>' : '') +
     '<datalist id="tickers">' + Object.keys(D.UNIVERSE).map(function (id) { return '<option value="' + esc(id) + '">' + esc(D.UNIVERSE[id].n) + '</option>'; }).join('') + '</datalist><datalist id="futlist">' + Object.keys(D.FUTURES).map(function (id) { return '<option value="' + esc(id) + '">' + esc(D.FUTURES[id].n) + '</option>'; }).join('') + '</datalist><datalist id="coinlist">' + COINS.map(function (c) { return '<option value="' + c + '">'; }).join('') + '</datalist>';
 }
@@ -3872,9 +3980,11 @@ function calcOut(b) {
 function vTrade() {
   fundConfig(); fundStale();
   if (socWaiting()) return socWaitPage('Place a trade');
+  var gate = siteGate('Place a trade'); if (gate) return gate;
+  pxLoad(false);
   var b = fundData(), k = S.fund.tk, h, bd = S.fund.board === 'kalshi' ? 'kalshi' : 'poly', base = FUND.cfg.base;
   if (online) { feedLoad(bd, false); feedLoad('crypto', false); }
-  h = '<section class="sec"><h2>Place a trade</h2><p class="lede">Fill in the ticket and send it. ' + (shared() ? 'It opens as a ready-made entry on GitHub; press Create there and the trade joins <a href="#fund">' + esc(FUND.cfg.name) + '</a> under your GitHub name. You need a free GitHub account.' : 'The trade joins <a href="#fund">' + esc(FUND.cfg.name) + '</a> with your name and the time.') + ' It is pretend money: no order goes to any broker or betting market.</p>' + socBanner(b) + ticketForm(b) + '</section>';
+  h = '<section class="sec"><h2>Place a trade</h2><p class="lede">' + (SOC.mode === 'site' ? 'This copy of the desk is view-only, so the ticket here is for working out a trade’s size and cost. The committee records the trade itself.' : 'Fill in the ticket and send it. ' + (shared() ? 'It opens as a ready-made entry on GitHub; press Create there and the trade joins <a href="#fund">' + esc(FUND.cfg.name) + '</a> under your GitHub name. You need a free GitHub account.' : 'The trade joins <a href="#fund">' + esc(FUND.cfg.name) + '</a> with your name and the time.')) + ' It is pretend money: no order goes to any broker or betting market.</p>' + socBanner(b) + ticketForm(b) + '</section>';
   if (!shared()) h += '<section class="sec"><h2>New money: the order calculator</h2><p class="lede">When the society pays more in, this works out what to buy so the fund keeps the same mix.</p><div class="controls ticket calc"><label class="field"><span>Amount paid in</span><input type="number" min="0" step="any" id="calc-amt" data-set="fund.calc.amt" value="' + esc(S.fund.calc.amt) + '"></label>' +
     '<label class="field"><span>In</span><select id="calc-ccy" data-set="fund.calc.ccy">' + ccyOptions(S.fund.calc.ccy || base) + '</select></label></div><div id="calc-out">' + calcOut(b) + '</div></section>';
   h += '<section class="sec"><h2>Prediction markets</h2><div class="controls"><div class="field"><span>Exchange</span>' + seg('tkb', 'fund.board', [['poly', 'Polymarket'], ['kalshi', 'Kalshi']], bd) + '</div><label class="field wide"><span>Search the open markets</span><input type="text" id="tk-q" data-tk-q="1" value="' + esc(S.fund.q || '') + '" placeholder="fed, election, bitcoin…"></label>' +
@@ -3955,6 +4065,8 @@ function upside(pxNow, exit) { var m = /-?\d+(\.\d+)?/.exec(String(exit || '').r
 function vResearch() {
   fundConfig();
   if (socWaiting()) return socWaitPage('Research');
+  var gate = siteGate('Research'); if (gate) return gate;
+  pxLoad(false);
   var b = fundData(), st = b.desk.state, can = socCanWrite(), rf = S.fund.rf, held = {}, kinds = E.DESK_STAGES;
   b.positions.forEach(function (p) { if (Math.abs(p.qty) > 1e-9) { held[p.meta.id] = p; held[bareTicker(p.meta.id)] = p; } });
   function pos(i) { return held[i.id] || held[bareTicker(i.id)] || null; }
@@ -3974,18 +4086,18 @@ function vResearch() {
     if (shown.length) h += '<div class="tw"><table class="t tight pipe"><thead><tr><th class="l">Company</th><th class="l">Lead and team</th><th>Price</th><th>Target entry</th><th>Target exit</th><th>Upside left</th><th>In the fund</th><th class="l">Case</th><th class="l"></th></tr></thead><tbody>' + STAGE_ORDER.map(function (s) {
       var rows = shown.filter(function (x) { return x.idea.stage === s; }); if (!rows.length) return '';
       return '<tr class="grp"><th colspan="9" class="l">' + esc(s + ' · ' + kinds[s]) + ' <small>' + rows.length + ' · ' + esc(STAGE_NOTE[s]) + '</small></th></tr>' + rows.map(function (x) {
-        var i = x.idea, p = pos(i), own = i.px !== null && !(p && (p.markAt === null || p.markAt > x.at)), now = own ? i.px : (p ? p.mark : null), up = upside(now, i.exit), text = []; // whichever price was set last: the idea's own, or the fund's
+        var i = x.idea, p = pos(i), lv = pxOf(i.id), own = !lv && i.px !== null && !(p && (p.markAt === null || p.markAt > x.at)), now = lv || (own ? i.px : (p ? p.mark : null)), up = upside(now, i.exit), text = []; // a live price where the price sheet has one; else whichever was set last, the idea's own or the fund's
         if (i.cat) text.push('<p><b>Catalysts.</b> ' + esc(i.cat) + '</p>');
         if (i.risk) text.push('<p><b>Risks and what to watch.</b> ' + esc(i.risk) + '</p>');
         if (i.note) text.push('<p><b>Comment.</b> ' + esc(i.note) + '</p>');
         return '<tr><td class="name">' + esc(i.name || i.id) + '<small>' + esc(i.id) + '</small></td><td class="txt l who">' + (i.lead ? '<b>' + esc(i.lead) + '</b>' : '<span class="muted">No lead yet</span>') + (i.team ? '<br>' + esc(i.team) : '') + '</td>' +
-          '<td>' + (now !== null ? px(now) : DASH) + (now !== null && !own ? '<small>fund’s price</small>' : '') + '</td><td>' + esc(i.entry || DASH) + '</td><td>' + esc(i.exit || DASH) + '</td><td class="' + (up === null ? '' : pnlCls(up)) + '">' + (up === null ? DASH : pct(up, 1, true)) + '</td>' +
+          '<td>' + (now !== null ? px(now) : DASH) + (lv ? '<small>live</small>' : (now !== null && !own ? '<small>fund’s price</small>' : '')) + '</td><td>' + esc(i.entry || DASH) + '</td><td>' + esc(i.exit || DASH) + '</td><td class="' + (up === null ? '' : pnlCls(up)) + '">' + (up === null ? DASH : pct(up, 1, true)) + '</td>' +
           '<td>' + (p ? pct(b.nav > 0 ? Math.abs(p.exposure) / b.nav : 0, 1) + '<small class="' + pnlCls(p.unreal) + '">' + fm(p.unreal, true) + '</small>' : DASH) + '</td>' +
           '<td class="txt case">' + (text.length ? '<details><summary>' + (i.cat ? 'Catalysts' : '') + (i.cat && i.risk ? ', risks' : (i.risk ? 'Risks' : '')) + (i.note ? ((i.cat || i.risk) ? ', comment' : 'Comment') : '') + '</summary>' + text.join('') + '</details>' : '<span class="muted">Not written yet</span>') + (i.memo ? '<a href="' + esc(i.memo) + '" target="_blank" rel="noopener">Memo</a>' : '') + '<small>updated ' + esc(when(x.at)) + ' by ' + esc(x.who) + '</small></td>' +
           '<td class="l acts">' + (can ? '<button class="btn sm" data-act="idea-edit" data-id="' + esc(i.id) + '">Edit</button> ' : '') + '<button class="btn sm" data-act="idea-ticket" data-id="' + esc(i.id) + '">Ticket</button></td></tr>';
       }).join('');
     }).join('') + '</tbody></table></div>';
-    h += '<p class="note">Upside left compares the target exit with the price shown, which is whichever was set last: the price typed on the idea, or the fund’s own price for a share it holds. Prices are in each share’s own currency.</p></section>';
+    h += '<p class="note">Upside left compares the target exit with the price shown: a live price where the society’s price sheet has the ticker, and otherwise whichever was set last, the price typed on the idea or the fund’s own price for a share it holds. Prices are in each share’s own currency.</p></section>';
     // who covers what
     var cover = {};
     all.forEach(function (x) { if (x.idea.stage === '6') return; people(x.idea.lead).forEach(function (n) { (cover[n] = cover[n] || { lead: [], team: [] }).lead.push(x.idea.id); }); people(x.idea.team).forEach(function (n) { (cover[n] = cover[n] || { lead: [], team: [] }).team.push(x.idea.id); }); });
@@ -4047,6 +4159,7 @@ function taskTable(rows, can, weekly) {
 function vTasks() {
   fundConfig();
   if (socWaiting()) return socWaitPage('Tasks');
+  var gate = siteGate('Tasks'); if (gate) return gate;
   var b = fundData(), st = b.desk.state, can = socCanWrite(), tf = S.fund.tf, all = st.tasks.slice().sort(function (x, y) { return (STATUS_ORDER[x.task.status] - STATUS_ORDER[y.task.status]) || (PRI_ORDER[x.task.pri] - PRI_ORDER[y.task.pri]) || (x.first - y.first); });
   var proj = all.filter(function (x) { return !x.task.weekly; }), wk = all.filter(function (x) { return x.task.weekly; });
   function n(s) { return proj.filter(function (x) { return x.task.status === s; }).length; }
@@ -4109,6 +4222,7 @@ function socSettings(b) {
   h += '<h3>Take a copy, or load one</h3><p class="note">A desk file holds everything here: ' + n + (n === 1 ? ' record' : ' records') + ' of trades, prices, research and tasks. ' + (SOC.mode === 'claude' ? 'Save one now and then as a backup.' : 'It is the only way to move this desk to another browser, so save one before clearing this browser’s data.') + '</p>' +
     '<div class="row"><button class="btn" data-act="soc-export"' + (n ? '' : ' disabled') + '>Save a desk file</button>' + (can ? '<label class="btn filebtn">Load a desk file<input type="file" id="soc-file" accept=".json,application/json"></label>' : '') +
     (SOC.mode !== 'claude' && n ? '<button class="btn" data-act="soc-clear">' + (CONFIRM === 'soc-clear' ? 'Press again to empty this desk' : 'Empty this desk') + '</button>' : '') + '</div>' +
+    (SOC.mode !== 'site' && FUND.cfg.salt && can ? '<h3>Refresh the society’s website</h3><p class="note">The website shows a locked copy of this desk. Save a fresh one here, then put it in place of the file desk.locked.json on the site.</p><form id="lock-form" class="controls ticket calc"><label class="field"><span>Society passphrase</span><input type="password" id="lock-pass" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label><div class="field"><span>&nbsp;</span><button class="btn" type="submit">Save a locked copy</button></div></form><p class="note" id="lock-msg"></p>' : '') +
     (can ? '<details class="paste"><summary>Or paste a desk file’s text</summary><textarea id="soc-paste" class="prose" spellcheck="false" placeholder="{ &quot;claudia&quot;: &quot;desk/1&quot;, … }"></textarea><div class="row"><button class="btn" data-act="soc-paste">Load what is pasted</button></div></details>' : '') + socNote('soc-msg');
   return h + '</section>';
 }
@@ -4152,6 +4266,20 @@ function socImportText(text) {
     if (err) socSay(err, true); else socSay('Loaded ' + fresh.length + (fresh.length === 1 ? ' record' : ' records') + (imp.dropped ? ', and left out ' + imp.dropped + ' that failed the checks' : '') + (imp.records.length > fresh.length ? '. ' + (imp.records.length - fresh.length) + ' were already here' : '') + '.');
     S.fund.cfg = null; fundLive(true); fundRepaint();
   }, true);
+}
+
+function lockSave() { // a locked copy of the desk as a file, for the society's site
+  var el = $('lock-pass'), msg = $('lock-msg'), pass = el ? el.value : '';
+  function say(text, bad) { var m = $('lock-msg') || msg; if (m) { m.textContent = text; m.className = bad ? 'err' : 'note'; } }
+  if (!normPass(pass)) { say('Type the society passphrase first.', true); return; }
+  say('Locking…', false);
+  lockBuild(pass).then(function (text) {
+    var name = 'desk.locked.json';
+    function plain() { try { var a = document.createElement('a'), u = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); say('Saved as ' + name + '.', false); } catch (e) { say('This browser would not save the file.', true); } }
+    if (el) el.value = '';
+    if (!window.claude || typeof window.claude.use !== 'function') return plain();
+    return Promise.resolve(window.claude.use('downloads')).then(function (dl) { if (!dl) return plain(); return dl.save({ filename: name, data: text }).then(function () { say('Saved as ' + name + '.', false); }, function (e) { say(e && e.code === 'declined' ? 'Nothing was saved.' : 'The file could not be saved here.', !(e && e.code === 'declined')); }); }, plain);
+  }, function (e) { say(e && e.say ? e.say : 'The copy could not be locked.', true); });
 }
 
 /* ---------- shared view pieces ---------- */
@@ -4732,6 +4860,7 @@ document.addEventListener('click', function (ev) {
   else if (act === 'task-clear') { S.fund.task = taskDraft(); socSay(null); save(); fundRepaint(); }
   else if (act === 'task-rm') { if (CONFIRM !== 'task-rm') { CONFIRM = 'task-rm'; fundRepaint(); } else { CONFIRM = null; taskSave(true); } }
   else if (act === 'cfg-save') cfgSave();
+  else if (act === 'site-lock') siteLock();
   else if (act === 'soc-export') socExport();
   else if (act === 'soc-paste') { var sp = $('soc-paste'); if (sp && sp.value.trim()) socImportText(sp.value); else { socSay('Paste the text of a desk file first.', true); fundRepaint(); } }
   else if (act === 'soc-clear') { if (CONFIRM !== 'soc-clear') { CONFIRM = 'soc-clear'; fundRepaint(); } else { CONFIRM = null; if (SOC.mode !== 'claude') { S.fund.local = []; SOC.ver++; S.fund.cfg = null; save(); socSay('This desk is empty.'); fundRepaint(); } } }
@@ -4844,6 +4973,8 @@ document.addEventListener('focusout', function () { hideTip(); if (PENDING) setT
 document.addEventListener('submit', function (ev) {
   ev.preventDefault();
   if (ev.target && ev.target.id === 'add-form') addHolding();
+  else if (ev.target && ev.target.id === 'gate-form') siteUnlock();
+  else if (ev.target && ev.target.id === 'lock-form') lockSave();
   else if (ev.target && ev.target.id === 'fx-form') {
     var code = cleanCcy($('fx-code').value), per = parseFloat($('fx-per').value), fm = $('fxadd-msg');
     if (String($('fx-code').value).trim().length !== 3 || code === 'USD') { fm.textContent = 'Enter a three-letter currency code.'; fm.className = 'err'; return; }
@@ -4857,6 +4988,7 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 
 /* ---------- start ---------- */
 socStart(); loadSeries(); compute(); route();
+setInterval(function () { if (!document.hidden && socView()) pxLoad(false); }, 30000); // the price sheet is read again about once a minute while a desk page is open
 if (!window.claude) refreshFx(true); // outside Claude the page may fetch the day's exchange rates itself
 getMcp().then(function (m) {
   LINK = !!m;
