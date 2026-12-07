@@ -1,0 +1,6 @@
+{
+  "name": "Society Fund",
+  "capital": 1000000,
+  "desks": ["Equities", "Macro", "Rates", "Credit", "Commodities", "Events", "Quant"],
+  "members": []
+}

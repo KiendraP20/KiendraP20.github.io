@@ -294,6 +294,18 @@ button.link:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px
 .heat.pods td { width: 38px; height: 28px; font-size: 11px; }
 .heat.pods th { font-size: 12px; padding: 2px 5px; }
 
+/* the society fund */
+.navln { fill: none; stroke: var(--s1); stroke-width: 2; stroke-linejoin: round; }
+.ticket .field.wide, .controls .field.wide { grid-column: span 2; }
+@media (max-width: 520px) { .ticket .field.wide, .controls .field.wide { grid-column: auto; } }
+.ticket input[type=text], .controls input[type=text] { width: 100%; }
+.source .row { margin-top: 10px; }
+.tabs .brk { flex-basis: 100%; height: 0; }
+@media (max-width: 760px) { .tabs .brk { display: none; } }
+.ticket .field.full { grid-column: 1 / -1; }
+.ticket input[type=number], .ticket select { width: 100%; max-width: none; }
+.navax { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 4; }
+
 </style>
 </head>
 <body>
@@ -306,8 +318,7 @@ button.link:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px
     <div class="status" id="status" aria-live="polite"></div>
   </header>
   <nav class="tabs" id="tabs" aria-label="Views">
-    <a href="#book">Book</a><a href="#risk">Risk</a><a href="#sizing">Sizing</a><a href="#performance">Performance</a><a href="#currency">Currency</a><a href="#scenarios">Scenarios</a><a href="#optimizer">Optimizer</a><a href="#platform">Platform</a><a href="#strategies">Strategies</a><a href="#desk">PM desk</a><a href="#factors">Factors</a><a href="#glossary">Glossary</a>
-  </nav>
+    <a href="#book">Book</a><a href="#risk">Risk</a><a href="#sizing">Sizing</a><a href="#performance">Performance</a><a href="#currency">Currency</a><a href="#scenarios">Scenarios</a><a href="#optimizer">Optimizer</a><span class="brk" aria-hidden="true"></span><a href="#fund">Fund</a><a href="#trade">Trade</a><a href="#platform">Platform</a><a href="#strategies">Strategies</a><a href="#desk">PM desk</a><a href="#factors">Factors</a><a href="#glossary">Glossary</a></nav>
   <main id="view"></main>
   <footer>Claudia Securities is the name of this calculator, not a registered firm. It runs a simplified factor model on assumptions you can edit. It is not investment advice, and its numbers are estimates that can be badly wrong in a crisis.</footer>
 </div>
@@ -1009,6 +1020,8 @@ D.GLOSSARY.push({ g: 'Hedge funds and multi-manager platforms', items: [
 
 D.METHOD.push(['The platform page', 'Each sample pod is a list of positions with weights. Its factor exposure and volatility come from the same factor model as your own book. Pods are combined through their factor exposures, any names they share, and a crowding setting that makes their stock-specific results move together. The fee and drawdown figures are a simulation of 3,000 one-year paths in weekly steps.']);
 D.LIMITS.push('The platform is an illustration. The pods, their sample books, the assumed Sharpe ratios, the fee terms and the drawdown rules are hand-typed assumptions and do not describe any real fund. Financing squeezes, the risk that sinks relative-value pods, are not in the model.');
+D.METHOD.push(['The fund pages', 'The society fund is a list of trades. On the public site each trade is an entry in the site\u2019s GitHub repository, written by the member who made it, and the page rebuilds the whole book from that list every time it loads. Each trader has a separate book inside the fund, kept at average cost. Positions are valued at a live price where a free public feed exists and otherwise at the last trade or the last recorded price.']);
+D.LIMITS.push('The society fund is pretend money and an honour system. Prices on trades are whatever the trader submitted, shares, bonds and futures have no automatic price feed, and bond interest, dividends, financing and trading costs are ignored. No order is ever sent to a broker, Polymarket or Kalshi.');
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 </script>
@@ -1883,6 +1896,164 @@ E.pairStats = function (La, Lb, model, ratio) {
 };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
+/* Orrery engine, part three: a shared paper fund. Pure functions, no DOM, no network.
+   The ledger is a list of GitHub issues written by anyone, so every field is treated as hostile until checked. */
+(function (root) {
+'use strict';
+var E = root.OrreryEngine;
+var KINDS = { STK: 'Shares and funds', FX: 'Currency', PM: 'Prediction market', BOND: 'Bond', FUT: 'Future', CRYPTO: 'Crypto', OTHER: 'Other' };
+var VENUES = { poly: 'Polymarket', kalshi: 'Kalshi' };
+E.FUND_KINDS = KINDS; E.FUND_VENUES = VENUES;
+
+function txt(x, n) { return typeof x === 'string' ? x.replace(/[\x00-\x1f\x7f<>`]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n) : ''; }
+function okNum(x, lo, hi) { return typeof x === 'number' && isFinite(x) && x >= lo && x <= hi; }
+function sym(x) { return typeof x === 'string' && /^[A-Za-z0-9.\-]{1,20}$/.test(x.trim()) ? x.trim().toUpperCase() : ''; }
+
+/* One trade, checked field by field. Returns a clean copy or null.
+   k kind, id instrument, name label, venue and out for prediction markets, side B or S, qty, px price in ccy,
+   ccy, fx = US dollars per unit of ccy when traded, mult = contract size, desk, note, src = where the price came from. */
+E.fundClean = function (o) {
+  if (!o || typeof o !== 'object' || !KINDS[o.k]) return null;
+  var t = { k: o.k, side: o.side === 'S' ? 'S' : (o.side === 'B' ? 'B' : null) };
+  if (!t.side || !okNum(o.qty, 1e-9, 1e12)) return null;
+  t.qty = o.qty;
+  if (t.k === 'PM') {
+    if (!VENUES[o.venue] || typeof o.id !== 'string' || !/^[A-Za-z0-9._\-]{1,120}$/.test(o.id) || !okNum(o.px, 0, 1)) return null;
+    t.venue = o.venue; t.id = o.id; t.out = txt(o.out, 40) || 'Yes';
+  } else if (t.k === 'BOND' || t.k === 'OTHER') {
+    t.id = txt(o.id, 40).toUpperCase(); if (!t.id || !okNum(o.px, 0, 1e9)) return null;
+  } else {
+    t.id = sym(o.id); if (!t.id || !okNum(o.px, 0, 1e9)) return null;
+    if (t.k === 'FX' && !/^[A-Z]{3}USD$/.test(t.id)) return null;
+  }
+  t.px = o.px;
+  t.ccy = typeof o.ccy === 'string' && /^[A-Za-z]{3}$/.test(o.ccy) ? o.ccy.toUpperCase() : 'USD';
+  if (t.k === 'PM' || t.k === 'FX' || t.k === 'CRYPTO') t.ccy = 'USD';
+  t.fx = t.ccy === 'USD' ? 1 : (okNum(o.fx, 1e-9, 1e6) ? o.fx : null);
+  if (t.fx === null) return null;
+  t.mult = t.k === 'FUT' ? (okNum(o.mult, 1e-6, 1e7) ? o.mult : 1) : (t.k === 'BOND' ? 0.01 : 1);
+  t.name = txt(o.name, 140); t.desk = txt(o.desk, 24); t.note = txt(o.note, 280); t.src = txt(o.src, 24) || 'typed';
+  return t;
+};
+E.fundKey = function (t) { return t.k + '|' + (t.venue || '') + '|' + t.id + '|' + (t.k === 'PM' ? t.out : '') + '|' + t.ccy; };
+function trim(x) { var a = Math.abs(x), d = a >= 100 ? 2 : (a >= 1 ? 4 : 6); return String(+x.toFixed(d)); }
+E.fundLabel = function (t) {
+  if (t.k === 'PM') return t.out + ' · ' + (t.name || t.id);
+  if (t.k === 'FX') return t.id.slice(0, 3) + ' against the dollar';
+  return t.id + (t.name && t.name.toUpperCase() !== t.id ? ' · ' + t.name : '');
+};
+
+/* The GitHub issue that records a trade: a title a person can read and a body holding the same facts as JSON. */
+E.fundTicket = function (trade, fundName) {
+  var t = E.fundClean(trade); if (!t) return null;
+  var verb = t.side === 'B' ? 'BUY' : 'SELL', unit = t.k === 'PM' ? '' : ' ' + t.ccy;
+  var what = t.k === 'PM' ? t.out + ' · ' + (t.name || t.id).slice(0, 70) : t.id;
+  var rec = { claudia: 'trade/1', k: t.k, id: t.id, side: t.side, qty: t.qty, px: t.px, ccy: t.ccy };
+  if (t.k === 'PM') { rec.venue = t.venue; rec.out = t.out; }
+  if (t.ccy !== 'USD') rec.fx = t.fx;
+  if (t.k === 'FUT') rec.mult = t.mult;
+  ['name', 'desk', 'note', 'src'].forEach(function (k) { if (t[k]) rec[k] = t[k]; });
+  var lines = ['Paper trade for ' + (txt(fundName, 60) || 'the fund') + '. No real order is placed anywhere.', '',
+    '- Side: ' + (t.side === 'B' ? 'Buy' : 'Sell'), '- Instrument: ' + E.fundLabel(t) + ' (' + KINDS[t.k] + (t.venue ? ', ' + VENUES[t.venue] : '') + ')',
+    '- Quantity: ' + trim(t.qty) + (t.k === 'FUT' ? ' contracts of ' + trim(t.mult) : ''), '- Price: ' + trim(t.px) + unit + (t.src === 'typed' ? ' (typed by the trader)' : ' (from ' + t.src + ')')];
+  if (t.desk) lines.push('- Desk: ' + t.desk);
+  if (t.note) lines.push('- Thesis: ' + t.note);
+  lines.push('', 'The dashboard reads the block below. Please do not edit it after submitting.', '', '```json', JSON.stringify(rec), '```');
+  return { title: verb + ' ' + trim(t.qty) + ' ' + what + ' @ ' + trim(t.px) + unit, body: lines.join('\n') };
+};
+E.fundMarkTicket = function (marks, fundName) {
+  var ms = (marks || []).map(function (m) { var c = E.fundClean({ k: m.k, id: m.id, venue: m.venue, out: m.out, ccy: m.ccy, fx: m.fx || 1, side: 'B', qty: 1, px: m.px }); return c ? { k: c.k, id: c.id, venue: c.venue, out: c.out, ccy: c.ccy, px: c.px } : null; }).filter(Boolean).slice(0, 200);
+  if (!ms.length) return null;
+  return { title: 'MARK ' + ms.length + (ms.length === 1 ? ' price' : ' prices'), body: ['Price update for ' + (txt(fundName, 60) || 'the fund') + '. It changes how open positions are valued and nothing else.', '', '```json', JSON.stringify({ claudia: 'mark/1', marks: ms }), '```'].join('\n') };
+};
+
+/* One GitHub issue -> a ledger event, or null when it is not one of ours or fails any check. */
+E.fundParse = function (issue) {
+  if (!issue || typeof issue !== 'object' || issue.pull_request || typeof issue.body !== 'string' || issue.body.length > 20000) return null;
+  var m = /```json\s*([\s\S]*?)```/.exec(issue.body), o; if (!m) return null;
+  try { o = JSON.parse(m[1]); } catch (e) { return null; }
+  if (!o || typeof o !== 'object') return null;
+  var who = issue.user && typeof issue.user.login === 'string' && /^[A-Za-z0-9\-]{1,39}(\[bot\])?$/.test(issue.user.login) ? issue.user.login : null;
+  var at = Date.parse(issue.created_at), up = Date.parse(issue.updated_at), n = issue.number;
+  if (!who || !isFinite(at) || !(n > 0) || Math.floor(n) !== n) return null;
+  var labels = Array.isArray(issue.labels) ? issue.labels.map(function (l) { return String(l && l.name !== undefined ? l.name : l).toLowerCase(); }) : [];
+  var ev = { n: n, who: who, at: at, url: typeof issue.html_url === 'string' && /^https:\/\/github\.com\/[\w.\-]+\/[\w.\-]+\/issues\/\d+$/.test(issue.html_url) ? issue.html_url : null,
+    void: labels.indexOf('void') >= 0,
+    // nothing but an edit can move updated_at on an open issue with no comments and no labels
+    edited: isFinite(up) && up - at > 5000 && issue.state === 'open' && !(issue.comments > 0) && labels.length === 0 };
+  if (o.claudia === 'trade/1') { ev.t = E.fundClean(o); if (!ev.t) return null; ev.type = 'trade'; return ev; }
+  if (o.claudia === 'mark/1' && Array.isArray(o.marks)) {
+    ev.marks = o.marks.slice(0, 200).map(function (x) { return E.fundClean({ k: x && x.k, id: x && x.id, venue: x && x.venue, out: x && x.out, ccy: x && x.ccy, fx: 1, side: 'B', qty: 1, px: x && x.px }); }).filter(Boolean);
+    if (!ev.marks.length) return null; ev.type = 'mark'; return ev;
+  }
+  return null;
+};
+
+/* The book. events: parsed ledger events. o: {capital, members: [logins] or null, live: {key: price}, fxNow: {CCY: dollars per unit}}
+   Every trader runs a sub-book: a sale closes that trader's own position first, so profit is credited to whoever opened it. */
+E.fundBook = function (events, o) {
+  o = o || {};
+  var cap = okNum(o.capital, 0, 1e15) ? o.capital : 1e6, allow = o.members && o.members.length ? {} : null, live = o.live || {}, fxNow = o.fxNow || {};
+  if (allow) o.members.forEach(function (m) { allow[String(m).toLowerCase()] = 1; });
+  var evs = events.slice().sort(function (a, b) { return a.at - b.at || a.n - b.n; });
+  var cash = cap, sub = {}, meta = {}, last = {}, lastFx = {}, tr = {}, hist = [{ at: evs.length ? evs[0].at - 1 : Date.now(), nav: cap }], skipped = { void: 0, outsider: 0 }, counted = 0, rows = [];
+  function trader(w) { return tr[w] || (tr[w] = { who: w, realised: 0, trades: 0, volume: 0, first: null, last: null }); }
+  function fxOf(ccy, now) { return ccy === 'USD' ? 1 : ((now && fxNow[ccy]) || lastFx[ccy] || fxNow[ccy] || 1); }
+  function value(now) { // cash plus every position at the latest known price
+    var v = cash;
+    Object.keys(sub).forEach(function (w) { Object.keys(sub[w]).forEach(function (k) {
+      var p = sub[w][k], m = meta[k]; if (!p.qty) return;
+      var px = now && live[k] !== undefined ? live[k] : last[k].px, usd = px * m.mult * fxOf(m.ccy, now);
+      v += m.k === 'FUT' ? p.qty * (usd - p.avg) : p.qty * usd;
+    }); });
+    return v;
+  }
+  evs.forEach(function (ev) {
+    if (ev.void) { skipped.void++; return; }
+    if (allow && !allow[ev.who.toLowerCase()]) { skipped.outsider++; return; }
+    if (ev.type === 'mark') { ev.marks.forEach(function (mk) { var k = E.fundKey(mk); if (meta[k]) last[k] = { px: mk.px, at: ev.at, src: 'mark', who: ev.who }; }); hist.push({ at: ev.at, nav: value(false) }); counted++; return; }
+    var t = ev.t, k = E.fundKey(t), q = t.side === 'B' ? t.qty : -t.qty, unit = t.px * t.mult * t.fx, w = trader(ev.who), realised = 0;
+    if (!meta[k]) meta[k] = { key: k, k: t.k, id: t.id, venue: t.venue, out: t.out, ccy: t.ccy, mult: t.mult, name: t.name };
+    else if (t.name && !meta[k].name) meta[k].name = t.name;
+    if (t.ccy !== 'USD') lastFx[t.ccy] = t.fx;
+    last[k] = { px: t.px, at: ev.at, src: 'trade', who: ev.who };
+    var book = sub[ev.who] || (sub[ev.who] = {}), p = book[k] || (book[k] = { qty: 0, avg: 0, avgPx: 0 });
+    if (p.qty === 0 || (p.qty > 0) === (q > 0)) { var den = Math.abs(p.qty) + Math.abs(q); p.avg = (Math.abs(p.qty) * p.avg + Math.abs(q) * unit) / den; p.avgPx = (Math.abs(p.qty) * p.avgPx + Math.abs(q) * t.px) / den; p.qty += q; }
+    else {
+      var closing = Math.min(Math.abs(q), Math.abs(p.qty));
+      realised = closing * (unit - p.avg) * (p.qty > 0 ? 1 : -1);
+      p.qty += q; if (Math.abs(p.qty) < 1e-9) { p.qty = 0; p.avg = 0; p.avgPx = 0; } else if ((p.qty > 0) === (q > 0)) { p.avg = unit; p.avgPx = t.px; } // flipped through zero
+    }
+    if (t.k === 'FUT') cash += realised; else cash -= q * unit;
+    w.realised += realised; w.trades++; w.volume += Math.abs(q) * unit; if (w.first === null) w.first = ev.at; w.last = ev.at; counted++;
+    rows.push({ ev: ev, key: k, usd: Math.abs(q) * unit, realised: realised });
+    hist.push({ at: ev.at, nav: value(false) });
+  });
+  // positions, added up across traders and valued now
+  var pos = {}, unreal = 0, long = 0, short = 0, byKind = {};
+  Object.keys(sub).forEach(function (w) { Object.keys(sub[w]).forEach(function (k) {
+    var p = sub[w][k]; if (!p.qty) return;
+    var m = meta[k], isLive = live[k] !== undefined, px = isLive ? live[k] : last[k].px, usd = px * m.mult * fxOf(m.ccy, true), u = p.qty * (usd - p.avg);
+    var a = pos[k] || (pos[k] = { key: k, meta: m, qty: 0, cost: 0, costPx: 0, unreal: 0, mark: px, markUsd: usd, markSrc: isLive ? 'live' : last[k].src, markAt: isLive ? null : last[k].at, holders: [] });
+    a.qty += p.qty; a.cost += p.qty * p.avg; a.costPx += p.qty * p.avgPx; a.unreal += u; a.holders.push({ who: w, qty: p.qty, avg: p.avg, unreal: u });
+    trader(w).unreal = (trader(w).unreal || 0) + u; unreal += u;
+  }); });
+  var list = Object.keys(pos).map(function (k) {
+    var a = pos[k], m = a.meta; a.value = m.k === 'FUT' ? a.unreal : a.qty * a.markUsd; a.exposure = a.qty * a.markUsd;
+    a.avg = Math.abs(a.qty) > 1e-9 ? a.cost / a.qty : null; a.avgPx = Math.abs(a.qty) > 1e-9 ? a.costPx / a.qty : null; // meaningful when the holders are on the same side
+    if (a.exposure >= 0) long += a.exposure; else short -= a.exposure;
+    byKind[m.k] = (byKind[m.k] || 0) + Math.abs(a.exposure);
+    return a;
+  }).filter(function (a) { return Math.abs(a.qty) > 1e-9 || a.holders.length > 1; }).sort(function (a, b) { return Math.abs(b.exposure) - Math.abs(a.exposure); });
+  var nav = value(true), realisedAll = 0;
+  var traders = Object.keys(tr).map(function (w) { var x = tr[w]; x.unreal = x.unreal || 0; x.pnl = x.realised + x.unreal; x.open = sub[w] ? Object.keys(sub[w]).filter(function (k) { return sub[w][k].qty; }).length : 0; realisedAll += x.realised; return x; })
+    .sort(function (a, b) { return b.pnl - a.pnl; });
+  if (evs.length) hist.push({ at: Math.max(o.now || Date.now(), hist[hist.length - 1].at), nav: nav });
+  return { capital: cap, cash: cash, nav: nav, pnl: nav - cap, realised: realisedAll, unreal: unreal, positions: list, traders: traders, history: hist, rows: rows.reverse(),
+    counted: counted, skipped: skipped, long: long, short: short, gross: long + short, byKind: byKind, meta: meta, last: last };
+};
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
 </script>
 <script>
 /* Orrery app: state, rendering, live sync. */
@@ -1958,7 +2129,8 @@ function defaults() {
     opt: { objective: 'sharpe', cap: 0.35, lev: 'cur', extras: [], off: {}, gby: 'theme', gcap: 1, ra: 4 }, scen: { mode: 'beta', dv: 0, days: 0 }, editing: false, origin: null,
     cls: {}, lim: { pos: 0.2, grp: 0.4, tvol: 0.2 }, perf: { lev: 'mix' }, base: 'USD', fx: {}, fxAt: null, map: {},
     plat: { nav: D.PLATFORM.nav, cap: {}, off: {}, skill: D.PLATFORM.skill, crowd: D.PLATFORM.crowd, cut: D.PLATFORM.cut, stop: D.PLATFORM.stop, bad: D.PLATFORM.bad, payout: D.PLATFORM.payout, pass: D.PLATFORM.pass, fee: D.PLATFORM.fee, hedge: 'off', you: 'off', sel: 'tmt' },
-    desk: { hit: 0.53, win: 0.12, loss: 0.08, n: 60, size: 0.03, pa: 'NVDA', pb: 'AMD' } };
+    desk: { hit: 0.53, win: 0.12, loss: 0.08, n: 60, size: 0.03, pa: 'NVDA', pb: 'AMD' },
+    fund: { tk: tkDefaults(), local: [], who: '', board: 'poly', q: '' } };
 }
 var KINDS = { STK: 1, OPT: 1, OTHER: 1, BOND: 1, FUT: 1, FX: 1, CUSTOM: 1 }, ISO = /^\d{4}-\d{2}-\d{2}$/;
 function cleanCcy(c) { c = String(c || 'USD').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3); return c.length === 3 ? c : 'USD'; }
@@ -2024,6 +2196,18 @@ function load() {
         if (typeof pl.sel === 'string' && /^[a-z]{2,8}$/.test(pl.sel)) s.plat.sel = pl.sel;
         ['cap', 'off'].forEach(function (k) { if (pl[k] && typeof pl[k] === 'object') Object.keys(pl[k]).forEach(function (id) { if (!/^[a-z]{2,8}$/.test(id)) return; if (k === 'off') { if (pl.off[id]) s.plat.off[id] = true; } else if (fin(pl.cap[id]) && pl.cap[id] >= 0 && pl.cap[id] <= 50) s.plat.cap[id] = pl.cap[id]; }); });
       }
+      if (o.fund && typeof o.fund === 'object') {
+        var fu = o.fund;
+        if (Array.isArray(fu.local)) fu.local.slice(0, 2000).forEach(function (x) {
+          if (!x || typeof x !== 'object' || !fin(x.at)) return;
+          var w = typeof x.who === 'string' && /^[A-Za-z0-9\-]{1,39}$/.test(x.who) ? x.who : 'you', c = x.t ? E.fundClean(x.t) : null;
+          if (c) s.fund.local.push({ t: c, who: w, at: x.at });
+          else if (Array.isArray(x.marks)) { var ms = x.marks.map(function (m) { return E.fundClean({ k: m && m.k, id: m && m.id, venue: m && m.venue, out: m && m.out, ccy: m && m.ccy, fx: 1, side: 'B', qty: 1, px: m && m.px }); }).filter(Boolean); if (ms.length) s.fund.local.push({ marks: ms, who: w, at: x.at }); }
+        });
+        if (typeof fu.who === 'string') s.fund.who = fu.who.replace(/[^A-Za-z0-9\-]/g, '').slice(0, 39);
+        if (fu.board === 'kalshi') s.fund.board = 'kalshi';
+        if (fu.tk && typeof fu.tk === 'object') ['desk'].forEach(function (k) { if (typeof fu.tk[k] === 'string') s.fund.tk[k] = fu.tk[k].replace(/[<>`]/g, '').slice(0, 24); });
+      }
       if (o.desk && typeof o.desk === 'object') {
         var dk = o.desk, dr = { hit: [0.35, 0.7], win: [0.01, 0.4], loss: [0.01, 0.4], size: [0.005, 0.1], n: [1, 5000] };
         Object.keys(dr).forEach(function (k) { if (fin(dk[k]) && dk[k] >= dr[k][0] && dk[k] <= dr[k][1]) s.desk[k] = dk[k]; });
@@ -2035,7 +2219,7 @@ function load() {
   return s;
 }
 function save() {
-  try { localStorage.setItem(LS, JSON.stringify({ v: 1, src: S.src, origin: S.origin, positions: S.src === 'sample' ? [] : S.positions, cash: S.cash, navReported: S.navReported, syncedAt: S.syncedAt, spots: S.spots, settings: S.settings, premia: S.premia, views: S.views, conids: S.conids, opt: S.opt, scen: { mode: S.scen.mode }, cls: S.cls, lim: S.lim, perf: S.perf, base: S.base, fx: S.fx, fxAt: S.fxAt, map: S.map, plat: S.plat, desk: S.desk })); } catch (e) { /* ignore */ }
+  try { localStorage.setItem(LS, JSON.stringify({ v: 1, src: S.src, origin: S.origin, positions: S.src === 'sample' ? [] : S.positions, cash: S.cash, navReported: S.navReported, syncedAt: S.syncedAt, spots: S.spots, settings: S.settings, premia: S.premia, views: S.views, conids: S.conids, opt: S.opt, scen: { mode: S.scen.mode }, cls: S.cls, lim: S.lim, perf: S.perf, base: S.base, fx: S.fx, fxAt: S.fxAt, map: S.map, plat: S.plat, desk: S.desk, fund: { local: S.fund.local, who: S.fund.who, board: S.fund.board, tk: { desk: S.fund.tk.desk } } })); } catch (e) { /* ignore */ }
 }
 var S = load(), SERIES = {}, FIT = null, C = null, OPT = null, CUSTOM = {};
 var SYNC = { busy: false, msg: '', done: 0, total: 0, error: null, failed: [], note: '' };
@@ -3057,6 +3241,310 @@ function deskDrawdown() {
 }
 function vDesk() { return deskReview() + deskBets() + deskPair() + deskDrawdown(); }
 
+/* ---------- the society's paper fund ---------- */
+var FUND = { cfg: { name: 'Society Fund', capital: 1e6, members: [], desks: ['Equities', 'Macro', 'Rates', 'Credit', 'Commodities', 'Events', 'Quant'], repo: null, quoteKey: '' },
+  issues: [], at: null, err: null, busy: false, pending: false, cfgTried: false, msg: null };
+var FEED = { poly: { rows: [], at: 0, err: null, busy: false }, kalshi: { rows: [], at: 0, err: null, busy: false }, crypto: { px: {}, at: 0, err: null, busy: false }, live: {}, liveAt: 0, liveBusy: false };
+var GAMMA = 'https://gamma-api.polymarket.com', KALSHI = 'https://external-api.kalshi.com/trade-api/v2', COINS = ['BTC', 'ETH', 'SOL'], FUNDKEY = 'orrery.fund.v1';
+var online = !window.claude; // inside Claude the page may not reach other sites, so the fund runs as a private practice book
+function clip(x, n) { return typeof x === 'string' ? x.replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n) : ''; }
+function fundRepo() {
+  if (FUND.cfg.repo) return FUND.cfg.repo;
+  var h = String(location.hostname || '');
+  if (!/\.github\.io$/i.test(h)) return null;
+  var seg = location.pathname.split('/').filter(Boolean)[0];
+  return h.split('.')[0] + '/' + (seg && !/\.html?$/i.test(seg) ? seg : h);
+}
+function shared() { return online && !!fundRepo(); }
+function getJson(url) {
+  var ctl = typeof AbortController === 'function' ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, 12000) : null;
+  return fetch(url, { cache: 'no-store', signal: ctl ? ctl.signal : undefined, headers: { Accept: 'application/json' } }).then(function (r) {
+    if (tm) clearTimeout(tm);
+    return r.json().catch(function () { return null; }).then(function (j) { return { ok: r.ok, status: r.status, json: j, reset: +r.headers.get('x-ratelimit-reset') || null, left: r.headers.get('x-ratelimit-remaining') }; });
+  }, function (e) { if (tm) clearTimeout(tm); throw e; });
+}
+function fundRepaint() { if (S.view === 'fund' || S.view === 'trade') { var a = document.activeElement, id = a && a.id; render(); var n = id ? $(id) : null; if (n && n.focus) n.focus(); } }
+function fundConfig() { // the fund's own settings live in a small file beside the page
+  if (FUND.cfgTried) return; FUND.cfgTried = true;
+  try { var c = JSON.parse(localStorage.getItem(FUNDKEY) || 'null'); if (c && c.repo === fundRepo() && Array.isArray(c.issues)) { FUND.issues = c.issues; FUND.at = c.at || null; } } catch (e) { /* no cache */ }
+  if (!online || !/^https?:$/.test(location.protocol)) { fundLive(); return; }
+  getJson('fund.json?t=' + Date.now()).then(function (r) {
+    var j = r.ok && r.json && typeof r.json === 'object' ? r.json : {}, c = FUND.cfg;
+    if (clip(j.name, 60)) c.name = clip(j.name, 60);
+    if (fin(j.capital) && j.capital >= 1000 && j.capital <= 1e12) c.capital = j.capital;
+    if (Array.isArray(j.members)) c.members = j.members.filter(function (m) { return typeof m === 'string' && /^[A-Za-z0-9\-]{1,39}$/.test(m); }).slice(0, 500);
+    if (Array.isArray(j.desks) && j.desks.length) c.desks = j.desks.map(function (d) { return clip(d, 24); }).filter(Boolean).slice(0, 20);
+    if (typeof j.repo === 'string' && /^[\w.\-]{1,60}\/[\w.\-]{1,100}$/.test(j.repo)) c.repo = j.repo;
+    if (typeof j.quoteKey === 'string' && /^[A-Za-z0-9_]{10,60}$/.test(j.quoteKey)) c.quoteKey = j.quoteKey;
+  }, function () { /* no settings file: defaults */ }).then(function () { fundLoad(false); });
+}
+function fundLoad(force) { // read the ledger: every issue in the site's GitHub repository
+  if (!shared() || FUND.busy) return;
+  if (!force && FUND.at && Date.now() - FUND.at < 45000) { fundLive(); return; }
+  var repo = fundRepo(), out = [], page = 1;
+  FUND.busy = true; FUND.tried = Date.now(); fundRepaint();
+  function done(err) {
+    FUND.busy = false; FUND.err = err || null;
+    if (!err) { FUND.issues = out; FUND.at = Date.now(); FUND.pending = false; try { localStorage.setItem(FUNDKEY, JSON.stringify({ repo: repo, at: FUND.at, issues: out })); } catch (e) { /* storage full or off */ } }
+    fundLive(true); fundRepaint();
+  }
+  (function next() {
+    getJson('https://api.github.com/repos/' + repo + '/issues?state=all&per_page=100&sort=created&direction=asc&page=' + page).then(function (r) {
+      if (!r.ok || !Array.isArray(r.json)) {
+        if ((r.status === 403 || r.status === 429) && r.left === '0') return done('GitHub lets one network address read the ledger 60 times an hour without signing in, and that allowance is used up' + (r.reset ? ' until ' + new Date(r.reset * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '') + '.');
+        return done(r.status === 404 ? 'GitHub has no public repository called ' + repo + '.' : 'GitHub answered with an error (' + r.status + ').');
+      }
+      r.json.forEach(function (i) { if (i && !i.pull_request && typeof i.body === 'string' && i.body.indexOf('```json') >= 0) out.push({ number: i.number, body: i.body.slice(0, 20000), user: { login: i.user && i.user.login }, created_at: i.created_at, updated_at: i.updated_at, state: i.state, comments: i.comments, labels: (i.labels || []).map(function (l) { return { name: l && l.name }; }), html_url: i.html_url }); });
+      if (r.json.length === 100 && page < 20) { page++; next(); } else done(null);
+    }, function () { done('GitHub could not be reached from this browser.'); });
+  })();
+}
+function fundEvents() {
+  if (shared()) return FUND.issues.map(E.fundParse).filter(Boolean);
+  return S.fund.local.map(function (x, i) { var t = E.fundClean(x.t); return t ? { n: i + 1, who: x.who || 'you', at: x.at, url: null, void: false, edited: false, type: 'trade', t: t } : (x.marks ? { n: i + 1, who: x.who || 'you', at: x.at, url: null, void: false, edited: false, type: 'mark', marks: x.marks } : null); }).filter(Boolean);
+}
+function fundData() {
+  var evs = fundEvents(), fxNow = {}, live = {};
+  ccyList().forEach(function (c) { var u = usdPer(c); if (u) fxNow[c] = u; });
+  Object.keys(FEED.live).forEach(function (k) { live[k] = FEED.live[k]; });
+  evs.forEach(function (ev) { if (ev.type === 'trade' && ev.t.k === 'FX') { var u = usdPer(ev.t.id.slice(0, 3)); if (u) live[E.fundKey(ev.t)] = u; } });
+  var b = E.fundBook(evs, { capital: FUND.cfg.capital, members: shared() ? FUND.cfg.members : null, live: live, fxNow: fxNow });
+  b.events = evs; return b;
+}
+function polyRow(m) {
+  if (!m || typeof m !== 'object' || typeof m.slug !== 'string' || !/^[A-Za-z0-9._\-]{1,120}$/.test(m.slug)) return null;
+  var outs, px;
+  try { outs = typeof m.outcomes === 'string' ? JSON.parse(m.outcomes) : m.outcomes; px = typeof m.outcomePrices === 'string' ? JSON.parse(m.outcomePrices) : m.outcomePrices; } catch (e) { return null; }
+  if (!Array.isArray(outs) || !Array.isArray(px) || outs.length !== px.length || outs.length < 2 || outs.length > 8) return null;
+  px = px.map(Number); if (!px.every(function (p) { return fin(p) && p >= 0 && p <= 1; })) return null;
+  return { venue: 'poly', id: m.slug, q: clip(m.question, 140) || m.slug, outs: outs.map(function (o) { return clip(String(o), 40); }), px: px, vol: +m.volume24hr || 0, end: Date.parse(m.endDate) || null };
+}
+function dol(a, cents) { var x = typeof a === 'string' ? parseFloat(a) : (typeof a === 'number' ? a : NaN); if (!fin(x)) { x = typeof cents === 'number' ? cents / 100 : NaN; } return fin(x) && x >= 0 && x <= 1 ? x : null; }
+function kalshiRow(m) {
+  if (!m || typeof m !== 'object' || typeof m.ticker !== 'string' || !/^[A-Za-z0-9._\-]{1,120}$/.test(m.ticker)) return null;
+  var bid = dol(m.yes_bid_dollars, m.yes_bid), ask = dol(m.yes_ask_dollars, m.yes_ask), lastPx = dol(m.last_price_dollars, m.last_price);
+  var yes = bid !== null && ask !== null && ask > 0 && ask >= bid ? (bid + ask) / 2 : lastPx;
+  if (yes === null) return null;
+  return { venue: 'kalshi', id: m.ticker, q: clip(m.title, 140) || clip(m.yes_sub_title, 140) || m.ticker, sub: clip(m.yes_sub_title, 60), outs: ['Yes', 'No'], px: [yes, 1 - yes], vol: parseFloat(m.volume_24h_fp) || +m.volume_24h || 0, end: Date.parse(m.close_time) || null };
+}
+function feedLoad(which, force) {
+  var f = FEED[which]; if (!online || !f || f.busy || (!force && Date.now() - f.at < 60000)) return; // a failed read waits a minute too, or the page would retry on every redraw
+  f.busy = true; f.at = Date.now();
+  function end(err) { f.busy = false; f.err = err || null; if (S.view === 'trade') fundRepaint(); }
+  var blocked = 'This browser could not reach the service, so type the market and price in by hand.';
+  if (which === 'poly') getJson(GAMMA + '/markets?closed=false&limit=80&order=volume24hr&ascending=false').then(function (r) { if (!r.ok || !Array.isArray(r.json)) return end('Polymarket answered with an error (' + r.status + ').'); f.rows = r.json.map(polyRow).filter(Boolean).sort(function (a, b) { return b.vol - a.vol; }); end(f.rows.length ? null : 'Polymarket sent no open markets.'); }, function () { end(blocked); });
+  else if (which === 'kalshi') getJson(KALSHI + '/markets?status=open&limit=300&mve_filter=exclude').then(function (r) { var a = r.ok && r.json && Array.isArray(r.json.markets) ? r.json.markets : null; if (!a) return end('Kalshi answered with an error (' + r.status + ').'); f.rows = a.map(kalshiRow).filter(Boolean).sort(function (x, y) { return y.vol - x.vol; }).slice(0, 80); end(f.rows.length ? null : 'Kalshi sent no open markets.'); }, function () { end(blocked); });
+  else if (which === 'crypto') Promise.all(COINS.map(function (c) { return getJson('https://api.coinbase.com/v2/prices/' + c + '-USD/spot').then(function (r) { var p = r.ok && r.json && r.json.data ? parseFloat(r.json.data.amount) : NaN; if (fin(p) && p > 0) f.px[c] = p; }, function () { /* one coin missing is fine */ }); })).then(function () { end(Object.keys(f.px).length ? null : blocked); });
+}
+function fundLive(force) { // today's prices for what the fund holds, where a free public feed exists
+  if (!online || FEED.liveBusy || (!force && Date.now() - FEED.liveAt < 60000)) return;
+  var b = E.fundBook(fundEvents(), { capital: FUND.cfg.capital, members: shared() ? FUND.cfg.members : null }), held = b.positions.map(function (p) { return p.meta; }), jobs = [];
+  if (!held.length) return;
+  FEED.liveBusy = true; FEED.liveAt = Date.now();
+  function setPm(row) { if (row) held.forEach(function (m) { if (m.k === 'PM' && m.venue === row.venue && m.id === row.id) { var i = row.outs.map(function (o) { return o.toLowerCase(); }).indexOf(String(m.out).toLowerCase()); if (i >= 0) FEED.live[m.key] = row.px[i]; } }); }
+  uniq(held.filter(function (m) { return m.k === 'PM' && m.venue === 'poly'; }).map(function (m) { return m.id; })).slice(0, 40).forEach(function (slug) { jobs.push(getJson(GAMMA + '/markets?slug=' + encodeURIComponent(slug)).then(function (r) { if (r.ok && Array.isArray(r.json)) setPm(polyRow(r.json[0])); })); });
+  var kt = uniq(held.filter(function (m) { return m.k === 'PM' && m.venue === 'kalshi'; }).map(function (m) { return m.id; })).slice(0, 100);
+  if (kt.length) jobs.push(getJson(KALSHI + '/markets?tickers=' + encodeURIComponent(kt.join(','))).then(function (r) { if (r.ok && r.json && Array.isArray(r.json.markets)) r.json.markets.forEach(function (m) { setPm(kalshiRow(m)); }); }));
+  uniq(held.filter(function (m) { return m.k === 'CRYPTO'; }).map(function (m) { return m.id; })).slice(0, 20).forEach(function (c) { jobs.push(getJson('https://api.coinbase.com/v2/prices/' + encodeURIComponent(c) + '-USD/spot').then(function (r) { var p = r.ok && r.json && r.json.data ? parseFloat(r.json.data.amount) : NaN; if (fin(p) && p > 0) held.forEach(function (m) { if (m.k === 'CRYPTO' && m.id === c) FEED.live[m.key] = p; }); })); });
+  if (FUND.cfg.quoteKey) uniq(held.filter(function (m) { return m.k === 'STK' && m.ccy === 'USD'; }).map(function (m) { return m.id; })).slice(0, 40).forEach(function (s) { jobs.push(getJson('https://finnhub.io/api/v1/quote?symbol=' + encodeURIComponent(s) + '&token=' + FUND.cfg.quoteKey).then(function (r) { var p = r.ok && r.json ? +r.json.c : NaN; if (fin(p) && p > 0) held.forEach(function (m) { if (m.k === 'STK' && m.id === s && m.ccy === 'USD') FEED.live[m.key] = p; }); })); });
+  Promise.all(jobs.map(function (j) { return j.catch(function () { return null; }); })).then(function () { FEED.liveBusy = false; fundRepaint(); });
+}
+function srcLabelF(p) {
+  var m = p.meta;
+  if (p.markSrc === 'live') return m.k === 'PM' ? E.FUND_VENUES[m.venue] + ' now' : (m.k === 'FX' ? 'Rates table' : (m.k === 'CRYPTO' ? 'Coinbase now' : 'Quote feed'));
+  return p.markSrc === 'mark' ? 'Price update' : 'Last trade';
+}
+function pnlCls(x) { return x > 0.005 ? 'pos' : (x < -0.005 ? 'neg' : ''); }
+function fqty(x) { var a = Math.abs(x); return (x < 0 ? MINUS : '') + (a >= 1000 ? Math.round(a).toLocaleString('en-US') : String(+a.toFixed(a >= 10 ? 2 : 4))); }
+function fpx(m, x) { return m.k === 'PM' ? (x * 100).toFixed(1) + '¢' : (m.k === 'FX' ? x.toFixed(4) : px(x)) + (m.ccy !== 'USD' ? ' ' + m.ccy : ''); }
+function when(ms) { return fmtTime(ms); }
+function fundBanner(b) {
+  var repo = fundRepo(), h = '<div class="source">';
+  if (shared()) {
+    h += '<p><b>Shared ledger.</b> Every trade is a public entry in the GitHub repository <a href="https://github.com/' + esc(repo) + '/issues" target="_blank" rel="noopener">' + esc(repo) + '</a>, signed with the GitHub account that made it. ' +
+      (FUND.at ? 'Read at ' + esc(when(FUND.at)) + '.' : (FUND.busy ? 'Reading it now.' : 'Not read yet.')) + (b.skipped.void ? ' ' + b.skipped.void + ' voided by a maintainer.' : '') + (b.skipped.outsider ? ' ' + b.skipped.outsider + ' from accounts not on the members list are left out.' : '') + '</p>' +
+      (FUND.err ? '<p class="err">' + esc(FUND.err) + (FUND.at ? ' Showing the copy from ' + esc(when(FUND.at)) + '.' : '') + '</p>' : '') +
+      (FUND.pending ? '<p class="note">A ticket was opened on GitHub. Once you have pressed Create there, press Refresh.</p>' : '') +
+      '<div class="row"><button class="btn pri" data-act="fund-refresh"' + (FUND.busy ? ' disabled' : '') + '>' + (FUND.busy ? 'Reading…' : 'Refresh the ledger') + '</button></div>';
+  } else {
+    h += '<p><b>Practice book.</b> ' + (window.claude ? 'Inside Claude this page may not reach other sites, so trades made here stay in this browser and nobody else sees them. The shared fund runs on the public copy of the site.' : 'This copy is not on the fund’s website, so trades made here stay in this browser and nobody else sees them.') + '</p>';
+  }
+  return h + '</div>';
+}
+function navChart(hist, capital) {
+  if (hist.length < 2) return '';
+  var W = 780, H = 220, m = { l: 86, r: 14, t: 12, b: 28 }, t0 = hist[0].at, t1 = Math.max(hist[hist.length - 1].at, t0 + 1), vs = hist.map(function (x) { return x.nav; }).concat([capital]);
+  var lo = Math.min.apply(null, vs), hi = Math.max.apply(null, vs), pad = Math.max((hi - lo) * 0.12, capital * 0.002); lo -= pad; hi += pad;
+  function X(t) { return m.l + (t - t0) / (t1 - t0) * (W - m.l - m.r); }
+  function Y(v) { return H - m.b - (v - lo) / (hi - lo) * (H - m.t - m.b); }
+  var d = '', s = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Fund value over time">';
+  ticks(lo, hi, 4).forEach(function (v) { if (v >= lo && v <= hi) s += '<line class="grid" x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/><text x="' + (m.l - 8) + '" y="' + (Y(v) + 4).toFixed(1) + '" text-anchor="end">' + usdFull(v) + '</text>'; });
+  hist.forEach(function (x, i) { d += (i ? ' H' + X(x.at).toFixed(1) + ' V' : 'M' + X(x.at).toFixed(1) + ' ') + Y(x.nav).toFixed(1); }); // a step: value holds until the next event
+  s += '<line class="navax" x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + Y(capital).toFixed(1) + '" y2="' + Y(capital).toFixed(1) + '"/><path class="navln" d="' + d + '"/>';
+  s += '<text x="' + m.l + '" y="' + (H - 8) + '">' + esc(fmtDate ? fmtDate(new Date(t0).toISOString().slice(0, 10)) : '') + '</text><text x="' + (W - m.r) + '" y="' + (H - 8) + '" text-anchor="end">now</text>';
+  return s + '</svg>';
+}
+function fundStale() { if (FUND.cfgTried && shared() && !FUND.busy && Date.now() - (FUND.tried || 0) > 120000) fundLoad(true); }
+function vFund() {
+  fundConfig(); fundStale();
+  var b = fundData(), cfg = FUND.cfg, h, kinds = E.FUND_KINDS;
+  h = '<section class="sec"><h2>' + esc(cfg.name) + '</h2><p class="lede">A paper portfolio run by the whole society. Anyone can place a trade on the <a href="#trade">Trade</a> page, every trade is logged with who made it and when, and nothing here sends an order to a broker or a betting market.</p>' + fundBanner(b) + figs([
+    { k: 'Fund value', v: usd(b.nav), s: 'started with ' + usd(b.capital) + ' of pretend money' },
+    { k: 'Profit', v: usd(b.pnl, true), s: pct(b.capital > 0 ? b.pnl / b.capital : 0, 2, true) + ' since the start' },
+    { k: 'Cash', v: usd(b.cash), s: pct(b.nav > 0 ? b.cash / b.nav : 0, 0) + ' of the fund' },
+    { k: 'Invested', v: usd(b.gross), s: 'long ' + usd(b.long) + ', short ' + usd(b.short) },
+    { k: 'Banked and open', v: usd(b.realised, true), s: 'banked · ' + usd(b.unreal, true) + ' still open' },
+    { k: 'Activity', v: String(b.rows.length), s: (b.rows.length === 1 ? 'trade by ' : 'trades by ') + b.traders.length + (b.traders.length === 1 ? ' person' : ' people') }
+  ]) + '</section>';
+  if (!b.events.length) return h + '<section class="sec"><h2>No trades yet</h2><p class="lede">The fund is all cash. Place the first trade on the <a href="#trade">Trade</a> page.</p></section>';
+  // positions
+  h += '<section class="sec"><h2>What the fund holds</h2>';
+  if (!b.positions.length) h += '<p class="note">Every position has been closed. The fund is all cash.</p>';
+  else {
+    h += '<div class="tw"><table class="t tight"><thead><tr><th class="l">Position</th><th class="l">Held by</th><th>Quantity</th><th>Average cost</th><th>Price now</th><th>Value</th><th>Share of fund</th><th>Profit</th><th></th></tr></thead><tbody>' +
+      b.positions.map(function (p, i) {
+        var m = p.meta, oneSide = p.holders.every(function (x) { return (x.qty > 0) === (p.qty > 0); });
+        return '<tr><td class="name">' + esc(m.k === 'PM' ? m.out + ' · ' + (m.name || m.id) : m.id) + '<small>' + esc(kinds[m.k] + (m.venue ? ' · ' + E.FUND_VENUES[m.venue] : '') + (m.k !== 'PM' && m.name && m.name.toUpperCase() !== m.id ? ' · ' + m.name : '')) + '</small></td>' +
+          '<td class="txt l">' + esc(p.holders.map(function (x) { return x.who + (p.holders.length > 1 ? ' ' + fqty(x.qty) : ''); }).join(', ')) + '</td><td>' + fqty(p.qty) + '</td>' +
+          '<td>' + (oneSide && p.avgPx !== null ? fpx(m, p.avgPx) : DASH) + '</td>' +
+          '<td' + tip([srcLabelF(p), p.markAt ? 'Set ' + when(p.markAt) : 'Read just now']) + '>' + fpx(m, p.mark) + '<small>' + esc(srcLabelF(p)) + '</small></td><td>' + usd(m.k === 'FUT' ? p.exposure : p.value) + (m.k === 'FUT' ? '<small>exposure</small>' : '') + '</td>' +
+          '<td>' + pct(b.nav > 0 ? Math.abs(p.exposure) / b.nav : 0, 1) + meter(b.nav > 0 ? Math.abs(p.exposure) / b.nav : 0) + '</td><td class="' + pnlCls(p.unreal) + '">' + usd(p.unreal, true) + '</td>' +
+          '<td><button class="btn sm" data-act="fund-close" data-id="' + i + '">Trade</button></td></tr>';
+      }).join('') + '</tbody></table></div><p class="note">Price now comes from a live feed where a free public one exists: Polymarket, Kalshi, Coinbase for crypto and the rates table for currencies. Shares, bonds and futures use the last trade or the last price update, so they go stale until someone records a new price below.</p>';
+    var stale = b.positions.filter(function (p) { return p.markSrc !== 'live'; });
+    if (stale.length) h += '<h3>Record today’s prices</h3><div class="controls">' + stale.slice(0, 24).map(function (p, i) { var m = p.meta; return '<label class="field"><span>' + esc(m.k === 'PM' ? (m.name || m.id).slice(0, 28) : m.id) + (m.ccy !== 'USD' ? ', ' + m.ccy : '') + '</span><input type="number" step="any" min="0" id="fm-' + i + '" data-fmark="' + esc(p.key) + '" placeholder="' + esc(String(+p.mark.toFixed(4))) + '"></label>'; }).join('') +
+      '<div class="field"><span>&nbsp;</span><button class="btn" data-act="fund-marks">Record these prices</button></div></div><p class="note" id="fm-msg">Fill in any you know and leave the rest. ' + (shared() ? 'The update is logged under your GitHub name like a trade.' : '') + '</p>';
+  }
+  h += '</section>';
+  // value over time and the mix
+  var kk = Object.keys(b.byKind).sort(function (x, y) { return b.byKind[y] - b.byKind[x]; });
+  h += '<section class="sec two wide-l"><div class="col"><h2>Where the money is</h2>' + bars([{ label: 'Cash', v: b.nav > 0 ? b.cash / b.nav : 0, val: pct(b.nav > 0 ? b.cash / b.nav : 0, 0), tip: ['Cash', usd(b.cash)] }].concat(kk.map(function (k) { return { label: esc(kinds[k]), v: b.nav > 0 ? b.byKind[k] / b.nav : 0, val: pct(b.nav > 0 ? b.byKind[k] / b.nav : 0, 0), tip: [kinds[k], usd(b.byKind[k]) + ' of exposure'] }; })), { c1: 's1' }) +
+    '<p class="note">Shares of the fund’s value. Shorts and futures count at the size of the exposure, so the bars can add to more than 100%.</p></div><div class="col"><h2>Fund value over time</h2>' + navChart(b.history, b.capital) +
+    '<p class="note">The line moves at each trade and price update, using the prices known at that moment. The dashed line is the starting ' + usd(b.capital) + '.</p></div></section>';
+  // leaderboard
+  h += '<section class="sec"><h2>Who made the money</h2><div class="tw"><table class="t tight"><thead><tr><th class="l">Trader</th><th>Trades</th><th>Traded</th><th>Open positions</th><th>Banked</th><th>Still open</th><th>Total profit</th></tr></thead><tbody>' +
+    b.traders.map(function (t, i) { return '<tr><td class="name">' + (i + 1) + '. ' + esc(t.who) + '</td><td>' + t.trades + '</td><td>' + usd(t.volume) + '</td><td>' + t.open + '</td><td class="' + pnlCls(t.realised) + '">' + usd(t.realised, true) + '</td><td class="' + pnlCls(t.unreal) + '">' + usd(t.unreal, true) + '</td><td class="' + pnlCls(t.pnl) + '"><b>' + usd(t.pnl, true) + '</b></td></tr>'; }).join('') +
+    '</tbody></table></div><p class="note">Each person runs their own book inside the fund. A sale closes that person’s own position first, so profit goes to whoever opened the trade. Banked profit is from closed trades; the rest is open positions at today’s prices.</p></section>';
+  // ledger
+  h += '<section class="sec"><h2>The ledger</h2><div class="tw"><table class="t tight"><thead><tr><th class="l">When</th><th class="l">Trader</th><th class="l">Trade</th><th>Quantity</th><th>Price</th><th>Value</th><th>Banked</th><th class="l">Desk and thesis</th><th class="l">Record</th></tr></thead><tbody>' +
+    b.rows.slice(0, 80).map(function (r) {
+      var ev = r.ev, t = ev.t;
+      return '<tr><td class="l">' + esc(when(ev.at)) + '</td><td class="name l">' + esc(ev.who) + '</td><td class="name l">' + (t.side === 'B' ? 'Buy ' : 'Sell ') + esc(t.k === 'PM' ? t.out + ' · ' + (t.name || t.id) : t.id) + '<small>' + esc(kinds[t.k] + (t.venue ? ' · ' + E.FUND_VENUES[t.venue] : '')) + '</small></td><td>' + fqty(t.qty) + '</td>' +
+        '<td>' + fpx(t, t.px) + '<small>' + esc(t.src === 'typed' ? 'typed in' : 'from ' + t.src) + '</small></td><td>' + usd(r.usd) + '</td><td class="' + pnlCls(r.realised) + '">' + (r.realised ? usd(r.realised, true) : DASH) + '</td>' +
+        '<td class="txt" style="min-width:200px">' + (t.desk ? '<b>' + esc(t.desk) + '</b> ' : '') + esc(t.note) + '</td><td class="l">' + (ev.edited ? '<span class="tag over"' + tip(['Changed after it was submitted', 'GitHub keeps the edit history on the entry']) + '>▲ Edited</span> ' : '') +
+        (ev.url ? '<a href="' + esc(ev.url) + '" target="_blank" rel="noopener">#' + ev.n + '</a>' : '<button class="btn sm" data-act="fund-rm" data-id="' + (ev.n - 1) + '">Remove</button>') + '</td></tr>';
+    }).join('') + '</tbody></table></div><p class="note">' + (b.rows.length > 80 ? 'The latest 80 of ' + b.rows.length + ' trades. ' : '') +
+    (shared() ? 'Each row links to its entry on GitHub, which shows the author, the time and any later edits. A maintainer of the repository can cancel a trade by adding the label <b>void</b> to its entry. The prices are whatever the trader submitted, so this is an honour system with a public record, not an exchange.' : 'Practice trades are stored only in this browser.') + '</p></section>';
+  h += '<section class="sec"><h2>Put the fund through the risk pages</h2><p class="lede">The Risk, Sizing, Scenarios and Optimizer pages work on whatever is on the Book page. This copies the fund’s shares, funds and crypto there, replacing the book that is there now.</p><div class="row"><button class="btn" data-act="fund-risk">' + (CONFIRM === 'fund-risk' ? 'Press again to replace the Book page' : 'Analyse the fund’s holdings') + '</button></div><p class="note" id="fr-msg">Prediction contracts, bonds, futures and currency positions are left out of that copy.</p></section>';
+  return h;
+}
+
+/* ---------- the trade ticket ---------- */
+function tkDefaults() { return { k: 'STK', side: 'B', id: '', name: '', venue: 'poly', out: 'Yes', qty: '', px: '', ccy: 'USD', mult: '', desk: '', note: '', src: 'typed' }; }
+function tkTrade() { // the ticket as a trade, or the reason it is not one yet
+  var k = S.fund.tk, t = { k: k.k, side: k.side, qty: parseFloat(k.qty), px: parseFloat(k.px), desk: k.desk, note: k.note, src: k.src || 'typed', name: k.name };
+  if (k.k === 'PM') { t.venue = k.venue; t.id = String(k.id || '').trim(); t.out = k.out || 'Yes'; if (!t.id) return { err: 'Choose a market from the list below, or type its ' + (k.venue === 'poly' ? 'Polymarket address name' : 'Kalshi ticker') + '.' }; }
+  else if (k.k === 'FX') { t.id = (k.ccy === 'USD' ? 'EUR' : k.ccy) + 'USD'; }
+  else { t.id = String(k.id || '').trim(); if (!t.id) return { err: 'Enter what is being traded.' }; if (k.k === 'STK' || k.k === 'BOND' || k.k === 'OTHER') { t.ccy = k.ccy; if (k.ccy !== 'USD') t.fx = usdPer(k.ccy); } if (k.k === 'FUT') t.mult = parseFloat(k.mult) > 0 ? parseFloat(k.mult) : (D.FUTURES[E.cleanSym(t.id)] ? D.FUTURES[E.cleanSym(t.id)].mult : 1); }
+  if (!(t.qty > 0)) return { err: 'Enter a quantity above zero.' };
+  if (!(t.px >= 0) || k.px === '') return { err: 'Enter a price.' };
+  if (k.k === 'PM' && t.px > 1) return { err: 'A prediction contract is priced between 0 and 1 dollar. Enter 62 cents as 0.62.' };
+  var c = E.fundClean(t); if (!c) return { err: 'Something on the ticket is not valid. Tickers use letters, digits, dots and dashes only.' };
+  return { t: c, usd: c.qty * c.px * c.mult * c.fx };
+}
+function tkField(label, inner) { return '<label class="field"><span>' + label + '</span>' + inner + '</label>'; }
+function tkInput(id, key, val, attrs) { return '<input id="' + id + '" data-tk="' + key + '" value="' + esc(String(val === undefined || val === null ? '' : val)) + '" ' + (attrs || 'type="text"') + '>'; }
+function ticketForm(b) {
+  var k = S.fund.tk, cfg = FUND.cfg, f = '', res = tkTrade(), fut = D.FUTURES[E.cleanSym(k.id || '')];
+  f += '<div class="field full"><span>What</span>' + seg('tkk', 'fund.tk.k', [['STK', 'Shares'], ['FX', 'Currency'], ['PM', 'Prediction'], ['BOND', 'Bond'], ['FUT', 'Future'], ['CRYPTO', 'Crypto'], ['OTHER', 'Other']], k.k) + '</div>' +
+    '<div class="field"><span>Side</span>' + seg('tks', 'fund.tk.side', [['B', 'Buy'], ['S', 'Sell']], k.side) + '</div>';
+  if (k.k === 'STK') f += tkField('Ticker', tkInput('tk-id', 'id', k.id, 'type="text" list="tickers" autocomplete="off" spellcheck="false" placeholder="NVDA"')) + tkField('Priced in', '<select id="tk-ccy" data-tk="ccy">' + ccyOptions(k.ccy) + '</select>') + tkField('Shares', tkInput('tk-qty', 'qty', k.qty, 'type="number" min="0" step="any"')) + tkField('Price per share', tkInput('tk-px', 'px', k.px, 'type="number" min="0" step="any"'));
+  else if (k.k === 'FX') f += tkField('Currency, against the US dollar', '<select id="tk-ccy" data-tk="ccy">' + ccyOptions(k.ccy === 'USD' ? 'EUR' : k.ccy, true) + '</select>') + tkField('Amount of that currency', tkInput('tk-qty', 'qty', k.qty, 'type="number" min="0" step="any"')) + tkField('US dollars per unit', tkInput('tk-px', 'px', k.px, 'type="number" min="0" step="any"'));
+  else if (k.k === 'PM') f += '<div class="field"><span>Market</span>' + seg('tkv', 'fund.tk.venue', [['poly', 'Polymarket'], ['kalshi', 'Kalshi']], k.venue) + '</div>' + tkField(k.venue === 'poly' ? 'Market address name' : 'Market ticker', tkInput('tk-id', 'id', k.id, 'type="text" autocomplete="off" spellcheck="false" placeholder="pick one below"')) + tkField('Outcome', tkInput('tk-out', 'out', k.out, 'type="text" maxlength="40"')) + tkField('Contracts, paying $1 each if right', tkInput('tk-qty', 'qty', k.qty, 'type="number" min="0" step="any"')) + tkField('Price per contract, 0 to 1', tkInput('tk-px', 'px', k.px, 'type="number" min="0" max="1" step="any"'));
+  else if (k.k === 'BOND') f += tkField('Bond', tkInput('tk-id', 'id', k.id, 'type="text" maxlength="40" placeholder="UST 4.25% 2034"')) + tkField('Priced in', '<select id="tk-ccy" data-tk="ccy">' + ccyOptions(k.ccy) + '</select>') + tkField('Face amount', tkInput('tk-qty', 'qty', k.qty, 'type="number" min="0" step="any"')) + tkField('Price per 100 of face', tkInput('tk-px', 'px', k.px, 'type="number" min="0" step="any"'));
+  else if (k.k === 'FUT') f += tkField('Contract', tkInput('tk-id', 'id', k.id, 'type="text" list="futlist" autocomplete="off" spellcheck="false" placeholder="ES"')) + tkField('Contracts', tkInput('tk-qty', 'qty', k.qty, 'type="number" min="0" step="any"')) + tkField('Price', tkInput('tk-px', 'px', k.px, 'type="number" min="0" step="any"')) + tkField('Contract size', tkInput('tk-mult', 'mult', k.mult || (fut ? fut.mult : ''), 'type="number" min="0" step="any" placeholder="' + (fut ? fut.mult : '1') + '"'));
+  else if (k.k === 'CRYPTO') f += tkField('Coin', tkInput('tk-id', 'id', k.id, 'type="text" list="coinlist" autocomplete="off" spellcheck="false" placeholder="BTC"')) + tkField('Coins', tkInput('tk-qty', 'qty', k.qty, 'type="number" min="0" step="any"')) + tkField('US dollars per coin', tkInput('tk-px', 'px', k.px, 'type="number" min="0" step="any"'));
+  else f += tkField('Name', tkInput('tk-id', 'id', k.id, 'type="text" maxlength="40"')) + tkField('Priced in', '<select id="tk-ccy" data-tk="ccy">' + ccyOptions(k.ccy) + '</select>') + tkField('Quantity', tkInput('tk-qty', 'qty', k.qty, 'type="number" min="0" step="any"')) + tkField('Price each', tkInput('tk-px', 'px', k.px, 'type="number" min="0" step="any"'));
+  f += tkField('Desk', '<select id="tk-desk" data-tk="desk"><option value="">None</option>' + cfg.desks.map(function (d) { return '<option' + (d === k.desk ? ' selected' : '') + '>' + esc(d) + '</option>'; }).join('') + '</select>') +
+    (shared() ? '' : tkField('Your name', tkInput('tk-who', 'who', S.fund.who, 'type="text" maxlength="39" placeholder="you"'))) +
+    '<label class="field wide"><span>Thesis, in a sentence</span>' + tkInput('tk-note', 'note', k.note, 'type="text" maxlength="280" placeholder="Why this trade, and what would prove it wrong"') + '</label>';
+  var sum;
+  if (res.err) sum = '<p class="note" id="tk-msg">' + esc(res.err) + '</p>';
+  else {
+    var t = res.t, cashAfter = t.k === 'FUT' ? b.cash : b.cash - (t.side === 'B' ? 1 : -1) * res.usd, warn = [];
+    if (cashAfter < 0) warn.push('This takes the fund’s cash below zero, which means borrowing.');
+    if (k.src === 'typed' && (t.k === 'PM' || t.k === 'CRYPTO')) warn.push('The price was typed in, not taken from the feed.');
+    sum = '<p class="note" id="tk-msg"><b>' + (t.side === 'B' ? 'Buy ' : 'Sell ') + fqty(t.qty) + ' ' + esc(t.k === 'PM' ? t.out + ' · ' + (t.name || t.id) : t.id) + ' at ' + fpx(t, t.px) + '</b> ' + (t.k === 'FUT' ? 'controls ' : 'is ') + usd(res.usd) + ', ' + pct(b.nav > 0 ? res.usd / b.nav : 0, 1) + ' of the fund. Cash afterwards ' + usd(cashAfter) + '.' + (warn.length ? ' <span class="neg">' + esc(warn.join(' ')) + '</span>' : '') + '</p>';
+  }
+  return '<div class="controls ticket">' + f + '</div>' + sum + '<div class="row"><button class="btn pri" data-act="tk-submit"' + (res.err ? ' disabled' : '') + '>' + (shared() ? 'Send to the ledger on GitHub' : 'Add to the practice book') + '</button><button class="btn" data-act="tk-clear">Clear</button></div>' +
+    (FUND.msg ? '<p class="' + (FUND.msg.err ? 'err' : 'note') + '">' + FUND.msg.html + '</p>' : '') +
+    '<datalist id="tickers">' + Object.keys(D.UNIVERSE).map(function (id) { return '<option value="' + esc(id) + '">' + esc(D.UNIVERSE[id].n) + '</option>'; }).join('') + '</datalist><datalist id="futlist">' + Object.keys(D.FUTURES).map(function (id) { return '<option value="' + esc(id) + '">' + esc(D.FUTURES[id].n) + '</option>'; }).join('') + '</datalist><datalist id="coinlist">' + COINS.map(function (c) { return '<option value="' + c + '">'; }).join('') + '</datalist>';
+}
+function board(which) {
+  var f = FEED[which], q = String(S.fund.q || '').toLowerCase(), rows = f.rows.filter(function (r) { return !q || (r.q + ' ' + r.id + ' ' + (r.sub || '')).toLowerCase().indexOf(q) >= 0; }).slice(0, 40), name = E.FUND_VENUES[which];
+  if (!online) return '<p class="note">' + name + ' prices load on the public copy of the site. Inside Claude, type the market and price into the ticket by hand.</p>';
+  if (f.busy && !f.rows.length) return '<p class="note">Reading ' + name + '…</p>';
+  if (f.err && !f.rows.length) return '<p class="err">' + esc(f.err) + '</p>';
+  if (!rows.length) return '<p class="note">No open market matches that search.</p>';
+  return '<div class="tw"><table class="t tight"><thead><tr><th class="l">Market</th><th>Closes</th><th>Traded in 24 hours</th><th>Yes</th><th class="l">Trade</th></tr></thead><tbody>' + rows.map(function (r) {
+    var two = r.outs.length === 2;
+    return '<tr><td class="name" style="min-width:260px;width:48%;white-space:normal">' + esc(r.q) + (r.sub && r.sub.toLowerCase() !== 'yes' ? '<small>' + esc(r.sub) + '</small>' : '') + '</td><td>' + (r.end ? esc(new Date(r.end).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: '2-digit' })) : DASH) + '</td><td>' + (r.vol ? (which === 'poly' ? '$' : '') + Math.round(r.vol).toLocaleString('en-US') + (which === 'kalshi' ? ' contracts' : '') : DASH) + '</td><td><b>' + (r.px[0] * 100).toFixed(0) + '%</b></td>' +
+      '<td class="l">' + r.outs.slice(0, two ? 2 : 4).map(function (o, i) { return '<button class="btn sm" data-act="tk-pick" data-id="' + esc(r.id) + '" data-venue="' + which + '" data-out="' + i + '">' + esc(o) + ' ' + (r.px[i] * 100).toFixed(0) + '¢</button>'; }).join(' ') + '</td></tr>';
+  }).join('') + '</tbody></table></div><p class="note">The 40 busiest open markets' + (q ? ' matching your search' : '') + ', read ' + esc(when(f.at)) + '. A price of 62¢ means the market puts the chance at about 62%. Press an outcome to put it on the ticket.</p>';
+}
+function vTrade() {
+  fundConfig(); fundStale();
+  var b = fundData(), k = S.fund.tk, h, bd = S.fund.board === 'kalshi' ? 'kalshi' : 'poly';
+  if (online) { feedLoad(bd, false); feedLoad('crypto', false); }
+  h = '<section class="sec"><h2>Place a trade</h2><p class="lede">Fill in the ticket and send it. ' + (shared() ? 'It opens as a ready-made entry on GitHub; press Create there and the trade joins <a href="#fund">' + esc(FUND.cfg.name) + '</a> under your GitHub name. You need a free GitHub account.' : 'The trade joins the practice book in this browser.') + ' It is pretend money: no order goes to any broker or betting market.</p>' + ticketForm(b) + '</section>';
+  h += '<section class="sec"><h2>Prediction markets</h2><div class="controls"><div class="field"><span>Exchange</span>' + seg('tkb', 'fund.board', [['poly', 'Polymarket'], ['kalshi', 'Kalshi']], bd) + '</div><label class="field wide"><span>Search the open markets</span><input type="text" id="tk-q" data-tk-q="1" value="' + esc(S.fund.q || '') + '" placeholder="fed, election, bitcoin…"></label>' +
+    (online ? '<div class="field"><span>&nbsp;</span><button class="btn" data-act="feed-refresh" data-id="' + bd + '"' + (FEED[bd].busy ? ' disabled' : '') + '>Read again</button></div>' : '') + '</div>' + board(bd) + '</section>';
+  var majors = ['EUR', 'GBP', 'JPY', 'CHF', 'AUD', 'CAD', 'CNY', 'IDR', 'SGD', 'INR'].filter(function (c) { return usdPer(c); });
+  h += '<section class="sec two"><div class="col"><h2>Currencies</h2><div class="tw"><table class="t tight"><thead><tr><th class="l">Currency</th><th>US dollars per unit</th><th>Units per dollar</th><th class="l">Trade</th></tr></thead><tbody>' +
+    majors.map(function (c) { return '<tr><td class="name">' + c + '<small>' + esc(ccyName(c)) + '</small></td><td>' + usdPer(c).toPrecision(5) + '</td><td>' + perUsd(c).toPrecision(5) + '</td><td class="l"><button class="btn sm" data-act="tk-fx" data-id="' + c + '">Ticket</button></td></tr>'; }).join('') +
+    '</tbody></table></div><p class="note">From the rates table on the <a href="#currency">Currency</a> page: ' + (S.fxAt ? 'European Central Bank reference rates read ' + esc(fmtDate(String(S.fxAt).slice(0, 10))) : 'stored rates dated ' + esc(fmtDate(D.FXDATE))) + '. These are one daily rate, not a live dealing price.</p></div>' +
+    '<div class="col"><h2>Crypto</h2>' + (Object.keys(FEED.crypto.px).length ? '<div class="tw"><table class="t tight"><thead><tr><th class="l">Coin</th><th>US dollars</th><th class="l">Trade</th></tr></thead><tbody>' + COINS.filter(function (c) { return FEED.crypto.px[c]; }).map(function (c) { return '<tr><td class="name">' + c + '</td><td>' + px(FEED.crypto.px[c]) + '</td><td class="l"><button class="btn sm" data-act="tk-coin" data-id="' + c + '">Ticket</button></td></tr>'; }).join('') + '</tbody></table></div><p class="note">Spot prices from Coinbase, read ' + esc(when(FEED.crypto.at)) + '.</p>' : '<p class="note">' + (online ? (FEED.crypto.busy ? 'Reading Coinbase…' : esc(FEED.crypto.err || 'Not read yet.')) : 'Crypto prices load on the public copy of the site.') + '</p>') +
+    '<h2 style="margin-top:22px">Shares, bonds and futures</h2><p class="note">There is no free public price feed a web page is allowed to read for these, so the trader types the price from their own screen and it is logged as typed. Bonds are entered at a price per 100 of face value. Futures cost no cash up front; the fund gains or loses the price move times the contract size.</p></div></section>';
+  return h;
+}
+function fundSubmit() {
+  var res = tkTrade(); if (res.err) return;
+  FUND.msg = null;
+  if (!shared()) {
+    S.fund.local.push({ t: res.t, who: clip(S.fund.who, 39).replace(/[^A-Za-z0-9\-]/g, '-') || 'you', at: Date.now() });
+    FUND.msg = { html: 'Added to the practice book. See it on the <a href="#fund">Fund</a> page.' };
+    var keep = S.fund.tk; S.fund.tk = tkDefaults(); S.fund.tk.k = keep.k; S.fund.tk.desk = keep.desk; S.fund.tk.venue = keep.venue; save(); fundLive(true); fundRepaint(); return;
+  }
+  var tk = E.fundTicket(res.t, FUND.cfg.name), url = 'https://github.com/' + fundRepo() + '/issues/new?title=' + encodeURIComponent(tk.title) + '&body=' + encodeURIComponent(tk.body), w = null;
+  try { w = window.open(url, '_blank', 'noopener'); } catch (e) { w = null; }
+  FUND.pending = true;
+  FUND.msg = { html: 'GitHub opened in a new tab with the ticket filled in. Press <b>Create</b> there, then come back and refresh the ledger. If no tab opened, <a href="' + esc(url) + '" target="_blank" rel="noopener">open the ticket here</a>.' };
+  fundRepaint();
+}
+function fundMarks() {
+  var b = fundData(), ms = [];
+  [].forEach.call(document.querySelectorAll('[data-fmark]'), function (el) { var v = parseFloat(el.value), p = b.positions.filter(function (q) { return q.key === el.getAttribute('data-fmark'); })[0]; if (p && fin(v) && v >= 0) ms.push({ k: p.meta.k, id: p.meta.id, venue: p.meta.venue, out: p.meta.out, ccy: p.meta.ccy, px: v }); });
+  var msg = $('fm-msg'); if (!ms.length) { if (msg) { msg.textContent = 'Type at least one price first.'; msg.className = 'err'; } return; }
+  if (!shared()) { var clean = ms.map(function (m) { return E.fundClean({ k: m.k, id: m.id, venue: m.venue, out: m.out, ccy: m.ccy, fx: 1, side: 'B', qty: 1, px: m.px }); }).filter(Boolean); if (clean.length) S.fund.local.push({ marks: clean, who: clip(S.fund.who, 39) || 'you', at: Date.now() }); save(); fundRepaint(); return; }
+  var tk = E.fundMarkTicket(ms, FUND.cfg.name); if (!tk) { if (msg) { msg.textContent = 'Those prices were not valid.'; msg.className = 'err'; } return; }
+  var url = 'https://github.com/' + fundRepo() + '/issues/new?title=' + encodeURIComponent(tk.title) + '&body=' + encodeURIComponent(tk.body);
+  try { window.open(url, '_blank', 'noopener'); } catch (e) { /* the link below still works */ }
+  FUND.pending = true; if (msg) { msg.innerHTML = 'GitHub opened in a new tab. Press <b>Create</b> there, then refresh the ledger. If no tab opened, <a href="' + esc(url) + '" target="_blank" rel="noopener">open the update here</a>.'; msg.className = 'note'; }
+}
+function fundToBook() { // copy what the factor model can read onto the Book page
+  var b = fundData(), lines = [], n = 0;
+  b.positions.forEach(function (p) { var m = p.meta; if ((m.k === 'STK' || m.k === 'CRYPTO') && E.cleanSym(m.id) === m.id) { lines.push(m.id + ' ' + (+p.qty.toFixed(6)) + ' @ ' + (+p.mark.toFixed(6)) + (m.ccy !== 'USD' ? ' ' + m.ccy : '')); n++; } });
+  var msg = $('fr-msg');
+  if (!n) { if (msg) { msg.textContent = 'The fund holds no shares, funds or crypto to copy.'; msg.className = 'err'; } return; }
+  lines.push('CASH ' + Math.round(b.cash));
+  var res = E.parseTextPositions(lines.join('\n'));
+  if (res.errors.length || !res.positions.length) { if (msg) { msg.textContent = 'The Book page could not read the fund’s holdings: ' + res.errors.slice(0, 2).join(' '); msg.className = 'err'; } return; }
+  if (S.src !== 'manual') S.origin = S.src;
+  S.positions = cleanPositions(res.positions); S.src = 'manual'; S.cash = res.cash || 0; S.navReported = null; S.syncedAt = null; S.opt.off = {}; S.editing = false;
+  b.positions.forEach(function (p) { if (p.meta.k === 'CRYPTO' && !S.map[p.meta.id] && !D.UNIVERSE[p.meta.id]) S.map[p.meta.id] = { p: 'IBIT', k: 1 }; });
+  refit(); save(); compute(); location.hash = 'risk';
+}
+
 /* ---------- shared view pieces ---------- */
 function argmax(a) { var b = 0; for (var i = 1; i < a.length; i++) if (a[i] > a[b]) b = i; return b; }
 function figs(items) { return '<div class="figs">' + items.map(function (f) { return '<div class="fig"><div class="k">' + f.k + '</div><div class="v">' + f.v + '</div><div class="s">' + (f.s || '') + '</div></div>'; }).join('') + '</div>'; }
@@ -3419,7 +3907,7 @@ function vGloss() {
 }
 
 /* ---------- render ---------- */
-var VIEWS = { book: vBook, risk: vRisk, sizing: vSizing, performance: vPerf, currency: vCcy, scenarios: vScen, optimizer: vOpt, platform: vPlatform, strategies: vStrats, desk: vDesk, factors: vFactors, glossary: vGloss };
+var VIEWS = { book: vBook, risk: vRisk, sizing: vSizing, performance: vPerf, currency: vCcy, scenarios: vScen, optimizer: vOpt, platform: vPlatform, strategies: vStrats, desk: vDesk, fund: vFund, trade: vTrade, factors: vFactors, glossary: vGloss };
 function renderStatus() {
   var who = S.src === 'ibkr' ? 'Interactive Brokers' : (S.src === 'manual' ? 'Your own book' : 'Sample book');
   $('status').innerHTML = '<strong>' + who + '</strong>' + (S.src === 'ibkr' && S.syncedAt ? ' · positions ' + esc(fmtTime(S.syncedAt)) : '') + '<br>' + (FIT ? 'Model fitted to prices to ' + esc(fmtDate(FIT.asOf)) : 'Built-in model estimates') + (SYNC.busy ? ' · syncing' : '');
@@ -3601,6 +4089,23 @@ document.addEventListener('click', function (ev) {
   else if (act === 'reset-prem') { S.premia = {}; changed(); }
   else if (act === 'add-extra') { var sel = $('extra-add'); if (sel && sel.value && S.opt.extras.indexOf(sel.value) < 0) { S.opt.extras.push(E.cleanSym(sel.value)); refit(); changed(); } }
   else if (act === 'rm-extra') { S.opt.extras = S.opt.extras.filter(function (x) { return x !== id; }); delete S.opt.off[id]; changed(); }
+  else if (act === 'fund-refresh') fundLoad(true);
+  else if (act === 'feed-refresh') feedLoad(id, true);
+  else if (act === 'tk-submit') fundSubmit();
+  else if (act === 'tk-clear') { var kd = S.fund.tk; S.fund.tk = tkDefaults(); S.fund.tk.k = kd.k; S.fund.tk.desk = kd.desk; FUND.msg = null; save(); fundRepaint(); }
+  else if (act === 'tk-pick') {
+    var vn = t.getAttribute('data-venue'), row = FEED[vn] ? FEED[vn].rows.filter(function (r) { return r.id === id; })[0] : null, oi = +t.getAttribute('data-out');
+    if (row && row.outs[oi] !== undefined) { var k1 = S.fund.tk; k1.k = 'PM'; k1.venue = vn; k1.id = row.id; k1.name = row.q; k1.out = row.outs[oi]; k1.px = String(+row.px[oi].toFixed(4)); k1.src = E.FUND_VENUES[vn]; FUND.msg = null; save(); fundRepaint(); window.scrollTo(0, 0); var qf = $('tk-qty'); if (qf) qf.focus(); }
+  }
+  else if (act === 'tk-fx') { var k2 = S.fund.tk, uf = usdPer(id); if (uf) { k2.k = 'FX'; k2.ccy = id; k2.id = ''; k2.name = ''; k2.px = String(+uf.toPrecision(6)); k2.src = 'rates table'; FUND.msg = null; save(); fundRepaint(); window.scrollTo(0, 0); } }
+  else if (act === 'tk-coin') { var k3 = S.fund.tk, cp = FEED.crypto.px[id]; if (cp) { k3.k = 'CRYPTO'; k3.id = id; k3.name = ''; k3.ccy = 'USD'; k3.px = String(cp); k3.src = 'Coinbase'; FUND.msg = null; save(); fundRepaint(); window.scrollTo(0, 0); } }
+  else if (act === 'fund-close') {
+    var fp = fundData().positions[+id];
+    if (fp) { var fm = fp.meta, k4 = S.fund.tk = tkDefaults(); k4.k = fm.k; k4.side = fp.qty > 0 ? 'S' : 'B'; k4.id = fm.k === 'FX' ? '' : fm.id; k4.name = fm.name || ''; k4.venue = fm.venue || 'poly'; k4.out = fm.out || 'Yes'; k4.ccy = fm.k === 'FX' ? fm.id.slice(0, 3) : fm.ccy; k4.mult = fm.k === 'FUT' ? String(fm.mult) : ''; k4.qty = String(+Math.abs(fp.qty).toFixed(6)); k4.px = String(+fp.mark.toFixed(6)); k4.src = fp.markSrc === 'live' ? srcLabelF(fp).replace(' now', '') : 'typed'; FUND.msg = null; save(); location.hash = 'trade'; }
+  }
+  else if (act === 'fund-rm') { if (!shared() && S.fund.local[+id]) { S.fund.local.splice(+id, 1); save(); fundRepaint(); } }
+  else if (act === 'fund-marks') fundMarks();
+  else if (act === 'fund-risk') { if (CONFIRM !== 'fund-risk' && S.positions.length && S.src !== 'sample') { CONFIRM = 'fund-risk'; fundRepaint(); } else { CONFIRM = null; fundToBook(); } }
   else if (act === 'strat') { if (STRAT[id]) { S.plat.sel = id; save(); if (S.view === 'strategies') { render(); var sd = $('strat-detail'); if (sd && sd.scrollIntoView) sd.scrollIntoView({ block: 'start' }); } } }
   else if (act === 'plat-alloc') {
     if (id === 'reset') S.plat.cap = {};
@@ -3626,6 +4131,30 @@ document.addEventListener('change', function (ev) {
   }
   if (t.hasAttribute('data-fx')) { v = parseFloat(t.value); if (fin(v) && v > 0) { S.fx[cleanCcy(t.getAttribute('data-fx'))] = v; S.fxAt = null; changed(); } else render(); return; }
   if (t.hasAttribute('data-cash')) { v = parseFloat(t.value); S.cash = fin(v) ? v : 0; detach(); changed(); return; }
+  if (t.hasAttribute('data-tk')) {
+    var tkk = t.getAttribute('data-tk'), tk = S.fund.tk, tv = String(t.value);
+    if (tkk === 'who') S.fund.who = tv.replace(/[^A-Za-z0-9\-]/g, '').slice(0, 39);
+    else {
+      tk[tkk] = clip(tv, tkk === 'note' ? 280 : 120);
+      if (tkk === 'px') tk.src = 'typed';
+      if (tkk === 'ccy' && tk.k === 'FX') { var u1 = usdPer(tv); if (u1) { tk.px = String(+u1.toPrecision(6)); tk.src = 'rates table'; } }
+      if (tkk === 'id') {
+        tk.name = ''; tk.mult = '';
+        if (tk.k === 'CRYPTO') { var cs = E.cleanSym(tv); if (FEED.crypto.px[cs]) { tk.px = String(FEED.crypto.px[cs]); tk.src = 'Coinbase'; } }
+        if (tk.k === 'PM') { var rw = FEED[tk.venue].rows.filter(function (r) { return r.id === tv.trim(); })[0], ix = rw ? rw.outs.map(function (o) { return o.toLowerCase(); }).indexOf(String(tk.out).toLowerCase()) : -1; if (rw) { tk.name = rw.q; if (ix >= 0) { tk.px = String(+rw.px[ix].toFixed(4)); tk.src = E.FUND_VENUES[tk.venue]; } } else tk.src = 'typed'; }
+      }
+    }
+    FUND.msg = null; save(); fundRepaint(); return;
+  }
+  if (t.hasAttribute('data-tk-q')) { S.fund.q = clip(String(t.value), 60); fundRepaint(); return; }
+  if (t.hasAttribute('data-fmark')) return; // collected when the button is pressed
+  if (t.hasAttribute('data-set') && t.getAttribute('data-set').indexOf('fund.') === 0) {
+    var fpth = t.getAttribute('data-set'); setPath(fpth, t.value);
+    if (fpth === 'fund.tk.k') { var o0 = S.fund.tk, n0 = S.fund.tk = tkDefaults(); n0.k = o0.k; n0.side = o0.side; n0.desk = o0.desk; if (n0.k === 'FX') { n0.ccy = 'EUR'; var u2 = usdPer('EUR'); if (u2) { n0.px = String(+u2.toPrecision(6)); n0.src = 'rates table'; } } }
+    if (fpth === 'fund.tk.venue') { S.fund.tk.id = ''; S.fund.tk.name = ''; S.fund.tk.px = ''; S.fund.tk.src = 'typed'; S.fund.board = t.value; }
+    if (fpth === 'fund.board') S.fund.q = '';
+    FUND.msg = null; save(); fundRepaint(); return;
+  }
   if (t.hasAttribute('data-pnav')) { v = parseFloat(t.value); if (fin(v) && v >= 1 && v <= 1e7) { S.plat.nav = v * 1e6 * BASE.rate; changed(); } else render(); return; }
   if (t.hasAttribute('data-pcap')) { v = parseFloat(t.value); if (fin(v) && v >= 0 && v * 1e6 * BASE.rate <= 50 * S.plat.nav) { S.plat.cap[t.getAttribute('data-pcap')] = v * 1e6 * BASE.rate / S.plat.nav; changed(); } else render(); return; }
   if (t.hasAttribute('data-poff')) { var pid = t.getAttribute('data-poff'); if (t.checked) delete S.plat.off[pid]; else S.plat.off[pid] = true; changed(); return; }
@@ -3676,6 +4205,7 @@ document.addEventListener('submit', function (ev) {
 });
 document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { closePop(); hideTip(); } });
 window.addEventListener('hashchange', function () { route(); window.scrollTo(0, 0); });
+document.addEventListener('visibilitychange', function () { if (!document.hidden && FUND.pending && (S.view === 'fund' || S.view === 'trade')) fundLoad(true); });
 
 /* ---------- start ---------- */
 loadSeries(); compute(); route();
