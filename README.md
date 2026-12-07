@@ -19,24 +19,31 @@ A portfolio risk and optimisation calculator that runs entirely in the browser.
 - **PM desk**: your own book held to a pod's risk limits, a hit-rate and bet-count calculator, and pair-trade sizing.
 - **Factors and Glossary**: every factor and term explained in plain language.
 
-## The society fund
+## The society desk
 
-The **Fund** and **Trade** pages run a shared paper portfolio. It is pretend money: no order is
-ever sent to a broker, Polymarket or Kalshi.
+The **Fund**, **Trade**, **Research** and **Tasks** pages run a student investment society's
+paper portfolio. It is pretend money: no order is ever sent to a broker, Polymarket or Kalshi.
 
-- **Placing a trade.** Fill in the ticket on the Trade page and press send. It opens a ready-made
-  issue in this repository; press Create and the trade joins the fund under your GitHub name.
-  Every trader needs a free GitHub account.
-- **The ledger is this repository's issue list.** Each trade issue holds a small JSON block the page
-  reads. Please do not edit it after submitting: edits are flagged on the ledger.
-- **Cancelling a trade.** A maintainer adds the label `void` to the issue. Closing an issue does
-  not cancel it.
-- **Prices.** Polymarket, Kalshi, crypto and currency positions are valued from public feeds.
-  Shares, bonds and futures use the last trade or the last price update, which anyone can record
-  from the Fund page.
-- **Settings** are in `fund.json`: the fund's `name`, starting `capital` in US dollars, the `desks`
-  offered on the ticket, and `members`, an optional list of GitHub usernames. When `members` is
-  not empty, trades from anyone else are left out of the book.
+- **Fund**: what the fund holds, its value against an index, who entered each trade, dividends
+  and money paid in.
+- **Trade**: a ticket for shares, currencies, prediction markets, bonds, options, futures and
+  crypto, sized by quantity, by amount or as a share of the fund, plus a calculator that spreads
+  new money across the existing holdings.
+- **Research**: the idea pipeline by stage, with analysts, target prices, catalysts and risks.
+- **Tasks**: projects and weekly jobs with owners, deadlines and status.
+
+**Nothing about a society is stored in this repository or on this site.** On this public copy
+the desk is private to each browser: what you enter stays in your own browser, and you can save
+it to a desk file or load one from the Fund page. A society that wants one shared, members-only
+desk runs it from the private copy of the page inside Claude.
+
+### Optional: a public ledger
+
+Adding `"store": "github"` to `fund.json` switches this site to a public ledger instead: each
+trade becomes an issue in this repository under the GitHub account that made it, and anyone can
+read it. In that mode `fund.json` also sets the fund's `name`, starting `capital`, home currency
+`base`, the `desks` on the ticket and `members`, an optional list of GitHub usernames whose
+trades count. A maintainer cancels a trade by adding the label `void` to its issue.
 
 ## How it works
 
