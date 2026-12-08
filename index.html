@@ -2388,6 +2388,8 @@ E.cfgClean = function (o) {
   if (typeof o.feed === 'string' && /^[A-Za-z0-9_\-]{20,100}$/.test(o.feed)) c.feed = o.feed; // the price sheet's id
   if (typeof o.salt === 'string' && /^[A-Za-z0-9+\/=]{16,64}$/.test(o.salt)) c.salt = o.salt; // for locking a copy of the desk: not a secret
   if (typeof o.check === 'string' && /^[A-Za-z0-9+\/=]{8,24}$/.test(o.check)) c.check = o.check; // tells a right passphrase from a wrong one before a copy is locked
+  if (okNum(o.cpi, -5, 50)) c.cpi = o.cpi; // the yearly rate of consumer-price inflation, in %, for the inflation-plus yardsticks
+  if (typeof o.cpiAsOf === 'string' && txt(o.cpiAsOf, 60)) c.cpiAsOf = txt(o.cpiAsOf, 60);
   return Object.keys(c).length ? c : null;
 };
 /* One stored record, whatever its kind, checked. base is needed to judge trades. Returns null when it fails. */
@@ -3027,7 +3029,7 @@ function defaults() {
     cls: {}, lim: { pos: 0.2, grp: 0.4, tvol: 0.2 }, perf: { lev: 'mix' }, base: 'USD', fx: {}, fxAt: null, map: {},
     plat: { nav: D.PLATFORM.nav, cap: {}, off: {}, skill: D.PLATFORM.skill, crowd: D.PLATFORM.crowd, cut: D.PLATFORM.cut, stop: D.PLATFORM.stop, bad: D.PLATFORM.bad, payout: D.PLATFORM.payout, pass: D.PLATFORM.pass, fee: D.PLATFORM.fee, hedge: 'off', you: 'off', sel: 'tmt' },
     desk: { hit: 0.53, win: 0.12, loss: 0.08, n: 60, size: 0.03, pa: 'NVDA', pb: 'AMD' },
-    fund: { tk: tkDefaults(), local: [], who: '', board: 'poly', q: '', idea: ideaDraft(), task: taskDraft(), rf: { stage: '', who: '' }, tf: { show: 'open' }, calc: { amt: '', ccy: '' }, cash: { kind: 'div', amt: '', note: '' }, cfg: null, paste: '', mk: '', mr: '6M', mq: '', ms: { k: '', d: 0 }, rk: { use: {}, scale: {}, idio: {}, shock: {}, conf: '95', hz: '21', extra: '', add: { id: '', amt: '' } }, hg: { id: '', amt: '', hz: '3', mu: '', short: '', vol: '', r: '', cut: '50', sort: 'eff', pick: '', tgt: '', all: '' }, op: { id: '', exp: '', vol: '', r: '', mu: '', strat: 'pput', sym: '', xid: '', gk: '', fg: 'open', fv: 'up', ft: '', fb: '', fmp: '33', fr: 'ev', fn: false, fm: false, fpk: '', fbk: '', fq: '' }, cmp: null, xq: '', nw: calFilters(), cal: calDraft(), view: '', lg: logFilters(), con: conState() } };
+    fund: { tk: tkDefaults(), local: [], who: '', board: 'poly', q: '', idea: ideaDraft(), task: taskDraft(), rf: { stage: '', who: '' }, tf: { show: 'open' }, calc: { amt: '', ccy: '' }, cash: { kind: 'div', amt: '', note: '' }, cfg: null, paste: '', mk: '', mr: '6M', mq: '', ms: { k: '', d: 0 }, rk: { use: {}, scale: {}, idio: {}, shock: {}, conf: '95', hz: '21', extra: '', add: { id: '', amt: '' } }, hg: { id: '', amt: '', hz: '3', mu: '', short: '', vol: '', r: '', cut: '50', sort: 'eff', pick: '', tgt: '', all: '' }, op: { id: '', exp: '', vol: '', r: '', mu: '', strat: 'pput', sym: '', xid: '', gk: '', fg: 'open', fv: 'up', ft: '', fb: '', fmp: '33', fr: 'ev', fn: false, fm: false, fpk: '', fbk: '', fq: '' }, cmp: null, cpx: '', cpy: '', xq: '', nw: calFilters(), cal: calDraft(), view: '', lg: logFilters(), con: conState() } };
 }
 var KINDS = { STK: 1, OPT: 1, OTHER: 1, BOND: 1, FUT: 1, FX: 1, CUSTOM: 1 }, ISO = /^\d{4}-\d{2}-\d{2}$/;
 function cleanCcy(c) { c = String(c || 'USD').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3); return c.length === 3 ? c : 'USD'; }
@@ -4243,11 +4245,38 @@ function lockKey(pass, salt, iter) { // the passphrase stretched into a key, slo
   });
 }
 function keyCheck(key) { return crypto.subtle.exportKey('raw', key).then(function (raw) { return crypto.subtle.digest('SHA-256', raw); }).then(function (h) { return b64(h).slice(0, 12); }); }
+function siteBlobOk(j) { return !!j && j.claudia === 'desk-locked/1' && j.iter >= 100000 && j.iter <= 5000000 && ![j.salt, j.iv, j.data].some(function (x) { return typeof x !== 'string' || !/^[A-Za-z0-9+\/=]+$/.test(x); }) && j.data.length <= 12e6; }
+var REFRESH = { busy: false, msg: '', at: 0 };
+function siteRefresh(done) { // look for a newer locked copy, without sending anyone back to the passphrase
+  if (SOC.mode !== 'site' || SITE.status !== 'open' || !SITE.blob || !FUND.file.desk) return done('');
+  getJson(FUND.file.desk + '?t=' + Date.now()).then(function (r) {
+    var j = r.ok ? r.json : null; if (!siteBlobOk(j)) return done('');
+    if (j.at === SITE.blob.at && j.iv === SITE.blob.iv) return done('same');
+    var saved = null; try { saved = JSON.parse(localStorage.getItem(SITEKEY) || 'null'); } catch (e) { /* nothing saved */ }
+    if (!(saved && saved.salt === j.salt && typeof saved.key === 'string' && /^[A-Za-z0-9+\/=]{40,48}$/.test(saved.key)) || !canLock()) return done('newer');
+    var old = SITE.blob; SITE.blob = j;
+    crypto.subtle.importKey('raw', unb64(saved.key), 'AES-GCM', true, ['encrypt', 'decrypt']).then(siteOpen).then(function () { done('loaded'); }, function () { SITE.blob = old; done('newer'); });
+  }, function () { done(''); });
+}
+function dataRefresh() { // read everything again now: prices, the year of daily prices, and the desk itself where it can change under the reader
+  if (REFRESH.busy) return;
+  REFRESH.busy = true; REFRESH.msg = ''; REFRESH.at = Date.now();
+  PXF.tried = 0; pxLoad(true);
+  if (HALL.at) { HALL.at = Date.now() - 600001; HALL.tried = 0; if (typeof histAll === 'function') histAll(); } // the pages keep what they have until the new year of prices arrives
+  var end = function (desk) {
+    REFRESH.busy = false;
+    REFRESH.msg = desk === 'loaded' ? 'A newer copy of the desk was loaded.' : (desk === 'newer' ? 'A newer copy of the desk has been published. Lock this device and unlock it again to load it.' : (desk === 'same' ? 'The desk copy is the latest one.' : ''));
+    socRepaint();
+  };
+  if (SOC.mode === 'site') siteRefresh(end); else if (shared()) { fundLoad(true); end(''); } else end('');
+  fundRepaint();
+}
+function refreshBtn() { var busy = REFRESH.busy || PXF.busy; return '<button class="btn" data-act="data-refresh" id="data-refresh"' + (busy ? ' disabled' : '') + '>' + (busy ? 'Reading…' : 'Refresh prices and data') + '</button>'; }
 function siteLoad() {
   SOC.mode = 'site'; SITE.status = 'loading'; SOC.ver++;
   getJson(FUND.file.desk + '?t=' + Date.now()).then(function (r) {
     var j = r.ok ? r.json : null;
-    if (!j || j.claudia !== 'desk-locked/1' || !(j.iter >= 100000 && j.iter <= 5000000) || [j.salt, j.iv, j.data].some(function (x) { return typeof x !== 'string' || !/^[A-Za-z0-9+\/=]+$/.test(x); }) || j.data.length > 12e6) { SITE.status = 'error'; SITE.err = 'The society’s desk could not be loaded.'; socRepaint(); return; }
+    if (!siteBlobOk(j)) { SITE.status = 'error'; SITE.err = 'The society’s desk could not be loaded.'; socRepaint(); return; }
     SITE.blob = j; SITE.status = 'locked';
     var saved = null; try { saved = JSON.parse(localStorage.getItem(SITEKEY) || 'null'); } catch (e) { /* nothing saved */ }
     if (saved && saved.salt === j.salt && typeof saved.key === 'string' && /^[A-Za-z0-9+\/=]{40,48}$/.test(saved.key) && canLock()) {
@@ -4431,7 +4460,7 @@ function socAll() {
   var imp = E.deskImport({ records: socRaw() }, FUND.file.base || 'USD') || { records: [], base: FUND.file.base || 'USD', dropped: 0 };
   var st = E.deskState(imp.records), cfg = Object.assign({}, FUND0, FUND.file);
   if (shared()) cfg.base = FUND.file.base || 'USD'; // the public ledger takes its settings from the site's file alone
-  else { ['name', 'capital', 'desks', 'bench', 'benchTicker', 'feed', 'salt', 'check'].forEach(function (k) { if (st.cfg[k] !== undefined) cfg[k] = st.cfg[k]; }); cfg.base = imp.base; }
+  else { ['name', 'capital', 'desks', 'bench', 'benchTicker', 'feed', 'salt', 'check', 'cpi', 'cpiAsOf'].forEach(function (k) { if (st.cfg[k] !== undefined) cfg[k] = st.cfg[k]; }); cfg.base = imp.base; }
   FUND.cfg = cfg;
   return (SOC.cache = { key: key, records: imp.records, state: st, dropped: imp.dropped });
 }
@@ -4588,14 +4617,14 @@ function socBanner(b) {
   } else if (SOC.mode === 'site') {
     h += '<p><b>Members only.</b> View-only copy of the desk, saved ' + (SITE.at ? esc(when(SITE.at)) : 'earlier') + '. ' +
       (FUND.cfg.feed ? (PXF.at ? 'Prices are live, read ' + esc(when(PXF.at)) + '. US, London and Frankfurt prices are a minute or two behind the market; a few other exchanges are 15 minutes behind.' : (PXF.err ? '' : 'Reading live prices…')) : 'Prices are the last ones recorded.') + '</p>' +
-      (PXF.err ? '<p class="err">' + esc(PXF.err) + '</p>' : '') + '<div class="row"><button class="btn" data-act="site-lock">Lock this device</button></div>';
+      (PXF.err ? '<p class="err">' + esc(PXF.err) + '</p>' : '') + (REFRESH.msg ? '<p class="note" id="refresh-msg">' + esc(REFRESH.msg) + '</p>' : '') + '<div class="row">' + (FUND.cfg.feed ? refreshBtn() + ' ' : '') + '<button class="btn" data-act="site-lock">Lock this device</button></div>';
   } else if (SOC.mode === 'claude') {
     var me = socName() || SOC.names[SOC.uid] || '';
     h += '<p><b>Members-only desk.</b> Kept in this page’s private store inside Claude. Only people invited as contributors or editors can read it. ' +
       (socCanWrite() ? 'What you enter is saved for everyone at once' + (me ? ', under the name ' + esc(me) : '') + '.' : 'This account cannot change the desk.') + (!b.desk.records.length && !SOC.owner ? ' If you expected to see the society’s desk here, ask its owner for a role that can contribute: a view-only invitation shows the page but not the desk.' : '') + '</p>' +
       (SOC.err ? '<p class="err">' + esc(SOC.err) + '</p>' : '') + (SOC.late ? '<p class="note">The desk has not answered yet, so this may be out of date.</p>' : '');
   } else {
-    h += '<p><b>Private desk in this browser.</b> ' + (window.claude ? 'This view has no shared store, so what' : 'What') + ' you enter here stays in this browser and nobody else sees it. Use <a href="#fund" data-act="soc-jump">Settings and data</a> on the Fund page to load a desk file or save one.' + (window.claude ? '' : ' The shared, members-only desk runs on the copy of this site inside Claude.') + '</p>';
+    h += '<p><b>Private desk in this browser.</b> ' + (window.claude ? 'This view has no shared store, so what' : 'What') + ' you enter here stays in this browser and nobody else sees it. Use <a href="#fund" data-act="soc-jump">Settings and data</a> on the Fund page to load a desk file or save one.' + (window.claude ? '' : ' The shared, members-only desk runs on the copy of this site inside Claude.') + '</p>' + (online && FUND.cfg.feed ? '<div class="row">' + refreshBtn() + '</div>' : '');
   }
   return h + (shared() ? '' : viewBar()) + calNextUp(b) + '</div>';
 }
@@ -4638,7 +4667,23 @@ function socSeries(b, hist) {
   return { dates: dates, fund: fund, bench: has ? bench : null, since: has ? bn[0].at : null, fundRet: has && fund0 > 0 ? (b.nav - b.paidIn) / fund0 - 1 : null, benchRet: has ? bn[bn.length - 1].v / base0 - 1 : null, benchAt: has ? bn[bn.length - 1].at : null };
 }
 var CMP_SHORT = ['INDEXSP:.INX', 'INDEXNASDAQ:NDX', 'INDEXFTSE:UKX', 'INDEXSTOXX:SX5E', 'LON:SWDA', 'LON:EMIM', 'NYSEARCA:GLD', 'LON:CSH2']; // the benchmarks offered as buttons; the rest are in the list beside them
-function cmpOk(id) { var r = PXF.rows[id]; return !!(r && r.group && !/^(Risk factors|Hedging tools)$/.test(r.group) && PXH.data[id]); }
+/* Inflation as a yardstick: UK consumer prices, and consumer prices plus a fixed margin a year. The rate is the latest UK inflation figure
+   on the desk's calendar once its result has been entered, else the one in the fund's settings. */
+var CPI_IDS = ['CPI+0', 'CPI+X', 'CPI+Y'], CPIV = null;
+function cpiInfo(b) {
+  var best = null, now = Date.now();
+  ((b && b.desk && b.desk.state.cal) || []).forEach(function (x) {
+    var c = x.cal, f = x.fig && x.fig.fig; if (!c || !f || !/^uk-cpi-/.test(c.id) || !(c.at <= now) || (best && best.at >= c.at)) return;
+    var ln = (f.nums || []).filter(function (n) { return /^cpi y\/y/i.test(n.n || '') && n.a; })[0], v = ln ? E.figNum(ln.a) : null;
+    if (v && v.u === '%' && v.v > -5 && v.v < 50) best = { at: c.at, r: v.v / 100, label: c.title };
+  });
+  if (best) return best;
+  return fin(FUND.cfg.cpi) ? { at: 0, r: FUND.cfg.cpi / 100, label: FUND.cfg.cpiAsOf || 'the fund’s settings' } : null;
+}
+function cpiPlus() { function m(v, d) { var x = parseFloat(v); return fin(x) && x >= 0 && x <= 30 ? x : d; } return [m(S.fund.cpx, 3), m(S.fund.cpy, 5)]; } // the two margins, in % a year: each reader's own choice
+function cpiK(id) { var p = cpiPlus(); return id === 'CPI+X' ? p[0] / 100 : (id === 'CPI+Y' ? p[1] / 100 : 0); }
+function cmpName(id) { if (!/^CPI\+/.test(id)) return (PXF.rows[id] && PXF.rows[id].name) || id; var p = cpiPlus(); return id === 'CPI+0' ? 'UK inflation' : 'Inflation + ' + (id === 'CPI+X' ? p[0] : p[1]) + '%'; }
+function cmpOk(id) { if (/^CPI\+/.test(id)) return !!CPIV && CPI_IDS.indexOf(id) >= 0; var r = PXF.rows[id]; return !!(r && r.group && !/^(Risk factors|Hedging tools)$/.test(r.group) && PXH.data[id]); }
 function cmpIds() { var c = Array.isArray(S.fund.cmp) ? S.fund.cmp : [FUND.cfg.benchTicker]; return uniq(c).filter(cmpOk).slice(0, 4); }
 function cmpToggle(id) { // at most four comparisons at once: a fifth pushes out the oldest
   var c = cmpIds(), i = c.indexOf(id);
@@ -4646,6 +4691,7 @@ function cmpToggle(id) { // at most four comparisons at once: a fifth pushes out
   S.fund.cmp = c; fundRepaint();
 }
 function cmpLine(dates, id, start) { // the fund's starting value moved like this benchmark, in the fund's currency where its exchange rate is known
+  if (/^CPI\+/.test(id)) { if (!CPIV || !dates.length) return null; var g = 1 + CPIV.r + cpiK(id), t0 = Date.parse(dates[0]); return { vals: dates.map(function (d) { return start * Math.pow(g, Math.max(0, Date.parse(d) - t0) / 31557600000); }), home: true }; } // a steady climb at the yearly rate
   var base = FUND.cfg.base, c = ccyOfRow(id), fid = c && c !== base ? fxSid(c) : null, hp = PXH.data[id], hf = fid ? PXH.data[fid] : null, today = new Date().toISOString().slice(0, 10);
   function walker(s, live) { var j = 0, last = null; return function (d) { while (j < s.dates.length && s.dates[j] <= d) { last = s.vals[j]; j++; } return d >= today && live > 0 ? live : last; }; }
   var p = walker(hp, PXF.rows[id] ? PXF.rows[id].px : 0), f = hf ? walker(hf, PXF.rows[fid] ? PXF.rows[fid].px : 0) : null, raw = dates.map(function (d) { var x = p(d), y = f ? f(d) : 1; return x > 0 && y > 0 ? x * y : null; });
@@ -4656,15 +4702,23 @@ function cmpLine(dates, id, start) { // the fund's starting value moved like thi
 function socChart(b, ser) {
   var name = FUND.cfg.bench || 'Benchmark';
   if (!ser) return navChart(b.history, b.capital) + '<p class="note">The line moves at each trade and price update, using the prices known at that moment. The dashed line is the starting ' + fm(b.capital) + '.</p>';
-  var live = HALL.at > 0 && PXF.order.some(cmpOk), lines = [], legend = '', chips = '', note;
+  CPIV = cpiInfo(b);
+  var live = HALL.at > 0 && PXF.order.some(cmpOk), lines = [], legend = '', chips = '', note, cpiOffer = CPIV ? CPI_IDS : [];
+  function chip(id, on) { return '<button class="chip' + (on ? ' on' : '') + '" data-act="cmp" data-id="' + esc(id) + '" aria-pressed="' + on + '">' + esc(cmpName(id)) + '</button>'; }
   if (live) { // the price sheet has every benchmark's daily prices: let the reader choose which to draw
     var ids = cmpIds(), cls = ['lc2', 'lc3', 'lc4', 'lc5'], own = [];
-    ids.forEach(function (id, i) { var ln = cmpLine(ser.dates, id, ser.fund[0]); if (!ln) return; lines.push({ name: PXF.rows[id].name || id, vals: ln.vals, cls: cls[i] }); if (!ln.home) own.push(PXF.rows[id].name || id); legend += '<span><i class="ln k' + (i + 2) + '"></i>' + esc(PXF.rows[id].name || id) + '</span>'; });
-    var offer = uniq(CMP_SHORT.concat(ids)).filter(cmpOk), rest = PXF.order.filter(function (id) { return cmpOk(id) && offer.indexOf(id) < 0; });
-    chips = '<div class="chips" role="group" aria-label="Benchmarks to compare with">' + offer.map(function (id) { var on = ids.indexOf(id) >= 0; return '<button class="chip' + (on ? ' on' : '') + '" data-act="cmp" data-id="' + esc(id) + '" aria-pressed="' + on + '">' + esc(PXF.rows[id].name || id) + '</button>'; }).join('') +
+    ids.forEach(function (id, i) { var ln = cmpLine(ser.dates, id, ser.fund[0]); if (!ln) return; lines.push({ name: cmpName(id), vals: ln.vals, cls: cls[i] }); if (!ln.home) own.push(cmpName(id)); legend += '<span><i class="ln k' + (i + 2) + '"></i>' + esc(cmpName(id)) + '</span>'; });
+    var offer = uniq(CMP_SHORT.concat(cpiOffer, ids)).filter(cmpOk), rest = PXF.order.filter(function (id) { return cmpOk(id) && offer.indexOf(id) < 0; });
+    chips = '<div class="chips" role="group" aria-label="Benchmarks to compare with">' + offer.map(function (id) { return chip(id, ids.indexOf(id) >= 0); }).join('') +
       (rest.length ? '<select id="cmp-more" aria-label="Add another benchmark"><option value="">More…</option>' + rest.map(function (id) { return '<option value="' + esc(id) + '">' + esc(PXF.rows[id].name || id) + '</option>'; }).join('') + '</select>' : '') + '</div>';
     note = (lines.length ? 'Each other line is the fund’s starting value moved like that benchmark, in ' + esc(ccyPlain(FUND.cfg.base)) + (own.length ? ' (' + esc(own.join(', ')) + ' in its own currency: no exchange rate on the sheet)' : '') + '. ' : 'Press a benchmark above to compare. ') + 'Up to four at once. ';
-  } else if (ser.bench) { lines.push({ name: name, vals: ser.bench, cls: 'lref' }); legend = '<span><i class="ln ref"></i>' + esc(name) + ', in its own currency</span>'; note = 'The grey line is the fund’s starting value moved like the ' + esc(name) + ', before any change in exchange rates. '; }
+  } else {
+    if (ser.bench) { lines.push({ name: name, vals: ser.bench, cls: 'lref' }); legend = '<span><i class="ln ref"></i>' + esc(name) + ', in its own currency</span>'; note = 'The grey line is the fund’s starting value moved like the ' + esc(name) + ', before any change in exchange rates. '; }
+    var cids = cmpIds().filter(function (id) { return /^CPI\+/.test(id); }), cls2 = ['lc2', 'lc3', 'lc4']; // with no price sheet to draw the other benchmarks from, the inflation lines can still be drawn
+    cids.forEach(function (id, i) { var ln = cmpLine(ser.dates, id, ser.fund[0]); if (!ln) return; lines.push({ name: cmpName(id), vals: ln.vals, cls: cls2[i] }); legend += '<span><i class="ln k' + (i + 2) + '"></i>' + esc(cmpName(id)) + '</span>'; });
+    if (cpiOffer.length) chips = '<div class="chips" role="group" aria-label="Benchmarks to compare with">' + cpiOffer.map(function (id) { return chip(id, cids.indexOf(id) >= 0); }).join('') + '</div>';
+  }
+  if (CPIV && lines.some(function (l) { return /inflation/i.test(l.name); })) note = (note || '') + 'An inflation line climbs steadily at UK consumer-price inflation (' + pct(CPIV.r, 1) + ' a year) plus its margin. ';
   lines.push({ name: 'Fund', vals: ser.fund, cls: 'l1' });
   return chips + (lines.length > 1 ? '<div class="legend"><span><i class="ln"></i>Fund</span>' + legend + '</div>' : '') +
     tsChart('fundnav', ser.dates, lines, { h: 260, label: 'Fund value over time' + (lines.length > 1 ? ' against ' + lines.slice(0, -1).map(function (l) { return l.name; }).join(', ') : ''), fmt: fmAxis, daily: ser.dates.length < 400, rel: true, vs: lines.length > 1 ? lines.length - 1 : null }) +
@@ -4731,19 +4785,30 @@ function benchRows() {
 function ccyPlain(c) { return { USD: 'dollars', EUR: 'euros', GBP: 'pounds', JPY: 'yen', HKD: 'Hong Kong dollars', CHF: 'Swiss francs' }[c] || c; }
 function leadTxt(x) { return pct(x, 1, true); } // how far the fund is ahead of a benchmark: its return less the benchmark's
 function benchSec(b, bms, fundRet) {
-  var base = FUND.cfg.base, title = '<section class="sec"><h2>Against the benchmarks</h2>';
-  if (!FUND.cfg.feed) return '';
-  if (!bms.length) return title + '<p class="note">' + (online ? (PXF.err ? esc(PXF.err) : 'Reading the benchmarks…') : 'The benchmarks come from the society’s price sheet, which this page can only reach on the society’s website.') + '</p></section>';
-  var first = b.events.reduce(function (m, e) { return Math.min(m, e.at); }, Infinity), groups = uniq(bms.map(function (x) { return x.group; }));
+  var base = FUND.cfg.base, title = '<section class="sec" id="bm-sec"><h2>Against the benchmarks</h2>';
+  CPIV = cpiInfo(b);
+  if (!FUND.cfg.feed && !CPIV) return '';
+  var first = b.events.reduce(function (m, e) { return Math.min(m, e.at); }, Infinity), why = !bms.length && FUND.cfg.feed ? (online ? (PXF.err ? PXF.err : 'Reading the benchmarks…') : 'The index and fund benchmarks come from the society’s price sheet, which this page can only reach on the society’s website.') : '';
+  if (!bms.length && (!CPIV || !isFinite(first))) return why ? title + '<p class="note">' + esc(why) + '</p></section>' : '';
+  bms = bms.slice();
+  if (CPIV && isFinite(first)) { // inflation, and inflation plus each margin, grown over the fund's own life
+    var yrs = Math.max(0, Date.now() - first) / 31557600000, pl = cpiPlus();
+    [[0, 'UK inflation (CPI)'], [pl[0], 'Inflation + ' + pl[0] + '% a year'], [pl[1], 'Inflation + ' + pl[1] + '% a year']].forEach(function (k, i) {
+      if (i === 2 && pl[1] === pl[0]) return;
+      var yr = CPIV.r + k[0] / 100, mv = Math.pow(1 + yr, yrs) - 1; bms.push({ id: CPI_IDS[i], name: k[1], group: 'Inflation targets', ccy: base, own: mv, home: mv, sub: pct(yr, 1) + ' a year' });
+    });
+  }
+  var groups = uniq(bms.map(function (x) { return x.group; }));
   var h = title + '<p class="lede">The fund has returned <b>' + pct(fundRet, 2, true) + '</b> since ' + esc(fmtDate(new Date(first).toISOString().slice(0, 10))) + '. Each line below is how far that benchmark has moved over the same time, and how far ahead of it the fund is.</p>' +
+    (CPIV ? '<div class="controls flow"><label class="field"><span>Inflation plus, % a year</span><input type="number" step="0.5" min="0" max="30" id="cp-x" data-set="fund.cpx" value="' + esc(S.fund.cpx || '') + '" placeholder="3"></label><label class="field"><span>and plus, % a year</span><input type="number" step="0.5" min="0" max="30" id="cp-y" data-set="fund.cpy" value="' + esc(S.fund.cpy || '') + '" placeholder="5"></label></div>' : '') + (why ? '<p class="note">' + esc(why) + '</p>' : '') +
     '<div class="tw"><table class="t tight bm"><thead><tr><th class="l">Benchmark</th><th>% move</th><th>Fund ahead by</th></tr></thead><tbody>';
   groups.forEach(function (g) {
     h += '<tr class="grp"><th colspan="3" class="l">' + esc(g) + '</th></tr>' + bms.filter(function (x) { return x.group === g; }).map(function (x) {
       var r = x.home === null ? x.own : x.home, lead = fundRet - r;
-      return '<tr><td class="name">' + esc(x.name) + '</td><td>' + pct(r, 1, true) + (x.ccy !== base ? '<small>' + (x.home === null ? 'in ' + esc(ccyPlain(x.ccy)) + ', not converted' : pct(x.own, 1, true) + ' in ' + esc(ccyPlain(x.ccy))) + '</small>' : '') + '</td><td class="' + retCls(lead) + '"><b>' + leadTxt(lead) + '</b></td></tr>';
+      return '<tr><td class="name">' + esc(x.name) + (x.sub ? '<small>' + esc(x.sub) + '</small>' : '') + '</td><td>' + pct(r, x.sub ? 2 : 1, true) + (x.ccy !== base ? '<small>' + (x.home === null ? 'in ' + esc(ccyPlain(x.ccy)) + ', not converted' : pct(x.own, 1, true) + ' in ' + esc(ccyPlain(x.ccy))) + '</small>' : '') + '</td><td class="' + retCls(lead) + '"><b>' + leadTxt(lead) + '</b></td></tr>';
     }).join('');
   });
-  return h + '</tbody></table></div><p class="note">A benchmark is a yardstick: an index or a fund you could have held instead. Fund ahead by is the fund’s % move less the benchmark’s. Moves are in ' + esc(ccyPlain(base)) + ', so one quoted in another currency includes the move in that currency, as the fund’s own foreign shares do. The risk-free lines are what cash earns for taking no risk. Dividends paid by the benchmarks are not counted.</p></section>';
+  return h + '</tbody></table></div><p class="note">A benchmark is a yardstick: an index or a fund you could have held instead. Fund ahead by is the fund’s % move less the benchmark’s. Moves are in ' + esc(ccyPlain(base)) + ', so one quoted in another currency includes the move in that currency, as the fund’s own foreign shares do. The risk-free lines are what cash earns for taking no risk. Dividends paid by the benchmarks are not counted.' + (CPIV ? ' The inflation targets ask a different question: has the fund kept ahead of rising prices, and by a set margin? Each grows at UK consumer-price inflation (' + pct(CPIV.r, 1) + ' a year, ' + esc(CPIV.label) + ') plus its margin, over the fund’s own life. The yearly rate is the latest published one, applied evenly, not the price index month by month.' : '') + '</p></section>';
 }
 function sectorFn(b) { // the sector of a position: what the desk recorded for the instrument, else the desk on its latest trade
   var inst = b.desk.state.inst, bare = {};
@@ -7470,6 +7535,7 @@ document.addEventListener('click', function (ev) {
   else if (act === 'task-rm') { if (CONFIRM !== 'task-rm') { CONFIRM = 'task-rm'; fundRepaint(); } else { CONFIRM = null; taskSave(true); } }
   else if (act === 'cfg-save') cfgSave();
   else if (act === 'site-lock') siteLock();
+  else if (act === 'data-refresh') dataRefresh();
   else if (act === 'soc-export') socExport();
   else if (act === 'soc-paste') { var sp = $('soc-paste'); if (sp && sp.value.trim()) socImportText(sp.value); else { socSay('Paste the text of a desk file first.', true); fundRepaint(); } }
   else if (act === 'soc-clear') { if (CONFIRM !== 'soc-clear') { CONFIRM = 'soc-clear'; fundRepaint(); } else { CONFIRM = null; if (SOC.mode !== 'claude') { S.fund.local = []; SOC.ver++; S.fund.cfg = null; save(); socSay('This desk is empty.'); fundRepaint(); } } }
