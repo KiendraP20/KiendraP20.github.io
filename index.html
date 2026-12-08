@@ -2316,12 +2316,29 @@ E.deskImport = function (obj, base) {
 /* Everything that is not a trade, reduced to its current state: the newest record for each idea and task wins. */
 /* A dated event for the desk's calendar: a data release, a central-bank decision, a company's results. `at` is the moment in UTC milliseconds. */
 E.CAL_KINDS = { rates: 'Interest rates', infl: 'Inflation', jobs: 'Jobs', growth: 'Growth', earn: 'Results', other: 'Other' };
+/* The regular dates: a record whose id starts with one of these names takes the type, place, source and explanation from here
+   unless it carries its own, so the calendar's records stay small. */
+var CAL_RES = 'Quarterly results and the call with investors. The time shown is the call; the figures come out shortly before. The date can move until the company confirms it.';
+E.CAL_SERIES = {
+  'fed': { kind: 'rates', region: 'US', src: 'Federal Reserve', url: 'https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm', note: 'The US central bank (the Federal Reserve) sets its interest rate. The statement comes at this time and the press conference half an hour later. Moves bonds, the dollar and growth shares.' },
+  'boe': { kind: 'rates', region: 'UK', src: 'Bank of England', url: 'https://www.bankofengland.co.uk/monetary-policy/upcoming-mpc-dates', note: 'The UK central bank sets Bank Rate and publishes how its nine members voted. Moves the pound and UK government bonds (gilts). Every other decision comes with the Monetary Policy Report, the Bank’s quarterly forecasts.' },
+  'ecb': { kind: 'rates', region: 'EU', src: 'European Central Bank', url: 'https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html', note: 'The euro area’s central bank sets its interest rates, with a press conference half an hour later. Moves the euro and European shares.' },
+  'us-cpi': { kind: 'infl', region: 'US', src: 'US Bureau of Labor Statistics', url: 'https://www.bls.gov/schedule/news_release/cpi.htm', note: 'US consumer prices for the month named (CPI, the consumer price index). A reading above forecasts usually lifts bond yields and the dollar and hits growth shares.' },
+  'us-jobs': { kind: 'jobs', region: 'US', src: 'US Bureau of Labor Statistics', url: 'https://www.bls.gov/schedule/2027/home.htm', note: 'Jobs added and the unemployment rate for the month named (the non-farm payrolls report): the biggest monthly reading on the US economy.' },
+  'us-pce': { kind: 'infl', region: 'US', src: 'US Bureau of Economic Analysis', url: 'https://www.bea.gov/news/schedule/full', note: 'Household income and spending for the month named, with the PCE price index, the inflation measure the Fed itself targets.' },
+  'us-gdp': { kind: 'growth', region: 'US', src: 'US Bureau of Economic Analysis', url: 'https://www.bea.gov/news/schedule/full', note: 'The first estimate of how fast the US economy grew in the quarter (GDP, gross domestic product, is everything the economy produced).' },
+  'uk-cpi': { kind: 'infl', region: 'UK', src: 'Office for National Statistics', url: 'https://www.ons.gov.uk/releasecalendar', note: 'UK consumer prices for the month named. It often lands days before a Bank of England decision and can change what the Bank does.' },
+  'ez-cpi': { kind: 'infl', region: 'EU', src: 'Eurostat', url: '', note: 'The first reading (the “flash”) of euro-area consumer prices for the month named.' },
+  'res': { kind: 'earn', region: '', src: 'Quartr', url: '', note: CAL_RES }
+};
 E.calClean = function (o) {
   if (!o || typeof o !== 'object') return null;
-  var title = txt(o.title, 90), at = o.none && !isFinite(Number(o.at)) ? Date.UTC(2026, 0, 1) : Number(o.at), kind = E.CAL_KINDS[o.kind] ? o.kind : 'other';
+  var title = txt(o.title, 90), at = typeof o.at === 'string' ? Date.parse(o.at) : (o.none && !isFinite(Number(o.at)) ? Date.UTC(2026, 0, 1) : Number(o.at)); // a time may come as a number or as 2027-01-13T13:30Z
   if (!title || !isFinite(at) || at < Date.UTC(2020, 0, 1) || at > Date.UTC(2040, 0, 1)) return null;
   var id = String(o.id || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || (title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) + '-' + new Date(at).toISOString().slice(0, 10));
-  var out = { id: id, kind: kind, title: title, at: Math.round(at), region: txt(o.region, 12).toUpperCase().replace(/[^A-Z]/g, ''), ticker: o.ticker ? (sym(o.ticker) || '') : '', note: txt(o.note, 260), src: txt(o.src, 60), url: link(o.url), period: txt(o.period, 20), tbc: !!o.tbc, day: !!o.day };
+  var ser = E.CAL_SERIES[(/^(us-cpi|us-jobs|us-pce|us-gdp|uk-cpi|ez-cpi|fed|boe|ecb|res)-/.exec(id) || [])[1]] || null, kind = E.CAL_KINDS[o.kind] ? o.kind : (ser ? ser.kind : 'other');
+  var out = { id: id, kind: kind, title: title, at: Math.round(at), region: txt(o.region, 12).toUpperCase().replace(/[^A-Z]/g, '') || (ser && o.region === undefined ? ser.region : ''), ticker: o.ticker ? (sym(o.ticker) || '') : '',
+    note: txt(o.note, 260) || (ser ? ser.note : ''), src: txt(o.src, 60) || (ser ? ser.src : ''), url: link(o.url) || (ser && o.url === undefined ? ser.url : ''), period: txt(o.period, 20), tbc: !!o.tbc, day: !!o.day };
   if (o.none) out.none = true; // "this ticker has no results day": a fund, say
   if (o.gone) out.gone = true;
   return out;
