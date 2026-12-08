@@ -517,6 +517,46 @@ input[type="time"] { font: 500 13px var(--f-mono); }
   .calbar .caltitle { order: -1; flex-basis: 100%; }
 }
 
+/* ---- the fund in another currency ---- */
+.viewccy { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--rule); font-size: 14px; }
+.viewccy .lab { color: var(--ink-2); margin-right: 4px; } .viewccy .vnote { flex: 1 1 320px; color: var(--ink-2); font-size: 13px; }
+.viewccy .chip[disabled] { opacity: 0.45; cursor: default; }
+
+/* ---- a date's figures ---- */
+.figt { width: 100%; border-collapse: collapse; margin: 8px 0 4px; font-size: 13px; }
+.figt th, .figt td { padding: 4px 6px 4px 0; text-align: left; border-bottom: 1px solid var(--rule-2); font-weight: 400; white-space: nowrap; }
+.figt thead th { font: 600 10.5px var(--f-ui); letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+.figt tbody th { font-weight: 600; white-space: normal; } .figt td { font-family: var(--f-mono); text-align: right; padding-left: 10px; } .figt thead th + th { text-align: right; padding-left: 10px; }
+.figt th small.vd { display: block; font: 500 12px var(--f-ui); color: var(--ink-2); margin-top: 1px; }
+.pev .pn.fg, .t.cal td.name details p.fg { font-size: 12.5px; color: var(--muted); }
+.calgrid .ev .vd { flex: none; margin-left: auto; font-size: 10px; color: var(--ink-2); }
+.tag.vd { color: var(--ink-2); }
+.t.figin td { padding: 4px 8px 4px 0; } .t.figin input { width: 100%; min-width: 90px; }
+#cal-form h3 { margin-top: 18px; }
+
+/* ---- the log book and the console ---- */
+.tag.buy { color: var(--ink); } .tag.sell { color: var(--ink); background: var(--well); }
+.t.lg td.day { white-space: nowrap; }
+.t.lg td.note { min-width: 180px; max-width: 320px; white-space: normal; font-weight: 400; } .t.lg td.note.wide { max-width: 640px; }
+.t.lg tfoot th, .t.lg tfoot td { border-top: 2px solid var(--ink); font-weight: 600; padding-top: 8px; }
+.t.lg td.acts .btn, .t.conpos td.acts .btn { margin-right: 4px; }
+.conwrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+@media (max-width: 1000px) { .conwrap { grid-template-columns: minmax(0, 1fr); } }
+.conlog { height: 420px; overflow: auto; background: var(--panel); border: 1px solid var(--rule); border-bottom: 0; border-radius: 2px 2px 0 0; padding: 12px 14px; font: 13px/1.55 var(--f-mono); color: var(--ink); }
+.conlog .cl { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0 0 8px; }
+.conlog .cl.tab { white-space: pre; overflow-wrap: normal; overflow-x: auto; padding-bottom: 2px; }
+.conlog .cl.in { color: var(--ink-2); margin-bottom: 3px; } .conlog .cl.in .pr { margin-right: 8px; color: var(--brass); font-weight: 700; }
+.conlog .cl.err { color: var(--neg); } .conlog .cl.ok { color: var(--pos); font-weight: 600; } .conlog .cl.warn { color: var(--neg); margin-bottom: 3px; }
+.conlog .cl.ask { border-left: 3px solid var(--brass); padding-left: 10px; font-weight: 600; }
+.conline { display: flex; align-items: stretch; gap: 0; border: 1px solid var(--ink); border-radius: 0 0 2px 2px; background: var(--bg); }
+.conline .pr { display: flex; align-items: center; padding: 0 4px 0 12px; font: 700 16px var(--f-mono); color: var(--brass); }
+.conline input { flex: 1 1 auto; min-width: 0; border: 0; background: transparent; color: var(--ink); font: 16px var(--f-mono); padding: 11px 8px; outline-offset: -2px; }
+.conline .btn { border: 0; border-left: 1px solid var(--ink); border-radius: 0; }
+.conmain .chips { margin-top: 10px; }
+.conside .figs.two { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 10px; }
+.t.conpos td.name small { white-space: nowrap; }
+.t.conpos th, .t.conpos td { padding-left: 6px; padding-right: 6px; } .t.conpos td.acts { white-space: nowrap; } .t.conpos td.acts .btn { padding: 2px 7px; font-size: 12px; margin-right: 3px; }
+
 </style>
 </head>
 <body>
@@ -529,7 +569,7 @@ input[type="time"] { font: 500 13px var(--f-mono); }
     <div class="status" id="status" aria-live="polite"></div>
   </header>
   <nav class="tabs" id="tabs" aria-label="Views">
-    <a href="#book">Book</a><a href="#risk">Risk</a><a href="#sizing">Sizing</a><a href="#performance">Performance</a><a href="#currency">Currency</a><a href="#scenarios">Scenarios</a><a href="#optimizer">Optimizer</a><span class="brk" aria-hidden="true"></span><a href="#fund">Fund</a><a href="#markets">Markets</a><a href="#news">News<i class="nb" id="news-n" hidden></i></a><a href="#frisk">Fund risk</a><a href="#hedge">Hedge</a><a href="#options">Options</a><a href="#trade">Trade</a><a href="#research">Research</a><a href="#tasks">Tasks</a><span class="brk" aria-hidden="true"></span><a href="#platform">Platform</a><a href="#strategies">Strategies</a><a href="#desk">PM desk</a><a href="#factors">Factors</a><a href="#glossary">Glossary</a></nav>
+    <a href="#book">Book</a><a href="#risk">Risk</a><a href="#sizing">Sizing</a><a href="#performance">Performance</a><a href="#currency">Currency</a><a href="#scenarios">Scenarios</a><a href="#optimizer">Optimizer</a><span class="brk" aria-hidden="true"></span><a href="#fund">Fund</a><a href="#markets">Markets</a><a href="#news">News<i class="nb" id="news-n" hidden></i></a><a href="#frisk">Fund risk</a><a href="#hedge">Hedge</a><a href="#options">Options</a><a href="#trade">Trade</a><a href="#console">Console</a><a href="#log">Log book</a><a href="#research">Research</a><a href="#tasks">Tasks</a><span class="brk" aria-hidden="true"></span><a href="#platform">Platform</a><a href="#strategies">Strategies</a><a href="#desk">PM desk</a><a href="#factors">Factors</a><a href="#glossary">Glossary</a></nav>
   <main id="view"></main>
   <footer>Claudia Securities is the name of this calculator, not a registered firm. It runs a simplified factor model on assumptions you can edit. It is not investment advice, and its numbers are estimates that can be badly wrong in a crisis.</footer>
 </div>
@@ -1233,8 +1273,10 @@ D.GLOSSARY.push({ g: 'Hedge funds and multi-manager platforms', items: [
 D.METHOD.push(['The platform page', 'Each sample pod is a list of positions with weights. Its factor exposure and volatility come from the same factor model as your own book. Pods are combined through their factor exposures, any names they share, and a crowding setting that makes their stock-specific results move together. The fee and drawdown figures are a simulation of 3,000 one-year paths in weekly steps.']);
 D.LIMITS.push('The platform is an illustration. The pods, their sample books, the assumed Sharpe ratios, the fee terms and the drawdown rules are hand-typed assumptions and do not describe any real fund. Financing squeezes, the risk that sinks relative-value pods, are not in the model.');
 D.METHOD.push(['The society desk', 'The desk is a list of records: trades, price updates, money paid in or out, research ideas and tasks. The page rebuilds everything from that list each time, so nothing is stored as a total that could drift. The fund is kept in one home currency; a trade in another currency is converted at the rate on the day and valued afterwards at the latest rate the desk knows. Each name runs a separate book inside the fund, kept at average cost, so a sale closes that person’s own position first. Positions are valued at a live price where a free public feed exists and otherwise at the last trade or the last price someone recorded. The comparison with an index asks what the fund would be worth had it moved exactly like the index from the same start, and leaves out money paid in or taken out. For an idea or a task, the newest record wins. Where the records live depends on where the page is opened: in a private store inside Claude that only invited members can read, or in the one browser being used.']);
-D.METHOD.push(['News and dates', 'The News page is the desk’s calendar. It holds the dates of central-bank interest-rate decisions and of the main inflation, jobs and growth figures in the United States, the United Kingdom and the euro area, taken from each publisher’s own release calendar, and the results day of each share the fund holds, taken from Quartr, a service that tracks company events. Each date is stored as one moment and shown in the reader’s own time zone. A date marked provisional has not been confirmed and can move. Alerts are sent by the page itself, so they arrive only while it is open; the calendar file carries the same dates into a phone or laptop calendar with reminders. The page holds dates only: it does not carry headlines or the figures themselves.']);
-D.METHOD.push(['Live quotes and charts', 'On the society’s website the Markets page reads a price sheet the society keeps. For each ticker the sheet holds the latest price, the move since the previous close, the highest and lowest price of the last 52 weeks, and a year of daily closing prices, all supplied by Google Finance. Prices can be up to 20 minutes behind the market and are read again every minute while a desk page is open. A chart draws those daily closes and ends on the latest price. Inside Claude the page cannot reach the sheet, so live quotes and charts appear on the website only.']);
+D.METHOD.push(['Log book and console', 'The Log book lists every trade the desk has booked, newest first, with the price and exchange rate recorded at the time, its value in the fund’s own currency, how much of that instrument the whole fund held afterwards, and on a sale the profit or loss against what that part of the holding cost. A second list holds dividends and money paid in or taken out, and a third holds every record of any kind with the name it was entered under. Nothing in it can be edited; an entry can only be removed by the person who made it or an editor. The Console books the same records from a typed line, such as “buy AAPL £300”, shows the trade back with its cost and the cash left, and books it only when the reader answers y. An amount of money or a share of the fund is turned into a quantity at the price given, or at the live price where the page has one. A share quoted in pence is kept at its quoted price, so one unit of it on the desk is 100 shares; the console does that sum. The fund is pretend money and no order is sent anywhere.']);
+D.METHOD.push(['Seeing the fund in another currency', 'The fund is kept in its own currency. The buttons on each desk page show every amount in pounds, euros or dollars instead, by multiplying by one exchange rate: the latest on the price sheet where the page can read it, otherwise the rate on the Currency page. It is a change of units at today’s rate, not a recalculation: returns and percentages stay as measured in the fund’s own currency, and past values are not converted at past rates.']);
+D.METHOD.push(['News and dates', 'The News page is the desk’s calendar. It holds the dates of central-bank interest-rate decisions and of the main inflation, jobs and growth figures in the United States, the United Kingdom and the euro area, taken from each publisher’s own release calendar, and the results day of each share the fund holds, taken from Quartr, a service that tracks company events. Each date is stored as one moment and shown in the reader’s own time zone. A date marked provisional has not been confirmed and can move. A data release or a rate decision can carry its figures: what forecasters expected, the previous figure, and the figure itself once it is out, each written as quoted. Where the expected and actual figures are both numbers in the same unit the page says whether the result came in above, below or in line; it does not say whether that is good or bad, since a higher inflation figure and a higher jobs figure mean different things. Alerts are sent by the page itself, so they arrive only while it is open; the calendar file carries the same dates into a phone or laptop calendar with reminders. The page holds dates only: it does not carry headlines or the figures themselves.']);
+D.METHOD.push(['Live quotes and charts', 'On the society’s website the Markets page reads a price sheet the society keeps. For each ticker the sheet holds the latest price, the move since the previous close, the highest and lowest price of the last 52 weeks, and a year of daily closing prices, all supplied by Google Finance. Google supplies prices from the New York, Nasdaq, London and Frankfurt exchanges without a delay, prices from Paris, Amsterdam, Xetra and Toronto 15 minutes late, and exchange rates about 3 minutes late; the sheet and this page then add a minute or two, because the page reads the sheet again once a minute while a desk page is open. Measured once on 8 December 2026, a US share on the page was between one and two minutes behind a broker’s live price. A chart draws those daily closes and ends on the latest price. Inside Claude the page cannot reach the sheet, so live quotes and charts appear on the website only.']);
 D.METHOD.push(['Fund risk, hedges and option prices', 'These three pages work from a year of daily prices for every ticker on the price sheet. Fund risk follows Fama and French: each holding’s moves, in the fund’s currency, are regressed on a set of shared factors, and what is left over is the holding’s own, or idiosyncratic, risk. The official factor files cannot be read by a web page, so each factor is the return of a fund you can trade, or one fund less another: the S&P 500 for the market, small less large companies for size, value less growth shares, quality and momentum funds less the market, government bonds for interest rates, high-yield less government bonds for credit, an oil fund, and each foreign currency against the fund’s own. Moves are measured over two trading days so that markets which close at different hours line up. Fund risk is the factor part, from the fund’s loadings and how the factors move together, plus each holding’s own risk, assumed unrelated to the others. The bad-case figure assumes a bell curve. The hedge menu measures how each other ticker has moved with the position: the hedge ratio is the slope of one on the other, and the swings removed is their correlation squared. Option prices everywhere are from the Black-Scholes formula with the share’s measured volatility, no dividends, and a flat interest rate. They are not quotes and ignore the extra that markets charge for protection against falls. Expected results and chances of profit assume the share’s log return follows a bell curve around the return you type in.']);
 D.LIMITS.push('The society fund is pretend money and an honour system. Prices on trades are whatever the person typed, shares, bonds, options and futures have no automatic price feed, and bond interest, financing and trading costs are ignored. Dividends count only when someone records them. Options are held at the price typed, with no model behind them. No order is ever sent to a broker, Polymarket or Kalshi.');
 D.GLOSSARY.push({ g: 'Running a society fund', items: [
@@ -2222,7 +2264,7 @@ E.fundParse = function (issue, base) {
    Every trader runs a sub-book: a sale closes that trader's own position first, so profit is credited to whoever opened it. */
 E.fundBook = function (events, o) {
   o = o || {};
-  var cap = okNum(o.capital, 0, 1e15) ? o.capital : 1e6, allow = o.members && o.members.length ? {} : null, live = o.live || {}, fxNow = o.fxNow || {}, fxTable = o.fxTable || {}, base = typeof o.base === 'string' ? o.base : 'USD', bench = [];
+  var cap = okNum(o.capital, 0, 1e15) ? o.capital : 1e6, allow = o.members && o.members.length ? {} : null, live = o.live || {}, fxNow = o.fxNow || {}, fxTable = o.fxTable || {}, base = typeof o.base === 'string' ? o.base : 'USD', bench = [], pooled = !!o.pooled, POOL = '\u0000fund'; // pooled: one book for the whole fund, so anyone's sale reduces the fund's holding; otherwise each name trades a book of its own
   if (allow) o.members.forEach(function (m) { allow[String(m).toLowerCase()] = 1; });
   var evs = events.slice().sort(function (a, b) { return a.at - b.at || a.n - b.n; });
   var cash = cap, paidIn = 0, income = 0, cashRows = [], sub = {}, meta = {}, last = {}, lastFx = {}, tr = {}, hist = [{ at: evs.length ? evs[0].at - 1 : Date.now(), nav: cap }], skipped = { void: 0, outsider: 0 }, counted = 0, rows = [];
@@ -2257,7 +2299,7 @@ E.fundBook = function (events, o) {
     else if (t.name && !meta[k].name) meta[k].name = t.name;
     if (t.ccy !== base) lastFx[t.ccy] = t.fx;
     last[k] = { px: t.px, at: ev.at, src: 'trade', who: ev.who };
-    var book = sub[ev.who] || (sub[ev.who] = {}), p = book[k] || (book[k] = { qty: 0, avg: 0, avgPx: 0 });
+    var bk = pooled ? POOL : ev.who, book = sub[bk] || (sub[bk] = {}), p = book[k] || (book[k] = { qty: 0, avg: 0, avgPx: 0 });
     if (p.qty === 0 || (p.qty > 0) === (q > 0)) { var den = Math.abs(p.qty) + Math.abs(q); p.avg = (Math.abs(p.qty) * p.avg + Math.abs(q) * unit) / den; p.avgPx = (Math.abs(p.qty) * p.avgPx + Math.abs(q) * t.px) / den; p.qty += q; }
     else {
       var closing = Math.min(Math.abs(q), Math.abs(p.qty));
@@ -2275,8 +2317,9 @@ E.fundBook = function (events, o) {
     var p = sub[w][k]; if (!p.qty) return;
     var m = meta[k], isLive = live[k] !== undefined, px = isLive ? live[k] : last[k].px, usd = px * m.mult * fxOf(m.ccy, true), u = p.qty * (usd - p.avg);
     var a = pos[k] || (pos[k] = { key: k, meta: m, qty: 0, cost: 0, costPx: 0, unreal: 0, mark: px, markUsd: usd, markSrc: isLive ? 'live' : last[k].src, markAt: isLive ? null : last[k].at, holders: [] });
-    a.qty += p.qty; a.cost += p.qty * p.avg; a.costPx += p.qty * p.avgPx; a.unreal += u; a.holders.push({ who: w, qty: p.qty, avg: p.avg, unreal: u });
-    trader(w).unreal = (trader(w).unreal || 0) + u; unreal += u;
+    a.qty += p.qty; a.cost += p.qty * p.avg; a.costPx += p.qty * p.avgPx; a.unreal += u; a.holders.push({ who: pooled ? 'The fund' : w, qty: p.qty, avg: p.avg, unreal: u });
+    if (!pooled) trader(w).unreal = (trader(w).unreal || 0) + u;
+    unreal += u;
   }); });
   var list = Object.keys(pos).map(function (k) {
     var a = pos[k], m = a.meta; a.value = m.k === 'FUT' ? a.unreal : a.qty * a.markUsd; a.exposure = a.qty * a.markUsd;
@@ -2286,10 +2329,10 @@ E.fundBook = function (events, o) {
     return a;
   }).filter(function (a) { return Math.abs(a.qty) > 1e-9 || a.holders.length > 1; }).sort(function (a, b) { return Math.abs(b.exposure) - Math.abs(a.exposure); });
   var nav = value(true), realisedAll = 0;
-  var traders = Object.keys(tr).map(function (w) { var x = tr[w]; x.unreal = x.unreal || 0; x.pnl = x.realised + x.unreal; x.open = sub[w] ? Object.keys(sub[w]).filter(function (k) { return sub[w][k].qty; }).length : 0; realisedAll += x.realised; return x; })
+  var traders = Object.keys(tr).map(function (w) { var x = tr[w]; x.unreal = x.unreal || 0; x.pnl = x.realised + x.unreal; x.open = !pooled && sub[w] ? Object.keys(sub[w]).filter(function (k) { return sub[w][k].qty; }).length : 0; realisedAll += x.realised; return x; })
     .sort(function (a, b) { return b.pnl - a.pnl; });
   if (evs.length) hist.push({ at: Math.max(o.now || Date.now(), hist[hist.length - 1].at), nav: nav });
-  return { capital: cap, paidIn: paidIn, income: income, cashRows: cashRows.reverse(), cash: cash, nav: nav, pnl: nav - cap - paidIn, realised: realisedAll, unreal: unreal, positions: list, traders: traders, history: hist, rows: rows.reverse(),
+  return { capital: cap, paidIn: paidIn, income: income, cashRows: cashRows.reverse(), cash: cash, nav: nav, pnl: nav - cap - paidIn, realised: realisedAll, unreal: unreal, positions: list, traders: traders, pooled: pooled, history: hist, rows: rows.reverse(),
     counted: counted, skipped: skipped, long: long, short: short, gross: long + short, byKind: byKind, meta: meta, last: last, bench: bench, base: base, fxLast: lastFx };
 };
 
@@ -2340,6 +2383,7 @@ E.deskRecord = function (x, base) {
   if (x.task) { r.task = E.taskClean(x.task); return r.task ? r : null; }
   if (x.cfg) { r.cfg = E.cfgClean(x.cfg); return r.cfg ? r : null; }
   if (x.cal) { var cc = E.calClean(x.cal); if (!cc) return null; r.cal = cc; return r; }
+  if (x.fig) { var fg = E.figClean(x.fig); if (!fg) return null; r.fig = fg; return r; }
   if (x.inst) { var iid = x.inst && typeof x.inst === 'object' ? (sym(x.inst.id) || txt(x.inst.id, 40).toUpperCase()) : ''; if (!iid) return null; r.inst = { id: iid, sector: txt(x.inst.sector, 40) }; return r; }
   if (x.cash) { var c = x.cash; if (!c || typeof c !== 'object' || !okNum(c.amt, -1e13, 1e13) || !c.amt) return null; r.cash = { kind: c.kind === 'div' ? 'div' : 'dep', amt: c.amt, note: txt(c.note, 140) }; return r; }
   if (Array.isArray(x.hist)) {
@@ -2392,6 +2436,101 @@ E.calClean = function (o) {
   if (o.gone) out.gone = true;
   return out;
 };
+/* The figures of one calendar date: for each line of a release, what was expected, what the last one was and what came out.
+   Kept apart from the date itself, so correcting one never loses the other. */
+E.figClean = function (o) {
+  if (!o || typeof o !== 'object') return null;
+  var id = String(o.id || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60); if (!id) return null;
+  var nums = (Array.isArray(o.nums) ? o.nums : []).slice(0, 6).map(function (x) {
+    if (!x || typeof x !== 'object') return null;
+    var r = { n: txt(x.n, 30), f: txt(x.f, 14), p: txt(x.p, 14), a: txt(x.a, 14) };
+    return r.f || r.p || r.a ? r : null;
+  }).filter(Boolean);
+  var out = { id: id, nums: nums, src: txt(o.src, 40) };
+  if (o.gone || !nums.length) out.gone = true; // nothing left to show withdraws it
+  return out;
+};
+E.figNum = function (s) { // "3.7%", "-0.1%", "185K", "4.25%" as a number and the unit it was written in
+  var m = /^[<>~≈]?\s*([+\-−]?)\s*[£$€]?\s*(\d[\d,]*(?:\.\d+)?|\.\d+)\s*(%|bps?|k|m|bn|b|tn|t)?$/i.exec(String(s == null ? '' : s).trim());
+  if (!m) return null;
+  var v = parseFloat(m[2].replace(/,/g, '')), u = (m[3] || '').toLowerCase(); if (!isFinite(v)) return null;
+  if (m[1] === '-' || m[1] === '−') v = -v;
+  var scale = u === 'k' ? 1e3 : (u === 'm' ? 1e6 : (u === 'b' || u === 'bn' ? 1e9 : (u === 't' || u === 'tn' ? 1e12 : 1)));
+  return { v: v * scale, u: u === '%' ? '%' : (u === 'bp' || u === 'bps' ? 'bp' : '') };
+};
+E.figVerdict = function (row) { // did the figure come in above, below or in line with what was expected? null when it cannot be said
+  if (!row) return null;
+  var a = E.figNum(row.a), f = E.figNum(row.f); if (!a || !f || a.u !== f.u) return null;
+  var d = a.v - f.v, eps = Math.max(1e-9, Math.abs(f.v) * 1e-9);
+  return { dir: d > eps ? 1 : (d < -eps ? -1 : 0), diff: d, unit: a.u };
+};
+/* The console's command line, read into a plain instruction. Nothing here touches the desk: the page decides what to do with it.
+   buy AAPL 0.5 @ 250.00 · sell MSFT £200 · buy KO 2% · close KO · trim AAPL 50% · cash in 500 · div 12.40 AAPL # note */
+E.conParse = function (line) {
+  var raw = String(line == null ? '' : line).replace(/\s+/g, ' ').trim(); if (!raw) return { cmd: '' };
+  var note = '', hash = raw.indexOf(' #'); if (raw.charAt(0) === '#') return { cmd: '' };
+  if (hash >= 0) { note = raw.slice(hash + 2).trim().slice(0, 280); raw = raw.slice(0, hash).trim(); }
+  var tk = raw.split(' '), w = tk[0].toLowerCase(), rest = tk.slice(1);
+  var alias = { b: 'buy', s: 'sell', '?': 'help', h: 'help', q: 'px', quote: 'px', price: 'px', positions: 'pos', p: 'pos', trades: 'log', cls: 'clear', yes: 'y', no: 'n', open: 'go', dividend: 'div', deposit: 'in', withdraw: 'out', currency: 'ccy', search: 'find' };
+  if (alias[w]) w = alias[w];
+  function num(s) { var m = /^([+\-]?\d[\d,]*(?:\.\d+)?|\.\d+)$/.exec(String(s)); return m ? parseFloat(m[1].replace(/,/g, '')) : NaN; }
+  function tick(s) { return /^[A-Za-z][A-Za-z0-9.\-]{0,11}(:[A-Za-z0-9.\-]{1,12})?$/.test(s) && !/^(at|of|in|out|gbp|usd|eur)$/i.test(s) ? s.toUpperCase() : ''; }
+  var SYM = { '£': 'GBP', '$': 'USD', '€': 'EUR' };
+  function size(s, next) { // 0.5 (a quantity) · £300, 300gbp or "300 gbp" (an amount of money) · 2% (a share of the fund)
+    var m;
+    if ((m = /^(\d[\d,]*(?:\.\d+)?|\.\d+)%$/.exec(s))) return { by: 'pct', v: parseFloat(m[1].replace(/,/g, '')), used: 1 };
+    if ((m = /^([£$€])(\d[\d,]*(?:\.\d+)?|\.\d+)$/.exec(s))) return { by: 'amt', v: parseFloat(m[2].replace(/,/g, '')), ccy: SYM[m[1]], used: 1 };
+    if ((m = /^(\d[\d,]*(?:\.\d+)?|\.\d+)([A-Za-z]{3})$/.exec(s))) return { by: 'amt', v: parseFloat(m[1].replace(/,/g, '')), ccy: m[2].toUpperCase(), used: 1 };
+    var v = num(s); if (!(v > 0)) return null;
+    if (next && /^[A-Za-z]{3}$/.test(next) && /^(gbp|usd|eur|chf|jpy|cad|aud|sek|nok|dkk|hkd|sgd)$/i.test(next)) return { by: 'amt', v: v, ccy: next.toUpperCase(), used: 2 };
+    return { by: 'qty', v: v, used: 1 };
+  }
+  function priced(list) { // pull "@ 12.3", "@12.3" or "at 12.3" off the end
+    var out = { px: null, rest: list.slice() };
+    for (var i = 0; i < out.rest.length; i++) {
+      var t = out.rest[i], v = NaN, n = 0;
+      if ((t === '@' || t.toLowerCase() === 'at') && i + 1 < out.rest.length) { v = num(out.rest[i + 1].replace(/^[£$€]/, '')); n = 2; }
+      else if (t.charAt(0) === '@' && t.length > 1) { v = num(t.slice(1).replace(/^[£$€]/, '')); n = 1; }
+      if (n) { if (!(v >= 0)) return { err: 'The price after @ is not a number.' }; out.px = v; out.rest.splice(i, n); break; }
+    }
+    return out;
+  }
+  if (w === 'buy' || w === 'sell') {
+    var pr = priced(rest); if (pr.err) return { cmd: 'err', err: pr.err };
+    var r = pr.rest.filter(function (x) { return x.toLowerCase() !== 'of'; }), id = '', sz = null;
+    for (var i = 0; i < r.length; i++) {
+      var s0 = sz ? null : size(r[i], r[i + 1]);
+      if (s0) { sz = s0; i += s0.used - 1; continue; }
+      var t0 = tick(r[i]); if (t0 && !id) { id = t0; continue; }
+      return { cmd: 'err', err: 'I could not read “' + r[i] + '”. Try: ' + w + ' AAPL 0.5 @ 250.00' };
+    }
+    if (!id) return { cmd: 'err', err: 'Say what to ' + w + ', for example: ' + w + ' AAPL 0.5 @ 250.00' };
+    if (!sz) return { cmd: 'err', err: 'Say how much: a quantity (0.5), an amount (£300) or a share of the fund (2%).' };
+    return { cmd: 'trade', side: w === 'buy' ? 'B' : 'S', id: id, size: { by: sz.by, v: sz.v, ccy: sz.ccy || '' }, px: pr.px, note: note };
+  }
+  if (w === 'close' || w === 'trim') {
+    var pc = priced(rest); if (pc.err) return { cmd: 'err', err: pc.err };
+    var idc = tick(pc.rest[0] || ''), frac = 1;
+    if (!idc) return { cmd: 'err', err: 'Say which holding, for example: ' + (w === 'close' ? 'close KO' : 'trim AAPL 50%') };
+    if (w === 'trim') { var mp = /^(\d+(?:\.\d+)?)%$/.exec(pc.rest[1] || ''); if (!mp || !(parseFloat(mp[1]) > 0) || parseFloat(mp[1]) > 100) return { cmd: 'err', err: 'Say how much of it to sell, for example: trim ' + idc + ' 50%' }; frac = parseFloat(mp[1]) / 100; }
+    return { cmd: 'close', id: idc, frac: frac, px: pc.px, note: note };
+  }
+  if (w === 'cash' || w === 'in' || w === 'out' || w === 'div') {
+    var kind = w, a = rest;
+    if (w === 'cash') { kind = (a[0] || '').toLowerCase(); a = a.slice(1); if (kind === 'div' || kind === 'dividend') kind = 'div'; }
+    if (kind !== 'in' && kind !== 'out' && kind !== 'div') return { cmd: 'err', err: 'Try: cash in 500 · cash out 200 · div 12.40 AAPL' };
+    var amt = num(String(a[0] || '').replace(/^[£$€]/, '')); if (!(amt > 0)) return { cmd: 'err', err: 'Give the amount as a number above zero, in the fund’s own currency.' };
+    var about = a.slice(1).join(' ');
+    return { cmd: 'cash', kind: kind, amt: amt, note: (note || about).slice(0, 140) };
+  }
+  if (w === 'px') { var ip = tick(rest[0] || ''); return ip ? { cmd: 'px', id: ip } : { cmd: 'err', err: 'Say which ticker, for example: px AAPL' }; }
+  if (w === 'find') return rest.length ? { cmd: 'find', q: rest.join(' ').slice(0, 40) } : { cmd: 'err', err: 'Say what to look for, for example: find apple' };
+  if (w === 'log') { var n = num(rest[0] || ''); return { cmd: 'log', n: n > 0 ? Math.min(50, Math.round(n)) : 8 }; }
+  if (w === 'go') return rest[0] ? { cmd: 'go', page: rest.join(' ').toLowerCase() } : { cmd: 'err', err: 'Say which page, for example: go fund' };
+  if (w === 'ccy') { var c3 = (rest[0] || '').toUpperCase(); return /^[A-Z]{3}$/.test(c3) ? { cmd: 'ccy', ccy: c3 } : { cmd: 'err', err: 'Say which currency: ccy gbp, ccy usd or ccy eur' }; }
+  if (w === 'help' || w === 'pos' || w === 'pnl' || w === 'undo' || w === 'clear' || w === 'y' || w === 'n' || w === 'cashlog' || w === 'next') return { cmd: w };
+  return { cmd: 'err', err: 'I do not know “' + tk[0] + '”. Type help for the list.' };
+};
 /* Which alerts are due now. `leads` are minutes before the event (0 is the moment itself). One alert per event at most: the nearest warning
    whose time has come. Anything already in `fired` (key -> time sent) is left alone, and so is an event that began over half an hour ago. */
 E.calDue = function (events, now, leads, fired) {
@@ -2440,24 +2579,25 @@ E.calIcs = function (events, o) {
   return L.map(fold).join('\r\n') + '\r\n';
 };
 E.deskState = function (records) {
-  var ideas = {}, tasks = {}, cfg = {}, inst = {}, cal = {}, hist = null, rs = records.slice().sort(function (a, b) { return a.at - b.at; });
+  var ideas = {}, tasks = {}, cfg = {}, inst = {}, cal = {}, figs = {}, hist = null, rs = records.slice().sort(function (a, b) { return a.at - b.at; });
   rs.forEach(function (r) {
     if (r.idea) { var a = ideas[r.idea.id]; ideas[r.idea.id] = { idea: r.idea, who: r.who, at: r.at, by: r.by, n: a ? a.n + 1 : 1, first: a ? a.first : r.at }; }
     else if (r.task) { var b = tasks[r.task.key]; tasks[r.task.key] = { task: r.task, who: r.who, at: r.at, by: r.by, n: b ? b.n + 1 : 1, first: b ? b.first : r.at }; }
     else if (r.cfg) Object.keys(r.cfg).forEach(function (k) { cfg[k] = r.cfg[k]; });
     else if (r.inst) inst[r.inst.id] = { sector: r.inst.sector, who: r.who, at: r.at };
     else if (r.cal) cal[r.cal.id] = { cal: r.cal, who: r.who, at: r.at };
+    else if (r.fig) figs[r.fig.id] = { fig: r.fig, who: r.who, at: r.at };
     else if (r.hist) hist = r.hist;
   });
   function live(x) { return !(x.idea || x.task).gone; } // the newest record can also withdraw the idea or task
-  return { ideas: Object.keys(ideas).map(function (k) { return ideas[k]; }).filter(live), tasks: Object.keys(tasks).map(function (k) { return tasks[k]; }).filter(live), cfg: cfg, hist: hist, inst: inst, cal: Object.keys(cal).map(function (k) { return cal[k]; }).filter(function (x) { return !x.cal.gone; }).sort(function (a, b) { return a.cal.at - b.cal.at; }) };
+  return { ideas: Object.keys(ideas).map(function (k) { return ideas[k]; }).filter(live), tasks: Object.keys(tasks).map(function (k) { return tasks[k]; }).filter(live), cfg: cfg, hist: hist, inst: inst, cal: Object.keys(cal).map(function (k) { var x = cal[k], g = figs[k]; if (g && !g.fig.gone) x.fig = g; return x; }).filter(function (x) { return !x.cal.gone; }).sort(function (a, b) { return a.cal.at - b.cal.at; }) };
 };
 
 /* One writer's records with what they themselves superseded dropped: older versions of the same idea or task, older settings, an older daily record. Trades, prices and cash are never dropped. */
 E.deskCompact = function (recs) {
   var seen = {}, cfg = null, out = [];
   for (var i = recs.length - 1; i >= 0; i--) {
-    var r = recs[i], k = r.idea ? 'i:' + String(r.idea.id).toUpperCase() : (r.task ? 't:' + (r.task.key || r.task.title) : (r.inst ? 'n:' + String(r.inst.id).toUpperCase() : (r.cal ? 'c:' + r.cal.id : (r.hist ? 'h' : null))));
+    var r = recs[i], k = r.idea ? 'i:' + String(r.idea.id).toUpperCase() : (r.task ? 't:' + (r.task.key || r.task.title) : (r.inst ? 'n:' + String(r.inst.id).toUpperCase() : (r.cal ? 'c:' + r.cal.id : (r.fig ? 'g:' + r.fig.id : (r.hist ? 'h' : null)))));
     if (r.cfg) { if (!cfg) { cfg = { rid: r.rid, at: r.at, who: r.who, cfg: {} }; out.push(cfg); } Object.keys(r.cfg).forEach(function (f) { if (cfg.cfg[f] === undefined) cfg.cfg[f] = r.cfg[f]; }); continue; }
     if (k) { if (seen[k]) continue; seen[k] = 1; }
     out.push(r);
@@ -2747,7 +2887,7 @@ function defaults() {
     cls: {}, lim: { pos: 0.2, grp: 0.4, tvol: 0.2 }, perf: { lev: 'mix' }, base: 'USD', fx: {}, fxAt: null, map: {},
     plat: { nav: D.PLATFORM.nav, cap: {}, off: {}, skill: D.PLATFORM.skill, crowd: D.PLATFORM.crowd, cut: D.PLATFORM.cut, stop: D.PLATFORM.stop, bad: D.PLATFORM.bad, payout: D.PLATFORM.payout, pass: D.PLATFORM.pass, fee: D.PLATFORM.fee, hedge: 'off', you: 'off', sel: 'tmt' },
     desk: { hit: 0.53, win: 0.12, loss: 0.08, n: 60, size: 0.03, pa: 'NVDA', pb: 'AMD' },
-    fund: { tk: tkDefaults(), local: [], who: '', board: 'poly', q: '', idea: ideaDraft(), task: taskDraft(), rf: { stage: '', who: '' }, tf: { show: 'open' }, calc: { amt: '', ccy: '' }, cash: { kind: 'div', amt: '', note: '' }, cfg: null, paste: '', mk: '', mr: '6M', mq: '', ms: { k: '', d: 0 }, rk: { use: {}, scale: {}, idio: {}, shock: {}, conf: '95', hz: '21', extra: '', add: { id: '', amt: '' } }, hg: { id: '', amt: '', hz: '3', mu: '', short: '', vol: '', r: '', cut: '50', sort: 'eff', pick: '' }, op: { id: '', exp: '', vol: '', r: '', mu: '', strat: 'pput', sym: '', xid: '' }, cmp: null, xq: '', nw: calFilters(), cal: calDraft() } };
+    fund: { tk: tkDefaults(), local: [], who: '', board: 'poly', q: '', idea: ideaDraft(), task: taskDraft(), rf: { stage: '', who: '' }, tf: { show: 'open' }, calc: { amt: '', ccy: '' }, cash: { kind: 'div', amt: '', note: '' }, cfg: null, paste: '', mk: '', mr: '6M', mq: '', ms: { k: '', d: 0 }, rk: { use: {}, scale: {}, idio: {}, shock: {}, conf: '95', hz: '21', extra: '', add: { id: '', amt: '' } }, hg: { id: '', amt: '', hz: '3', mu: '', short: '', vol: '', r: '', cut: '50', sort: 'eff', pick: '' }, op: { id: '', exp: '', vol: '', r: '', mu: '', strat: 'pput', sym: '', xid: '' }, cmp: null, xq: '', nw: calFilters(), cal: calDraft(), view: '', lg: logFilters(), con: conState() } };
 }
 var KINDS = { STK: 1, OPT: 1, OTHER: 1, BOND: 1, FUT: 1, FX: 1, CUSTOM: 1 }, ISO = /^\d{4}-\d{2}-\d{2}$/;
 function cleanCcy(c) { c = String(c || 'USD').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3); return c.length === 3 ? c : 'USD'; }
@@ -3891,7 +4031,7 @@ var GAMMA = 'https://gamma-api.polymarket.com', KALSHI = 'https://external-api.k
 var online = !window.claude; // inside Claude the page may not reach other sites
 function clip(x, n) { return typeof x === 'string' ? x.replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n) : ''; }
 function socRid() { var s = ''; while (s.length < 12) s += Math.random().toString(36).slice(2); return s.slice(0, 12); }
-function socView() { return S.view === 'fund' || S.view === 'markets' || S.view === 'news' || S.view === 'frisk' || S.view === 'hedge' || S.view === 'options' || S.view === 'trade' || S.view === 'research' || S.view === 'tasks'; }
+function socView() { return S.view === 'fund' || S.view === 'markets' || S.view === 'news' || S.view === 'frisk' || S.view === 'hedge' || S.view === 'options' || S.view === 'trade' || S.view === 'console' || S.view === 'log' || S.view === 'research' || S.view === 'tasks'; }
 function fundRepo() {
   if (FUND.file.repo) return FUND.file.repo;
   var h = String(location.hostname || '');
@@ -4196,8 +4336,21 @@ function socMine(by) { return SOC.mode === 'site' ? false : (SOC.mode !== 'claud
 function fxHome(c) { var b = FUND.cfg.base; if (c === b) return 1; var u = c === 'USD' ? 1 : usdPer(c), ub = b === 'USD' ? 1 : usdPer(b); return u && ub ? u / ub : null; } // home currency per unit of c, from the rates table
 function fxFresh(c) { return c === 'USD' || S.fx[c] > 0; } // a rate read or typed, as against the one the page shipped with
 function fxBest(c, b) { var base = FUND.cfg.base; if (c === base) return 1; var lv = pxOf('CURRENCY:' + c + base); if (lv) return lv; if (fxFresh(c) && fxFresh(base)) return fxHome(c); return (b && b.fxLast && b.fxLast[c]) || fxHome(c); } // for a new entry: today's rate if there is one, else the last one the desk recorded, else the stored table
-function fm(x, sign) { // an amount in the fund's home currency; a small fund is shown to the penny
+function viewRate(c) { // units of currency c for one unit of the fund's own currency: the price sheet's rate if it has one, else the rates table
+  var base = FUND.cfg.base; if (c === base) return 1;
+  var lv = pxOf('CURRENCY:' + c + base); if (lv) return 1 / lv;
+  var h = fxHome(c); return h ? 1 / h : null;
+}
+function viewCcy() { var v = S.fund.view, base = FUND.cfg.base; return v && v !== base && viewRate(v) ? v : base; } // the currency money is shown in: the fund's own unless the reader picked another
+function viewBar() { // on every desk page: look at the fund in pounds, euros or dollars
+  var base = FUND.cfg.base, cur = viewCcy(), opts = [base].concat(['GBP', 'EUR', 'USD'].filter(function (c) { return c !== base; }));
+  var h = '<p class="viewccy"><span class="lab">Show money in</span>' + opts.map(function (c) { var ok = !!viewRate(c); return '<button class="chip' + (cur === c ? ' on' : '') + '" id="view-' + c + '" data-act="view-ccy" data-id="' + c + '" aria-pressed="' + (cur === c) + '"' + (ok ? '' : ' disabled') + '>' + c + (c === base ? ' · the fund’s own' : '') + '</button>'; }).join('');
+  if (cur !== base) h += '<span class="vnote">Converted at ' + (pxOf('CURRENCY:' + cur + base) ? 'the latest rate on the price sheet' : 'the rate on the Currency page') + ': 1 ' + base + ' = ' + viewRate(cur).toFixed(4) + ' ' + cur + '. The fund is run in ' + base + ', so returns and percentages are still measured in ' + base + '.</span>';
+  return h + '</p>';
+}
+function fm(x, sign) { // an amount held in the fund's home currency, shown in the currency the reader picked; a small fund is shown to the penny
   if (!fin(x)) return DASH;
+  var vc = viewCcy(); if (vc !== FUND.cfg.base) x = x * viewRate(vc);
   var a = Math.abs(x), small = FUND.cfg.capital < 1e5, b;
   if (a >= 1e9) b = (a / 1e9).toFixed(2) + 'B';
   else if (a >= 1e6) b = (a / 1e6).toFixed(2) + 'M';
@@ -4205,9 +4358,9 @@ function fm(x, sign) { // an amount in the fund's home currency; a small fund is
   else if (a >= 1e4 && !small) b = (a / 1e3).toFixed(1) + 'K';
   else b = small ? a.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : Math.round(a).toLocaleString('en-US');
   var zero = !/[1-9]/.test(b);
-  return (zero ? '' : (x < 0 ? MINUS : (sign ? '+' : ''))) + ccySym(FUND.cfg.base) + b;
+  return (zero ? '' : (x < 0 ? MINUS : (sign ? '+' : ''))) + ccySym(vc) + b;
 }
-function fmAxis(v) { var a = Math.abs(v), s = (v < 0 ? MINUS : '') + ccySym(FUND.cfg.base); return a >= 1e6 ? s + (a / 1e6).toFixed(3) + 'M' : (a >= 1e5 ? s + (a / 1e3).toFixed(1) + 'K' : s + Math.round(a).toLocaleString('en-US')); }
+function fmAxis(v) { var vc = viewCcy(); if (vc !== FUND.cfg.base) v = v * viewRate(vc); var a = Math.abs(v), s = (v < 0 ? MINUS : '') + ccySym(vc); return a >= 1e6 ? s + (a / 1e6).toFixed(3) + 'M' : (a >= 1e5 ? s + (a / 1e3).toFixed(1) + 'K' : s + Math.round(a).toLocaleString('en-US')); }
 function fundEvents() {
   var d = socAll(), n = 0;
   if (shared()) return FUND.issues.map(function (i) { return E.fundParse(i, FUND.cfg.base); }).filter(Boolean);
@@ -4229,7 +4382,7 @@ function fundData() {
     else if (ev.t.k === 'STK') { var lp = pxOf(ev.t.id); if (lp) live[E.fundKey(ev.t)] = lp; } // the society's price sheet, where it has the ticker
   });
   Object.keys(PXF.px).forEach(function (k) { var m = /^CURRENCY:([A-Z]{3})([A-Z]{3})$/.exec(k); if (m && m[2] === base && m[1] !== base) now[m[1]] = PXF.px[k]; }); // its exchange rates too
-  var b = E.fundBook(evs, { capital: FUND.cfg.capital, base: base, members: shared() ? FUND.cfg.members : null, live: live, fxNow: now, fxTable: table });
+  var b = E.fundBook(evs, { capital: FUND.cfg.capital, base: base, members: shared() ? FUND.cfg.members : null, live: live, fxNow: now, fxTable: table, pooled: !shared() }); // a society's desk is one shared book; the public game gives each name its own
   b.events = evs; b.desk = d; b.benchLive = FUND.cfg.benchTicker ? pxOf(FUND.cfg.benchTicker) : null; return b;
 }
 function polyRow(m) {
@@ -4294,7 +4447,7 @@ function socBanner(b) {
       '<div class="row"><button class="btn pri" data-act="fund-refresh"' + (FUND.busy ? ' disabled' : '') + '>' + (FUND.busy ? 'Reading…' : 'Refresh the ledger') + '</button></div>';
   } else if (SOC.mode === 'site') {
     h += '<p><b>Members only.</b> View-only copy of the desk, saved ' + (SITE.at ? esc(when(SITE.at)) : 'earlier') + '. ' +
-      (FUND.cfg.feed ? (PXF.at ? 'Prices are live, read ' + esc(when(PXF.at)) + ', about 20 minutes behind the market.' : (PXF.err ? '' : 'Reading live prices…')) : 'Prices are the last ones recorded.') + '</p>' +
+      (FUND.cfg.feed ? (PXF.at ? 'Prices are live, read ' + esc(when(PXF.at)) + '. US, London and Frankfurt prices are a minute or two behind the market; a few other exchanges are 15 minutes behind.' : (PXF.err ? '' : 'Reading live prices…')) : 'Prices are the last ones recorded.') + '</p>' +
       (PXF.err ? '<p class="err">' + esc(PXF.err) + '</p>' : '') + '<div class="row"><button class="btn" data-act="site-lock">Lock this device</button></div>';
   } else if (SOC.mode === 'claude') {
     var me = socName() || SOC.names[SOC.uid] || '';
@@ -4304,7 +4457,7 @@ function socBanner(b) {
   } else {
     h += '<p><b>Private desk in this browser.</b> ' + (window.claude ? 'This view has no shared store, so what' : 'What') + ' you enter here stays in this browser and nobody else sees it. Use <a href="#fund" data-act="soc-jump">Settings and data</a> on the Fund page to load a desk file or save one.' + (window.claude ? '' : ' The shared, members-only desk runs on the copy of this site inside Claude.') + '</p>';
   }
-  return h + calNextUp(b) + '</div>';
+  return h + (shared() ? '' : viewBar()) + calNextUp(b) + '</div>';
 }
 function navChart(hist, capital) { // a step chart for a fund too young to have a daily record
   if (hist.length < 2) return '';
@@ -4486,13 +4639,14 @@ function vFund() {
   h += '<section class="sec"><h2>What the fund holds</h2>';
   if (!b.positions.length) h += '<p class="note">Every position has been closed. The fund is all cash.</p>';
   else {
-    var dayOf = function (p) { var q = p.meta.k === 'STK' && p.markSrc === 'live' ? PXF.rows[String(p.meta.id).toUpperCase()] : null; return q && q.day !== null ? q.day : null; }, anyDay = b.positions.some(function (p) { return dayOf(p) !== null; });
+    var dayOf = function (p) { var q = p.meta.k === 'STK' && p.markSrc === 'live' ? PXF.rows[String(p.meta.id).toUpperCase()] : null; return q && q.day !== null ? q.day : null; }, anyDay = b.positions.some(function (p) { return dayOf(p) !== null; }), whoBy = {};
+    b.rows.forEach(function (r) { var l = whoBy[r.key] || (whoBy[r.key] = []); if (r.ev.who && l.indexOf(r.ev.who) < 0) l.push(r.ev.who); }); // in a shared book: everyone who has traded the holding
     h += '<div class="tw"><table class="t tight"><thead><tr><th class="l">Position</th><th class="l">Sector</th><th class="l">Entered by</th><th>Quantity</th><th>Average cost</th><th>Price now</th>' + (anyDay ? '<th>Day</th>' : '') + '<th>Value</th><th>Share of fund</th><th>P&amp;L</th><th></th></tr></thead><tbody>' +
       b.positions.map(function (p, i) {
         var m = p.meta, oneSide = p.holders.every(function (x) { return (x.qty > 0) === (p.qty > 0); }), sec = sectorOf(p), opts = uniq(['Unassigned'].concat(cfg.desks, [sec]));
         return '<tr><td class="name">' + mkLink(m.id, posName(m)) + calFlag(b, m) + '<small>' + esc(kinds[m.k] + (m.venue ? ' · ' + E.FUND_VENUES[m.venue] : '') + (m.k !== 'PM' && m.name && m.name.toUpperCase() !== m.id ? ' · ' + m.name : '')) + '</small></td>' +
           '<td class="txt l sectorsel">' + (can ? '<select data-sector="' + esc(m.id) + '" aria-label="Sector of ' + esc(m.id) + '">' + opts.map(function (o) { return '<option' + (o === sec ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>' : esc(sec)) + '</td>' +
-          '<td class="txt l">' + esc(p.holders.map(function (x) { return x.who + (p.holders.length > 1 ? ' ' + fqty(x.qty) : ''); }).join(', ')) + '</td><td>' + fqty(p.qty) + '</td>' +
+          '<td class="txt l">' + esc(b.pooled ? (whoBy[p.key] || []).slice().reverse().join(', ') : p.holders.map(function (x) { return x.who + (p.holders.length > 1 ? ' ' + fqty(x.qty) : ''); }).join(', ')) + '</td><td>' + fqty(p.qty) + '</td>' +
           '<td>' + (oneSide && p.avgPx !== null ? fpx(m, p.avgPx) : DASH) + '</td>' +
           '<td' + tip([srcLabelF(p), p.markAt ? 'Set ' + when(p.markAt) : 'Read just now']) + '>' + fpx(m, p.mark) + '<small>' + esc(srcLabelF(p)) + '</small></td>' + (anyDay ? (dayOf(p) === null ? '<td>' + DASH + '</td>' : '<td class="' + retCls(dayOf(p), 2) + '">' + pct(dayOf(p), 2, true) + '</td>') : '') + '<td>' + fm(m.k === 'FUT' ? p.exposure : p.value) + (m.k === 'FUT' ? '<small>exposure</small>' : '') + '</td>' +
           '<td>' + pct(b.nav > 0 ? Math.abs(p.exposure) / b.nav : 0, 1) + meter(b.nav > 0 ? Math.abs(p.exposure) / b.nav : 0) + '</td><td class="' + pnlCls(p.unreal) + '">' + fm(p.unreal, true) + '</td>' +
@@ -4519,9 +4673,9 @@ function vFund() {
     '<div class="pielg">' + parts.map(function (x) { return '<i class="sw ' + x.cls + '"></i><span class="nm"' + tip(x.tip) + '>' + esc(x.name) + '</span><span class="val">' + pct(x.v, 1) + '</span>'; }).join('') + (b.cash < 0 ? '<i class="sw cx"></i><span class="nm">Cash, overdrawn</span><span class="val">' + pct(share(b.cash), 1) + '</span>' : '') + '</div></div>' +
     '<p class="note">Each sector’s share of the fund’s value. ' + (can ? 'Set a holding’s sector in the table above.' : 'Point at a slice to see what is in it.') + '</p></div><div class="col"><h2>Fund value over time</h2>' + socChart(b, ser) + '</div></section>' + benchSec(b, bms, fundRet) + xsSec(b, sectorOf);
   // leaderboard
-  h += '<section class="sec"><h2>P&amp;L by person</h2><div class="tw"><table class="t tight"><thead><tr><th class="l">Entered by</th><th>Trades</th><th>Traded</th><th>Open positions</th><th>P&amp;L</th></tr></thead><tbody>' +
-    b.traders.map(function (t, i) { return '<tr><td class="name">' + (i + 1) + '. ' + esc(t.who) + '</td><td>' + t.trades + '</td><td>' + fm(t.volume) + '</td><td>' + t.open + '</td><td class="' + pnlCls(t.pnl) + '"><b>' + fm(t.pnl, true) + '</b></td></tr>'; }).join('') +
-    '</tbody></table></div><p class="note">P&amp;L is profit and loss: closed trades plus open positions at today’s prices. Each name has its own book, so a sale closes that person’s own position first.</p></section>';
+  h += '<section class="sec"><h2>P&amp;L by person</h2><div class="tw"><table class="t tight"><thead><tr><th class="l">Entered by</th><th>Trades</th><th>Traded</th>' + (b.pooled ? '' : '<th>Open positions</th>') + '<th>' + (b.pooled ? 'P&amp;L on sales' : 'P&amp;L') + '</th></tr></thead><tbody>' +
+    b.traders.map(function (t, i) { return '<tr><td class="name">' + (i + 1) + '. ' + esc(t.who) + '</td><td>' + t.trades + '</td><td>' + fm(t.volume) + '</td>' + (b.pooled ? '' : '<td>' + t.open + '</td>') + '<td class="' + pnlCls(t.pnl) + '"><b>' + fm(t.pnl, true) + '</b></td></tr>'; }).join('') +
+    '</tbody></table></div><p class="note">' + (b.pooled ? 'The fund is one shared book: whoever enters a sale, it comes off the fund’s holding. The profit or loss on a sale is counted under the name that entered it; what the fund still holds belongs to nobody in particular, so it is not in this table.' : 'P&amp;L is profit and loss: closed trades plus open positions at today’s prices. Each name has its own book, so a sale closes that person’s own position first.') + '</p></section>';
   // ledger
   h += '<section class="sec"><h2>The ledger</h2><div class="tw"><table class="t tight"><thead><tr><th class="l">When</th><th class="l">Entered by</th><th class="l">Trade</th><th>Quantity</th><th>Price</th><th>Value</th><th>P&amp;L</th><th class="l">Desk and thesis</th><th class="l">Record</th></tr></thead><tbody>' +
     b.rows.slice(0, 80).map(function (r) {
@@ -5053,7 +5207,7 @@ function vMarkets() {
     return '<tr class="grp"' + (n ? '' : ' hidden') + '><th colspan="10" class="l">' + esc(g.title) + ' <small>' + n + '</small></th></tr>' + trs;
   }).join('');
   h += '<section class="sec"><h2>Quotes</h2><div class="mkbar"><label class="field"><span>Filter</span><input type="text" id="mk-q" value="' + esc(S.fund.mq || '') + '" placeholder="Ticker, name or group" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40"></label>' +
-    '<p class="stat"><b id="mk-count">' + (q ? shown + ' of ' + total : String(total)) + '</b> tickers' + (PXF.at ? ' · read ' + esc(when(PXF.at)) : '') + ' · up to 20 minutes behind</p></div>' +
+    '<p class="stat"><b id="mk-count">' + (q ? shown + ' of ' + total : String(total)) + '</b> tickers' + (PXF.at ? ' · read ' + esc(when(PXF.at)) : '') + ' · US, London and Frankfurt a minute or two behind; Paris, Amsterdam, Xetra and Toronto 15 minutes</p></div>' +
     '<div class="tw"><table class="t tight mk"><thead><tr>' + th('tkr', 'Ticker', true) + th('name', 'Name', true) + '<th class="l">Ccy</th>' + th('px', 'Price') + th('day', 'Day %') + th('since', 'Since start') + th('span', '52-week range') + th('pe', 'P/E') + th('vol', 'Volume') + th('wt', 'Fund %') + '</tr></thead><tbody>' + body + '</tbody></table></div>' +
     '<p class="note">Click a line to open its chart, or a column heading to sort by it. Day % is the move since the previous close. The bar shows where the price sits between its lowest and highest of the last 52 weeks. P/E is the price divided by a year’s profit per share. Since start is the move since the fund’s first day, and Fund % is the share of the fund held in that line. Prices are in each line’s own currency and are read again every minute while this page is open. To follow another share, add its ticker to the price sheet.</p></section>';
   return h;
@@ -5544,7 +5698,7 @@ var CAL_SPANS = [['30', 'Next 30 days', 30], ['90', 'Next 3 months', 92], ['365'
 var CAL_DAYNAME = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 var CAL_GRACE = 1800000; // a date still counts as "coming up" for half an hour after it starts
 
-function calDraft() { return { id: '', title: '', kind: 'rates', date: '', time: '', region: '', ticker: '', period: '', note: '', src: '', url: '', tbc: false, day: false }; }
+function calDraft() { return { id: '', title: '', kind: 'rates', date: '', time: '', region: '', ticker: '', period: '', note: '', src: '', url: '', tbc: false, day: false, n0: '', f0: '', p0: '', a0: '', n1: '', f1: '', p1: '', a1: '', n2: '', f2: '', p2: '', a2: '', fsrc: '' }; } // n, f, p, a: up to three lines of figures (name, expected, previous, actual)
 function calFilters() { return { kind: 'all', region: 'all', span: '90', held: false, q: '', open: '', view: 'month', anchor: '', day: '' }; } // anchor: a day inside the month or week on show; day: the day picked
 function cal2(n) { return (n < 10 ? '0' : '') + n; }
 function calSay(where, text, bad) { CALMSG = text ? { where: where, text: text, err: !!bad } : null; }
@@ -5587,11 +5741,11 @@ function calWhen(c, now) {
 function calLine(c, now) { return calDate(c) + (c.day ? '' : ', ' + calTime(c)) + ' · ' + calWhen(c, now); }
 function calKind(k) { return '<span class="ktag k-' + esc(k) + '"><i></i>' + esc(E.CAL_KINDS[k] || 'Other') + '</span>'; }
 function calData(b) { // the desk's dates, joined to what the fund holds and what it is watching
-  var D = { now: Date.now(), evs: [], meta: {}, none: {}, held: {}, watch: {}, by: {} };
+  var D = { now: Date.now(), evs: [], meta: {}, none: {}, held: {}, watch: {}, by: {}, fig: {} };
   (b.desk.state.cal || []).forEach(function (x) {
     var c = x.cal, k = c.ticker ? bareTicker(c.ticker) : '';
     if (c.none) { if (k) D.none[k] = x; return; }
-    D.evs.push(c); D.meta[c.id] = x;
+    D.evs.push(c); D.meta[c.id] = x; if (x.fig) D.fig[c.id] = x.fig.fig;
     if (c.kind === 'earn' && k) (D.by[k] = D.by[k] || []).push(c);
   });
   b.positions.forEach(function (p) { if (p.meta.k === 'STK' && Math.abs(p.qty) > 1e-9) D.held[bareTicker(p.meta.id)] = p; });
@@ -5609,6 +5763,27 @@ function calShown(D, f) {
     return c.at >= w.lo && c.at <= w.hi && (f.kind === 'all' || c.kind === f.kind) && (f.region === 'all' || c.region === f.region) && (!f.held || calIsHeld(D, c));
   });
   return w.past ? out.reverse() : out;
+}
+
+/* ---------- what was expected and what came out ---------- */
+function calNums(D, c) { var g = D.fig[c.id]; return g && g.nums ? g.nums : []; }
+function calVerdict(row) { var v = E.figVerdict(row); return v ? (v.dir > 0 ? { g: '▲', t: 'above forecast', c: 'up' } : (v.dir < 0 ? { g: '▼', t: 'below forecast', c: 'dn' } : { g: '=', t: 'in line with forecast', c: 'eq' })) : null; }
+function calNumLine(row) { // one line of a release in words, for the pointer's note
+  var v = calVerdict(row), bits = [];
+  if (row.f) bits.push('expected ' + row.f); if (row.p) bits.push('previous ' + row.p);
+  return (row.n ? row.n + ': ' : '') + (row.a ? row.a + (bits.length ? ' (' + bits.join(', ') + ')' : '') + (v ? ' ' + v.g + ' ' + v.t : '') : bits.join(', ') + ' · not out yet');
+}
+function calHead(D, c) { var rows = calNums(D, c); for (var i = 0; i < rows.length; i++) { var v = calVerdict(rows[i]); if (v) return v; } return null; } // the first line that can be judged
+function calTipLines(D, c) { return calNums(D, c).slice(0, 4).map(function (r) { return calNumLine(r).replace(/\|/g, '/'); }); }
+function calFigs(D, c) { // the figures as a small table
+  var rows = calNums(D, c), g = D.fig[c.id], past = c.at < D.now - CAL_GRACE, macro = c.kind === 'rates' || c.kind === 'infl' || c.kind === 'jobs' || c.kind === 'growth';
+  var d = new Date(c.at), ff = macro ? '<a href="https://www.forexfactory.com/calendar?day=' + CAL_MON[d.getUTCMonth()].toLowerCase() + d.getUTCDate() + '.' + d.getUTCFullYear() + '" target="_blank" rel="noopener noreferrer">Forex Factory’s calendar for the day</a>' : '';
+  if (!rows.length) return macro ? '<p class="pn fg">' + (past ? 'The figures have not been entered yet. ' : 'What is expected has not been entered yet. ') + 'See ' + ff + '.</p>' : '';
+  var any = rows.some(function (r) { return r.a; });
+  return '<table class="figt"><thead><tr><th scope="col"></th><th scope="col">Actual</th><th scope="col">Expected</th><th scope="col">Previous</th></tr></thead><tbody>' + rows.map(function (r) {
+    var v = calVerdict(r);
+    return '<tr><th scope="row">' + esc(r.n || 'Figure') + (v ? '<small class="vd ' + v.c + '">' + v.g + ' ' + esc(v.t) + '</small>' : '') + '</th><td>' + (r.a ? '<b>' + esc(r.a) + '</b>' : DASH) + '</td><td>' + esc(r.f || DASH) + '</td><td>' + esc(r.p || DASH) + '</td></tr>';
+  }).join('') + '</tbody></table><p class="pn fg">' + (any ? '' : (past ? 'The result has not been entered yet. ' : 'Not out yet. ')) + (g && g.src ? 'Figures: ' + esc(g.src) + '. ' : '') + (ff ? 'See ' + ff + '.' : '') + '</p>';
 }
 
 /* The window as lanes, one per kind of date, with a mark for each date. The table under it lists the same dates. */
@@ -5635,7 +5810,7 @@ function calStrip(list, D, w) {
   rows.forEach(function (rw) {
     rw.marks.forEach(function (m) {
       var c = m.c, cy = rw.y + rw.h / 2 + (m.s - (rw.n - 1) / 2) * 13, kc = E.CAL_KINDS[c.kind] ? c.kind : 'other';
-      g += '<circle class="cm k-' + kc + (rw.id === 'watch' ? ' hollow' : '') + '" cx="' + m.x.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="5.5" data-act="nw-jump" data-id="' + esc(c.id) + '" data-tip="' + esc([c.title.replace(/\|/g, '/'), calLine(c, D.now)].join('|')) + '"/>';
+      g += '<circle class="cm k-' + kc + (rw.id === 'watch' ? ' hollow' : '') + '" cx="' + m.x.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="5.5" data-act="nw-jump" data-id="' + esc(c.id) + '" data-tip="' + esc([c.title.replace(/\|/g, '/'), calLine(c, D.now)].concat(calTipLines(D, c)).join('|')) + '"/>';
     });
   });
   return '<div class="tw"><svg class="calstrip" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(list.length + (list.length === 1 ? ' date' : ' dates') + ' laid out by type over ' + w.name.toLowerCase() + '. The table below lists the same dates.') + '">' + g + '</svg></div>';
@@ -5645,10 +5820,10 @@ function calRow(c, D, can, open, hide) {
   var k = c.ticker ? bareTicker(c.ticker) : '', held = k && D.held[k], watch = k && !held && D.watch[k], x = D.meta[c.id], soon = c.at > D.now - CAL_GRACE && calDays(c, D.now) <= 7;
   var flags = (held ? ' <span class="tag held">Fund holds it</span>' : (watch ? ' <span class="tag">Watchlist</span>' : '')) + (c.tbc ? ' <span class="tag ok"' + tip(['Provisional', 'The publisher or company has not confirmed this date, so it can still move.']) + '>Provisional</span>' : '');
   var src = c.url ? '<a href="' + esc(c.url) + '" target="_blank" rel="noopener noreferrer">' + esc(c.src || 'Official page') + '</a>' : esc(c.src);
-  var det = (c.note ? '<p>' + esc(c.note) + '</p>' : '') + (src ? '<p><b>Source.</b> ' + src + '</p>' : '') + (x && can ? '<p class="by">Last changed ' + esc(when(x.at)) + ' by ' + esc(x.who) + '.</p>' : '');
+  var hv = calHead(D, c), det = calFigs(D, c) + (c.note ? '<p>' + esc(c.note) + '</p>' : '') + (src ? '<p><b>Source.</b> ' + src + '</p>' : '') + (x && can ? '<p class="by">Last changed ' + esc(when(x.at)) + ' by ' + esc(x.who) + '.</p>' : '');
   return '<tr id="ev-' + esc(c.id) + '"' + (soon || open ? ' class="' + (soon ? 'soon' : '') + (open ? ' on' : '') + '"' : '') + ' data-q="' + esc(calQ(c)) + '"' + (hide ? ' hidden' : '') + '>' +
     '<td class="txt l day">' + calDate(c) + '</td><td class="l">' + calTime(c) + '</td><td class="txt l" data-cd="' + c.at + '|' + (c.day ? 1 : 0) + '">' + esc(calWhen(c, D.now)) + '</td>' +
-    '<td class="txt name"><b>' + esc(c.title) + '</b>' + (k ? ' ' + mkLink(c.ticker, k) : '') + flags + (det ? '<details' + (open ? ' open' : '') + '><summary>Why it matters</summary>' + det + '</details>' : '') + '</td>' +
+    '<td class="txt name"><b>' + esc(c.title) + '</b>' + (k ? ' ' + mkLink(c.ticker, k) : '') + flags + (hv ? ' <span class="tag vd ' + hv.c + '">' + hv.g + ' ' + esc(hv.t) + '</span>' : '') + (det ? '<details' + (open ? ' open' : '') + '><summary>Why it matters</summary>' + det + '</details>' : '') + '</td>' +
     '<td class="l">' + calKind(c.kind) + '</td><td class="txt l">' + esc(c.region ? (CAL_REG[c.region] || c.region) : DASH) + '</td>' +
     '<td class="l acts"><button class="btn sm" data-act="nw-ics" data-id="' + esc(c.id) + '">Add to my calendar</button>' + (can ? ' <button class="btn sm" data-act="nw-edit" data-id="' + esc(c.id) + '">Edit</button>' : '') + '</td></tr>';
 }
@@ -5695,9 +5870,9 @@ function calLabel(c) { // short enough for a day's box; the full name is in the 
   return c.title.split(',')[0];
 }
 function calChip(D, c, open) {
-  var kc = E.CAL_KINDS[c.kind] ? c.kind : 'other', held = calIsHeld(D, c);
-  return '<button class="ev k-' + kc + (held ? ' held' : (c.kind === 'earn' ? ' hollow' : '')) + (open ? ' on' : '') + '" id="evb-' + esc(c.id) + '" data-act="nw-ev" data-id="' + esc(c.id) + '" aria-label="' + esc(c.title + ', ' + calDate(c) + (c.day ? '' : ' ' + calTime(c))) + '" data-tip="' + esc([c.title.replace(/\|/g, '/'), calLine(c, D.now) + (held ? ' · fund holds it' : '')].join('|')) + '"><i></i>' +
-    (c.day ? '' : '<span class="tm">' + calTime(c) + '</span>') + '<span class="tx">' + esc(calLabel(c)) + '</span></button>';
+  var kc = E.CAL_KINDS[c.kind] ? c.kind : 'other', held = calIsHeld(D, c), hv = calHead(D, c);
+  return '<button class="ev k-' + kc + (held ? ' held' : (c.kind === 'earn' ? ' hollow' : '')) + (open ? ' on' : '') + '" id="evb-' + esc(c.id) + '" data-act="nw-ev" data-id="' + esc(c.id) + '" aria-label="' + esc(c.title + ', ' + calDate(c) + (c.day ? '' : ' ' + calTime(c))) + '" data-tip="' + esc([c.title.replace(/\|/g, '/'), calLine(c, D.now) + (held ? ' · fund holds it' : '')].concat(calTipLines(D, c)).join('|')) + '"><i></i>' +
+    (c.day ? '' : '<span class="tm">' + calTime(c) + '</span>') + '<span class="tx">' + esc(calLabel(c)) + '</span>' + (hv ? '<b class="vd ' + hv.c + '" aria-label="' + hv.t + '">' + hv.g + '</b>' : '') + '</button>';
 }
 function calMonth(D, f, R, byDay) {
   var today = calYmd(new Date(D.now)), h = '<table class="calgrid' + (R.week ? ' week' : '') + '"><thead><tr>' + ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(function (d) { return '<th scope="col">' + d + '</th>'; }).join('') + '</tr></thead><tbody>';
@@ -5722,8 +5897,8 @@ function calBlock(c, D, can, open) { // one date in full, for the side panel
   return '<div class="pev' + (open ? ' on' : '') + '" id="pev-' + esc(c.id) + '"><div class="ph"><span class="tm">' + calTime(c) + '</span>' + calKind(c.kind) + '<span class="cd2" data-cd="' + c.at + '|' + (c.day ? 1 : 0) + '">' + esc(calWhen(c, D.now)) + '</span></div>' +
     '<p class="pt"><b>' + esc(c.title) + '</b>' + (k ? ' ' + mkLink(c.ticker, k) : '') + '</p>' +
     ((held || watch || c.tbc || c.region) ? '<p class="pf">' + (held ? '<span class="tag held">Fund holds it' + (D.nav > 0 ? ' · ' + pct(Math.abs(held.exposure) / D.nav, 1) : '') + '</span> ' : (watch ? '<span class="tag">Watchlist</span> ' : '')) + (c.tbc ? '<span class="tag ok">Provisional</span> ' : '') + (c.region ? '<span class="tag ok">' + esc(CAL_REG[c.region] || c.region) + '</span>' : '') + '</p>' : '') +
-    (c.note ? '<p class="pn">' + esc(c.note) + '</p>' : '') + (src ? '<p class="pn"><b>Source.</b> ' + src + '</p>' : '') +
-    '<div class="row"><button class="btn sm" data-act="nw-ics" data-id="' + esc(c.id) + '">Add to my own calendar</button>' + (can ? '<button class="btn sm" data-act="nw-edit" data-id="' + esc(c.id) + '">Edit</button>' : '') + '</div></div>';
+    calFigs(D, c) + (c.note ? '<p class="pn">' + esc(c.note) + '</p>' : '') + (src ? '<p class="pn"><b>Source.</b> ' + src + '</p>' : '') +
+    '<div class="row"><button class="btn sm" data-act="nw-ics" data-id="' + esc(c.id) + '">Add to my own calendar</button>' + (can ? '<button class="btn sm" data-act="nw-edit" data-id="' + esc(c.id) + '"' + (c.at < D.now && !calNums(D, c).some(function (r) { return r.a; }) && c.kind !== 'earn' && c.kind !== 'other' ? ' data-focus="dc-a0">Enter the result' : '>Edit') + '</button>' : '') + '</div></div>';
 }
 function calSide(D, f, R, evs, byDay, can) { // beside the grid: the day picked, or else everything on show
   var sel = calParseDay(f.day), h;
@@ -5800,11 +5975,16 @@ function calForm(D) {
     dField('Type', dSelect('dc-kind', 'fund.cal.kind', CAL_ORDER.map(function (k) { return [k, E.CAL_KINDS[k]]; }), d.kind)) +
     dField('Date', dInput('dc-date', 'fund.cal.date', d.date, 'type="date"')) + dField('Time' + (tz ? ', ' + esc(tz.replace(/_/g, ' ')) + ' time' : ''), dInput('dc-time', 'fund.cal.time', d.time, 'type="time"')) +
     dField('Where', dSelect('dc-region', 'fund.cal.region', [['', 'Nowhere in particular'], ['US', 'United States'], ['UK', 'United Kingdom'], ['EU', 'Euro area']], d.region)) +
-    dField('Ticker, for results', dInput('dc-ticker', 'fund.cal.ticker', d.ticker, 'type="text" maxlength="30" placeholder="NASDAQ:META"')) + dField('Period, for results', dInput('dc-period', 'fund.cal.period', d.period, 'type="text" maxlength="20" placeholder="Q4 2026"')) +
+    dField('Ticker, for results', dInput('dc-ticker', 'fund.cal.ticker', d.ticker, 'type="text" maxlength="30" placeholder="NASDAQ:AAPL"')) + dField('Period, for results', dInput('dc-period', 'fund.cal.period', d.period, 'type="text" maxlength="20" placeholder="Q4 2026"')) +
     '<label class="field check"><span>Certainty</span><span class="chk"><input type="checkbox" id="dc-tbc" data-set="fund.cal.tbc"' + (d.tbc ? ' checked' : '') + '> Provisional: the date can still move</span></label>' +
     dField('Why it matters', dArea('dc-note', 'fund.cal.note', d.note, 260, 'One or two plain sentences'), 'full') +
     dField('Source', dInput('dc-src', 'fund.cal.src', d.src, 'type="text" maxlength="60" placeholder="Bank of England"')) + dField('Link to the source', dInput('dc-url', 'fund.cal.url', d.url, 'type="url" maxlength="400" placeholder="https://"'), 'wide') +
-    '</div><div class="row"><button class="btn pri" data-act="nw-save">' + (known ? 'Save the changes' : 'Add the date') + '</button><button class="btn" data-act="nw-clear">Clear</button>' + (known ? '<button class="btn" data-act="nw-rm">' + (CONFIRM === 'nw-rm' ? 'Press again to remove it' : 'Remove this date') + '</button>' : '') + '</div>' + calNote('form') + '</section>';
+    '</div><h3>Figures, for a data release or a rate decision</h3><p class="note">What forecasters expect, what the last figure was, and the figure itself once it is out, written as it is quoted: 3.7%, 4.25%, 185K. The page then says whether it came in above or below what was expected. Leave them empty for anything else.</p>' +
+    '<div class="tw"><table class="t tight figin"><thead><tr><th class="l">Line</th><th class="l">Expected</th><th class="l">Previous</th><th class="l">Actual</th></tr></thead><tbody>' + [0, 1, 2].map(function (i) {
+      return '<tr><td class="l">' + dInput('dc-n' + i, 'fund.cal.n' + i, d['n' + i], 'type="text" maxlength="30" aria-label="Name of line ' + (i + 1) + '" placeholder="' + ['CPI y/y', 'CPI m/m', 'Core CPI y/y'][i] + '"') + '</td>' +
+        ['f', 'p', 'a'].map(function (k) { return '<td class="l">' + dInput('dc-' + k + i, 'fund.cal.' + k + i, d[k + i], 'type="text" maxlength="14" aria-label="' + { f: 'Expected', p: 'Previous', a: 'Actual' }[k] + ', line ' + (i + 1) + '"') + '</td>'; }).join('') + '</tr>';
+    }).join('') + '</tbody></table></div><div class="controls ticket">' + dField('Where the figures are from', dInput('dc-fsrc', 'fund.cal.fsrc', d.fsrc, 'type="text" maxlength="40" placeholder="Forex Factory"')) + '</div>' +
+    '<div class="row"><button class="btn pri" data-act="nw-save">' + (known ? 'Save the changes' : 'Add the date') + '</button><button class="btn" data-act="nw-clear">Clear</button>' + (known ? '<button class="btn" data-act="nw-rm">' + (CONFIRM === 'nw-rm' ? 'Press again to remove it' : 'Remove this date') + '</button>' : '') + '</div>' + calNote('form') + '</section>';
 }
 function vNews() {
   fundConfig();
@@ -5877,13 +6057,15 @@ function calJump(id) {
   S.fund.nw.open = String(id || ''); S.fund.nw.q = ''; S.fund.nw.view = 'list'; fundRepaint();
   var r = $('ev-' + id); if (r && r.scrollIntoView) r.scrollIntoView({ block: 'center' });
 }
-function calEdit(id) {
+function calEdit(id, focus) {
   var x = (socAll().state.cal || []).filter(function (y) { return y.cal.id === id; })[0]; if (!x) return;
   var c = x.cal, d = calDraft(), dt = calD(c);
   Object.keys(d).forEach(function (k) { if (c[k] !== undefined) d[k] = c[k]; });
   d.date = dt.getFullYear() + '-' + cal2(dt.getMonth() + 1) + '-' + cal2(dt.getDate()); d.time = c.day ? '' : calTime(c);
+  var g = x.fig ? x.fig.fig : null; if (g) { g.nums.slice(0, 3).forEach(function (r, i) { d['n' + i] = r.n; d['f' + i] = r.f; d['p' + i] = r.p; d['a' + i] = r.a; }); d.fsrc = g.src || ''; }
   S.fund.cal = d; calSay(null); fundRepaint();
   var f = $('cal-form'); if (f && f.scrollIntoView) f.scrollIntoView({ block: 'start' });
+  var fo = focus && $(focus); if (fo && fo.focus) fo.focus();
 }
 function calAdd(ticker) {
   var d = calDraft(), k = bareTicker(String(ticker || '')), nm = deskNames(fundData()).of(String(ticker || '').toUpperCase());
@@ -5897,14 +6079,17 @@ function calSave(gone) {
   function no(text) { calSay('form', text, true); fundRepaint(); }
   if (!String(d.title || '').trim()) return no('Give the date a name first.');
   if (!m) return no('Pick the date.');
-  if (String(d.ticker || '').trim() && !E.calClean({ title: 'x', at: Date.now(), ticker: String(d.ticker).trim() }).ticker) return no('The desk does not know a ticker in that form. Use something like META or LON:AZN.');
+  if (String(d.ticker || '').trim() && !E.calClean({ title: 'x', at: Date.now(), ticker: String(d.ticker).trim() }).ticker) return no('The desk does not know a ticker in that form. Use something like AAPL or LON:VOD.');
   if (String(d.url || '').trim() && !/^https:\/\/\S{4,}$/.test(String(d.url).trim())) return no('The link must start with https://');
   var at = allDay ? Date.UTC(+m[1], +m[2] - 1, +m[3], 12) : new Date(+m[1], +m[2] - 1, +m[3], +tm[1], +tm[2]).getTime();
   var raw = { id: d.id, title: d.title, kind: d.kind, at: at, region: d.region, ticker: String(d.ticker || '').trim(), period: d.period, note: d.note, src: d.src, url: String(d.url || '').trim(), tbc: d.tbc === true, day: allDay };
   if (gone) raw.gone = true;
   var c = E.calClean(raw);
   if (!c) return no('That date is outside what the calendar can hold.');
-  socWrite([{ cal: c }], function (err) {
+  var recs = [{ cal: c }], nums = [0, 1, 2].map(function (i) { return { n: d['n' + i], f: d['f' + i], p: d['p' + i], a: d['a' + i] }; }), had = (socAll().state.cal || []).some(function (y) { return y.cal.id === c.id && y.fig; });
+  var fg = E.figClean({ id: c.id, nums: nums, src: d.fsrc });
+  if (!gone && fg && (!fg.gone || had)) recs.push({ fig: fg }); // the figures are their own record, so a later change to the date keeps them
+  socWrite(recs, function (err) {
     if (err) calSay('form', err, true); else { calSay('form', gone ? 'Date removed.' : 'Saved: ' + c.title + ', ' + calDate(c, true) + '.'); S.fund.cal = calDraft(); S.fund.nw.open = gone ? '' : c.id; if (!gone && S.fund.nw.view !== 'list') { S.fund.nw.day = calDayOf(c); S.fund.nw.anchor = S.fund.nw.day; } }
     fundRepaint(); calTick();
   });
@@ -6003,6 +6188,314 @@ function calFlag(b, m) { // on the Fund page: a holding's next results day besid
   return ' <a class="tag res' + (calDays(c, now) <= 14 ? ' soon' : '') + '" href="#news"' + tip([c.title, calLine(c, now) + (c.tbc ? ' · provisional' : '')]).replace(' tabindex="0"', '') + '>Results ' + d.getDate() + ' ' + CAL_MON[d.getMonth()] + '</a>';
 }
 setInterval(calTick, 20000); setTimeout(calTick, 2500); setTimeout(calTick, 8000);
+/* ---------- the society desk: the log book and the console ----------
+   The log book is the record: every trade with the holding it left behind, every cash entry, and everything else anyone changed.
+   The console is the working screen: a command line that books trades and cash, with the fund's holdings beside it.
+   Both write the same desk records as the Trade page. It is pretend money: nothing here reaches a broker. */
+var LOG_SPANS = [['all', 'All time'], ['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 3 months'], ['ytd', 'This year']];
+var LOG_KINDS = [['all', 'Everything'], ['trade', 'Trades'], ['cash', 'Cash'], ['price', 'Prices'], ['idea', 'Research'], ['task', 'Tasks'], ['cal', 'Calendar'], ['set', 'Settings']];
+var CON_PENCE = { LON: 1 }; // exchanges that quote in pence: the desk keeps such a price as it is quoted, so one unit is 100 shares
+var CON_CCY = { LON: 'GBP', FRA: 'EUR', ETR: 'EUR', EPA: 'EUR', AMS: 'EUR', BIT: 'EUR', BME: 'EUR', EBR: 'EUR', TSE: 'CAD', STO: 'SEK', SWX: 'CHF', HKG: 'HKD', TYO: 'JPY', CPH: 'DKK', OSL: 'NOK' };
+var CON_PAGES = { fund: 'fund', markets: 'markets', news: 'news', calendar: 'news', risk: 'frisk', 'fund risk': 'frisk', hedge: 'hedge', options: 'options', trade: 'trade', ticket: 'trade', research: 'research', tasks: 'tasks', log: 'log', 'log book': 'log', logbook: 'log', console: 'console', book: 'book' };
+
+function logFilters() { return { tab: 'trades', q: '', side: 'all', who: 'all', span: 'all', sort: 'at', dir: -1, kind: 'all' }; }
+function conState() { return { log: [], hist: [], hi: -1, pending: null }; }
+function fileSave(name, text, type, done) { // a file for the reader: a normal download on the website, Claude's own inside Claude
+  function plain() {
+    try { var a = document.createElement('a'), u = URL.createObjectURL(new Blob([text], { type: type })); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); done(null); }
+    catch (e) { done('This browser would not save the file.'); }
+  }
+  if (!window.claude || typeof window.claude.use !== 'function') return plain();
+  Promise.resolve(window.claude.use('downloads')).then(function (dl) {
+    if (!dl) return plain();
+    return dl.save({ filename: name, data: text }).then(function () { done(null); }, function (e) { done(e && e.code === 'declined' ? 'Nothing was saved.' : 'The file could not be saved here.'); });
+  }, plain);
+}
+
+/* ---------- the log book ---------- */
+function logRows(b) { // every trade, newest first, with the fund's holding of that instrument once it was done
+  var held = {}, out = [];
+  b.rows.slice().reverse().forEach(function (r) { var t = r.ev.t; held[r.key] = (held[r.key] || 0) + (t.side === 'B' ? 1 : -1) * t.qty; out.push({ r: r, ev: r.ev, t: t, after: Math.abs(held[r.key]) < 1e-9 ? 0 : held[r.key] }); });
+  return out.reverse();
+}
+function logQ(x) { var t = x.t; return [t.id, t.name, x.ev.who, t.desk, t.note, t.ccy, t.side === 'B' ? 'buy bought' : 'sell sold', E.FUND_KINDS[t.k]].join(' ').toLowerCase(); }
+function logSince(f, now) { return f.span === 'ytd' ? new Date(new Date(now).getFullYear(), 0, 1).getTime() : (f.span === 'all' ? 0 : now - (+f.span || 0) * 86400000); }
+function logPick(rows, f, now) {
+  var q = String(f.q || '').trim().toLowerCase(), lo = logSince(f, now), key = f.sort, dir = f.dir < 0 ? -1 : 1;
+  var out = rows.filter(function (x) { return x.ev.at >= lo && (f.side === 'all' || x.t.side === f.side) && (f.who === 'all' || x.ev.who === f.who) && (!q || logQ(x).indexOf(q) >= 0); });
+  function val(x) { return key === 'id' ? bareTicker(x.t.id) : (key === 'who' ? String(x.ev.who || '').toLowerCase() : (key === 'usd' ? x.r.usd : (key === 'realised' ? x.r.realised || 0 : (key === 'qty' ? x.t.qty : x.ev.at)))); }
+  if (key !== 'at' || dir !== -1) out = out.slice().sort(function (p, q2) { var a = val(p), c = val(q2); return (a < c ? -1 : (a > c ? 1 : 0)) * dir || q2.ev.at - p.ev.at; });
+  return out;
+}
+function logSum(list) {
+  var s = { n: list.length, buys: 0, sells: 0, bought: 0, sold: 0, realised: 0, closed: 0, wins: 0 };
+  list.forEach(function (x) { if (x.t.side === 'B') { s.buys++; s.bought += x.r.usd; } else { s.sells++; s.sold += x.r.usd; } if (x.r.realised) { s.realised += x.r.realised; s.closed++; if (x.r.realised > 0) s.wins++; } });
+  return s;
+}
+function logTh(key, label, f, left) { var on = f.sort === key; return '<th' + (left ? ' class="l"' : '') + ' aria-sort="' + (on ? (f.dir < 0 ? 'descending' : 'ascending') : 'none') + '"><button class="lnk sort' + (on ? ' on' : '') + '" data-act="lg-sort" data-id="' + key + '">' + label + (on ? (f.dir < 0 ? ' ▾' : ' ▴') : '') + '</button></th>'; }
+function logChips(key, opts, cur) { return opts.map(function (o) { return '<button class="chip' + (String(cur) === String(o[0]) ? ' on' : '') + '" data-act="lg-set" data-k="' + key + '" data-id="' + esc(o[0]) + '" aria-pressed="' + (String(cur) === String(o[0])) + '">' + esc(o[1]) + '</button>'; }).join(''); }
+function logCsvCell(v) { // a cell that a spreadsheet will read as text or a number, never as a formula
+  if (typeof v === 'number') return fin(v) ? String(+v.toPrecision(12)) : '';
+  var s = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function logCsv(list, base) {
+  var head = ['when_utc', 'entered_by', 'side', 'ticker', 'name', 'type', 'quantity', 'price', 'currency', 'rate_to_' + base, 'value_' + base, 'holding_after', 'realised_pnl_' + base, 'desk', 'note', 'price_source', 'record'];
+  return [head.join(',')].concat(list.map(function (x) {
+    var t = x.t;
+    return [new Date(x.ev.at).toISOString(), x.ev.who || '', t.side === 'B' ? 'Buy' : 'Sell', t.id, t.name || '', E.FUND_KINDS[t.k] || t.k, t.qty, t.px, t.ccy, t.fx || 1, x.r.usd, x.after, x.r.realised || 0, t.desk || '', t.note || '', t.src || '', x.ev.rid || ''].map(logCsvCell).join(',');
+  })).join('\r\n') + '\r\n';
+}
+function logWhat(r) { // one desk record in a sentence
+  var t = r.t, c = r.cash, names = { name: 'the fund’s name', capital: 'starting money', desks: 'the desk names', bench: 'the benchmark’s name', benchTicker: 'the benchmark’s ticker', feed: 'the price sheet', salt: 'the website lock', check: 'the website lock', base: 'the home currency' };
+  if (t) return { k: 'trade', what: 'Trade', text: (t.side === 'B' ? 'Bought ' : 'Sold ') + fqty(t.qty) + ' ' + posName(t) + ' at ' + fpx(t, t.px) };
+  if (c) return { k: 'cash', what: 'Cash', text: (c.kind === 'div' ? 'Dividend or interest of ' : (c.amt < 0 ? 'Money taken out: ' : 'Money paid in: ')) + fm(Math.abs(c.amt)) + (c.note ? ' · ' + c.note : '') };
+  if (r.marks || r.fx || r.bench !== undefined) return { k: 'price', what: 'Prices', text: 'Prices recorded' + (r.marks && r.marks.length ? ' for ' + r.marks.length + (r.marks.length === 1 ? ' holding' : ' holdings') : '') + (r.fx ? ', with ' + Object.keys(r.fx).length + ' exchange ' + (Object.keys(r.fx).length === 1 ? 'rate' : 'rates') : '') };
+  if (r.idea) return { k: 'idea', what: 'Research', text: (r.idea.gone ? 'Withdrew ' : 'Saved ') + (r.idea.name || r.idea.id) + (r.idea.stage && !r.idea.gone ? ', stage ' + r.idea.stage : '') };
+  if (r.task) return { k: 'task', what: 'Task', text: (r.task.gone ? 'Removed: ' : '') + r.task.title + (r.task.status && !r.task.gone ? ' · ' + r.task.status : '') };
+  if (r.cal) return { k: 'cal', what: 'Calendar', text: r.cal.none ? bareTicker(r.cal.ticker || '') + (r.cal.gone ? ' is no longer marked as a fund' : ' marked as a fund with no results day') : (r.cal.gone ? 'Removed: ' : '') + r.cal.title };
+  if (r.fig) return { k: 'cal', what: 'Calendar', text: (r.fig.gone ? 'Figures cleared for ' : 'Figures entered for ') + r.fig.id };
+  if (r.inst) return { k: 'set', what: 'Sector', text: bareTicker(r.inst.id) + ' set to ' + r.inst.sector };
+  if (r.hist) return { k: 'price', what: 'Daily record', text: 'Daily record of the fund’s value brought in' + (Array.isArray(r.hist) ? ', ' + r.hist.length + ' days' : '') };
+  if (r.cfg) { var ks = []; Object.keys(r.cfg).forEach(function (k) { var n = names[k] || 'a setting'; if (ks.indexOf(n) < 0) ks.push(n); }); return { k: 'set', what: 'Settings', text: 'Changed ' + ks.join(', ') }; }
+  return { k: 'set', what: 'Other', text: 'A record this page does not describe' };
+}
+function vLog() {
+  fundConfig();
+  if (socWaiting()) return socWaitPage('Log book');
+  var gate = siteGate('Log book'); if (gate) return gate;
+  pxLoad(false);
+  var b = fundData(), f = S.fund.lg, now = Date.now(), all = logRows(b), list = logPick(all, f, now), s = logSum(list), base = FUND.cfg.base;
+  var whos = []; all.forEach(function (x) { if (x.ev.who && whos.indexOf(x.ev.who) < 0) whos.push(x.ev.who); }); whos.sort();
+  var last = all[0], tab = f.tab === 'cash' || f.tab === 'all' ? f.tab : 'trades';
+  var h = '<section class="sec"><h2>Log book</h2><p class="lede">The fund’s record. Every trade with what it cost and the holding it left behind, every dividend and payment in or out, and everything else anyone has changed on the desk. Nothing here can be edited: a mistake is put right by removing the entry or booking the opposite trade.</p>' + socBanner(b) +
+    figs([
+      { k: 'Trades', v: String(s.n), s: s.buys + (s.buys === 1 ? ' buy' : ' buys') + ', ' + s.sells + (s.sells === 1 ? ' sale' : ' sales') + (list.length !== all.length ? ' · of ' + all.length + ' in all' : '') },
+      { k: 'Turnover', v: fm(s.bought + s.sold), s: 'bought ' + fm(s.bought) + ' · sold ' + fm(s.sold) },
+      { k: 'Realised P&L', v: fm(s.realised, true), c: pnlCls(s.realised), s: s.closed ? s.wins + ' of ' + s.closed + ' sales made money' : 'nothing has been sold yet' },
+      { k: 'Latest trade', v: last ? (last.t.side === 'B' ? 'Buy ' : 'Sell ') + esc(bareTicker(last.t.id)) : DASH, s: last ? esc(when(last.ev.at)) + ' · ' + esc(last.ev.who || '') : 'no trades yet' }
+    ]).replace('class="figs"', 'class="figs mkf"') + '</section>';
+  h += '<section class="sec" id="lg-main"><div class="chips" role="group" aria-label="Which log">' + logChips('tab', [['trades', 'Trades'], ['cash', 'Cash'], ['all', 'Everything']], tab) + '</div>';
+  if (tab === 'trades') {
+    h += '<div class="mkbar"><label class="field"><span>Find</span><input type="text" id="lg-q" value="' + esc(f.q) + '" placeholder="ticker, person, desk, note…" autocomplete="off" spellcheck="false"></label>' +
+      '<label class="field"><span>Entered by</span><select id="lg-who" data-set="fund.lg.who"><option value="all">Everyone</option>' + whos.map(function (w) { return '<option value="' + esc(w) + '"' + (f.who === w ? ' selected' : '') + '>' + esc(w) + '</option>'; }).join('') + '</select></label>' +
+      '<p class="stat"><b id="lg-count">' + list.length + '</b> of ' + all.length + ' trades</p></div>' +
+      '<div class="chips" role="group" aria-label="Side">' + logChips('side', [['all', 'Buys and sales'], ['B', 'Buys'], ['S', 'Sales']], f.side) + '</div>' +
+      '<div class="chips" role="group" aria-label="Period">' + logChips('span', LOG_SPANS, f.span) + '</div>';
+    if (!all.length) h += '<p class="note">No trades have been booked yet. Book one on the <a href="#console">Console</a> or the <a href="#trade">Trade</a> page.</p>';
+    else if (!list.length) h += '<p class="note">No trade matches. Clear a filter to see more.</p>';
+    else h += '<div class="tw"><table class="t tight db lg"><thead><tr>' + logTh('at', 'When', f, true) + logTh('who', 'Entered by', f, true) + '<th class="l">Side</th>' + logTh('id', 'What', f, true) + logTh('qty', 'Quantity', f) + '<th>Price</th>' + logTh('usd', 'Value', f) + '<th>Holding after</th>' + logTh('realised', 'P&amp;L', f) + '<th class="l">Desk and note</th><th class="l">Record</th></tr></thead><tbody>' +
+      list.slice(0, 500).map(function (x) {
+        var t = x.t, ev = x.ev;
+        return '<tr id="lg-' + esc(ev.rid || ev.n) + '"><td class="l day">' + esc(when(ev.at)) + '</td><td class="txt l">' + esc(ev.who || DASH) + '</td><td class="l"><span class="tag ' + (t.side === 'B' ? 'buy' : 'sell') + '">' + (t.side === 'B' ? 'Buy' : 'Sell') + '</span></td>' +
+          '<td class="name l">' + mkLink(t.id, bareTicker(t.id)) + '<small>' + esc((t.name && t.name !== t.id ? t.name + ' · ' : '') + (E.FUND_KINDS[t.k] || '')) + '</small></td><td>' + fqty(t.qty) + '</td>' +
+          '<td>' + fpx(t, t.px) + '<small>' + esc(t.src === 'typed' ? 'typed in' : 'from ' + t.src) + (t.ccy !== base && t.fx ? ' · rate ' + (+t.fx).toFixed(4) : '') + '</small></td><td>' + fm(x.r.usd) + '</td><td>' + fqty(x.after) + '</td>' +
+          '<td class="' + pnlCls(x.r.realised) + '">' + (x.r.realised ? fm(x.r.realised, true) : DASH) + '</td><td class="txt l note">' + (t.desk ? '<b>' + esc(t.desk) + '</b> ' : '') + esc(t.note || '') + '</td>' +
+          '<td class="l acts">' + (socMine(ev.by) && !shared() ? '<button class="btn sm" data-act="fund-rm" data-id="' + esc(ev.rid || '') + '" data-by="' + esc(ev.by || '') + '">Remove</button>' : '') + '</td></tr>';
+      }).join('') + '</tbody><tfoot><tr><th class="l" colspan="6">' + (list.length > 500 ? 'The first 500 of ' : '') + list.length + (list.length === 1 ? ' trade' : ' trades') + ' shown</th><td>' + fm(s.bought + s.sold) + '</td><td></td><td class="' + pnlCls(s.realised) + '">' + fm(s.realised, true) + '</td><td colspan="2"></td></tr></tfoot></table></div>';
+    h += '<div class="row"><button class="btn" data-act="lg-csv"' + (list.length ? '' : ' disabled') + '>Download these trades as a spreadsheet file</button></div>' +
+      '<p class="note">“Holding after” is how much of that instrument the whole fund held once the trade was done. P&amp;L appears on a sale: what was received less what that part of the holding cost, in ' + esc(base) + '. Value is the price times the quantity, turned into ' + esc(base) + ' at the rate recorded with the trade. The file ends in <code>.csv</code> and opens in Excel or Google Sheets.</p>' +
+      '<p class="note" id="lg-msg" role="status"></p>';
+  } else if (tab === 'cash') {
+    var cr = b.cashRows, tin = 0, tout = 0, tdiv = 0; cr.forEach(function (r) { if (r.kind === 'div') tdiv += r.amt; else if (r.amt < 0) tout -= r.amt; else tin += r.amt; });
+    h += '<ul class="calsum"><li><b>' + fm(tdiv) + '</b> dividends and interest</li><li><b>' + fm(tin) + '</b> paid in</li><li><b>' + fm(tout) + '</b> taken out</li><li><b>' + fm(b.cash) + '</b> cash now</li></ul>' +
+      (cr.length ? '<div class="tw"><table class="t tight db lg"><thead><tr><th class="l">When</th><th class="l">Entered by</th><th class="l">What</th><th>Amount</th><th class="l">Note</th><th class="l">Record</th></tr></thead><tbody>' + cr.slice(0, 500).map(function (r) {
+        var ev = r.ev;
+        return '<tr><td class="l day">' + esc(when(ev.at)) + '</td><td class="txt l">' + esc(ev.who || DASH) + '</td><td class="txt l">' + (r.kind === 'div' ? 'Dividend or interest' : (r.amt < 0 ? 'Money taken out' : 'Money paid in')) + '</td><td class="' + (r.kind === 'div' ? pnlCls(r.amt) : '') + '">' + fm(r.amt, true) + '</td><td class="txt l note">' + esc(ev.cash.note || '') + '</td>' +
+          '<td class="l acts">' + (socMine(ev.by) && !shared() ? '<button class="btn sm" data-act="fund-rm" data-id="' + esc(ev.rid || '') + '" data-by="' + esc(ev.by || '') + '">Remove</button>' : '') + '</td></tr>';
+      }).join('') + '</tbody></table></div>' : '<p class="note">No dividends or payments have been recorded. Record one on the <a href="#console">Console</a> (for example <code>div 12.40 AAPL</code>) or at the foot of the <a href="#fund">Fund</a> page.</p>') +
+      '<p class="note">A dividend or interest payment adds to P&amp;L. Money paid in or taken out changes the fund’s size, not its return.</p>';
+  } else {
+    var recs = b.desk.records.slice().sort(function (x, y) { return y.at - x.at; }).map(function (r) { return { r: r, w: logWhat(r) }; }), kind = f.kind, shown = recs.filter(function (x) { return kind === 'all' || x.w.k === kind; });
+    h += '<div class="chips" role="group" aria-label="Kind of entry">' + logChips('kind', LOG_KINDS, kind) + '</div>' +
+      (shown.length ? '<div class="tw"><table class="t tight db lg"><thead><tr><th class="l">When</th><th class="l">By</th><th class="l">Kind</th><th class="l">What happened</th></tr></thead><tbody>' + shown.slice(0, 400).map(function (x) {
+        return '<tr><td class="l day">' + esc(when(x.r.at)) + '</td><td class="txt l">' + esc(x.r.who || DASH) + '</td><td class="txt l">' + esc(x.w.what) + '</td><td class="txt l note wide">' + esc(x.w.text) + '</td></tr>';
+      }).join('') + '</tbody></table></div><p class="note">' + (shown.length > 400 ? 'The latest 400 of ' + shown.length + ' entries. ' : shown.length + (shown.length === 1 ? ' entry. ' : ' entries. ')) + 'Each line is one record on the desk, newest first, with the name it was entered under. Entries brought over from the old spreadsheet are signed “Spreadsheet”.</p>' : '<p class="note">Nothing of that kind has been recorded.</p>');
+  }
+  return h + '</section>';
+}
+function logSet(k, v) {
+  var f = S.fund.lg;
+  if (k === 'tab') f.tab = v === 'cash' || v === 'all' ? v : 'trades'; else if (k === 'side') f.side = v === 'B' || v === 'S' ? v : 'all'; else if (k === 'span') f.span = String(v); else if (k === 'kind') f.kind = String(v);
+  fundRepaint();
+}
+function logSort(key) { var f = S.fund.lg; if (f.sort === key) f.dir = -f.dir; else { f.sort = key; f.dir = key === 'id' || key === 'who' ? 1 : -1; } fundRepaint(); }
+function logType(el) { // filter as the reader types, and put the caret back where it was
+  var a = el.selectionStart, z = el.selectionEnd; S.fund.lg.q = String(el.value || '').slice(0, 40); fundRepaint();
+  var n = $('lg-q'); if (n && n.setSelectionRange) { try { n.setSelectionRange(a, z); } catch (e) { /* not a text box */ } }
+}
+function logExport() {
+  var b = fundData(), list = logPick(logRows(b), S.fund.lg, Date.now()), msg = $('lg-msg'); if (!list.length) return;
+  if (msg) msg.textContent = '';
+  fileSave('claudia-trade-log.csv', '﻿' + logCsv(list, FUND.cfg.base), 'text/csv;charset=utf-8', function (err) { var m = $('lg-msg'); if (m) { m.textContent = err || 'Saved claudia-trade-log.csv with ' + list.length + (list.length === 1 ? ' trade.' : ' trades.'); m.className = err ? 'err' : 'note'; } });
+}
+
+/* ---------- the console ---------- */
+function conPut(k, text) { var C = S.fund.con; C.log.push({ k: k, text: String(text) }); if (C.log.length > 240) C.log.splice(0, C.log.length - 240); }
+function conPad(s, n, right) { s = String(s); while (s.length < n) s = right ? ' ' + s : s + ' '; return s; }
+function conPlain(html) { return String(html).replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, '\''); } // the page's money and price helpers return markup-safe text; the console prints plain text
+function conM(x, sign) { return conPlain(fm(x, sign)); }
+function conResolve(b, id) { // the desk's own spelling of a ticker: a holding first, then anything traded, the watchlist, the price sheet
+  var U = String(id).toUpperCase(), k = bareTicker(U), hit = null; if (U.indexOf(':') > 0) return U;
+  b.positions.forEach(function (p) { if (!hit && p.meta.k === 'STK' && bareTicker(p.meta.id) === k) hit = p.meta.id; });
+  if (!hit) b.rows.forEach(function (r) { if (!hit && r.ev.t.k === 'STK' && bareTicker(r.ev.t.id) === k) hit = r.ev.t.id; });
+  if (!hit) b.desk.state.ideas.forEach(function (x) { if (!hit && bareTicker(x.idea.id) === k) hit = x.idea.id; });
+  if (!hit) PXF.order.forEach(function (o) { if (!hit && bareTicker(o) === k && !/^(CURRENCY|INDEX)/.test(o)) hit = o; });
+  return hit || U;
+}
+function conPos(b, id) { return b.positions.filter(function (p) { return p.meta.k === 'STK' && p.meta.id === id && Math.abs(p.qty) > 1e-9; })[0] || null; }
+function conPence(id) { var r = PXF.rows[id]; return (r && r.ccy === 'GBX') || !!CON_PENCE[id.indexOf(':') > 0 ? id.split(':')[0] : '']; }
+function conCcy(b, id) {
+  var p = b.positions.filter(function (x) { return x.meta.k === 'STK' && x.meta.id === id; })[0]; if (p) return p.meta.ccy;
+  var past = b.rows.filter(function (r) { return r.ev.t.k === 'STK' && r.ev.t.id === id; })[0]; if (past) return past.ev.t.ccy;
+  return ccyOfRow(id) || CON_CCY[id.indexOf(':') > 0 ? id.split(':')[0] : ''] || 'USD';
+}
+function conBuild(b, side, id, size, px, note) { // a trade from the command, or the reason there is not one
+  var base = FUND.cfg.base, ccy = conCcy(b, id), pence = conPence(id), live = pxOf(id), typed = px !== null && px !== undefined, p = typed ? px : live, pos = conPos(b, id);
+  if (!(p > 0)) return { err: 'There is no live price for ' + bareTicker(id) + ' on this copy of the page, so give one: ' + (side === 'B' ? 'buy ' : 'sell ') + bareTicker(id) + ' … @ 12.34' };
+  var fx = fxBest(ccy, b); if (!fx) return { err: 'There is no exchange rate for ' + ccy + ' yet. Add it on the Currency page first.' };
+  var unit = p * fx, qty, home; // one unit in the fund's own currency (for a share quoted in pence, one unit is 100 shares)
+  if (size.by === 'qty') qty = pence ? size.v / 100 : size.v;
+  else {
+    if (size.by === 'pct') home = size.v / 100 * b.nav;
+    else { var sfx = size.ccy && size.ccy !== base ? fxBest(size.ccy, b) : 1; if (!sfx) return { err: 'There is no exchange rate for ' + size.ccy + ' yet.' }; home = size.v * sfx; }
+    qty = home / unit;
+  }
+  if (!(qty > 0)) return { err: 'That comes to nothing. Check the size and the price.' };
+  var inst = b.desk.state.inst || {}, nm = deskNames(b).of(id), t = E.fundClean({ k: 'STK', side: side, id: id, qty: qty, px: p, ccy: ccy, fx: fx, desk: inst[id] ? inst[id].sector : '', note: note || '', src: typed ? 'typed' : 'price sheet', name: nm && nm !== id ? nm : '' }, base);
+  if (!t) return { err: 'That ticker is not in a form the desk knows. Use letters and digits, with an exchange in front if you like, as in LON:AZN.' };
+  var value = t.qty * t.px * t.mult * t.fx, shares = pence ? t.qty * 100 : t.qty, held = pos ? pos.qty : 0, after = b.cash + (side === 'B' ? -value : value), warn = [];
+  if (side === 'B' && after < -0.005) warn.push('That is ' + conM(-after) + ' more than the fund has in cash.');
+  if (side === 'S' && t.qty > held + 1e-9) warn.push(held > 1e-9 ? 'The fund holds only ' + fqty(pence ? held * 100 : held) + ', so the rest would be a short position.' : 'The fund does not hold it, so this opens a short position.');
+  var text = (side === 'B' ? 'Buy ' : 'Sell ') + fqty(shares) + ' ' + bareTicker(id) + ' at ' + px0(p) + ' ' + (pence ? 'pence' : ccy) + (typed ? '' : ' (the live price)') + ' = ' + conM(value) + (ccy !== base ? ', at a rate of ' + fx.toFixed(4) : '') + '. Cash after: ' + conM(after) + '.';
+  return { t: t, text: text, warn: warn };
+}
+function px0(x) { return px(x); }
+function conHelp() {
+  return ['Trades. Pretend money: nothing goes to a broker.',
+    '  buy AAPL 0.5 @ 250.00     a quantity at a price',
+    '  buy AAPL £300             an amount of money’s worth; with no price given, the live one is used',
+    '  buy AAPL 2%               a share of the fund’s value',
+    '  sell MSFT 0.1 @ 480      sell',
+    '  close KO                  sell the whole holding',
+    '  trim AAPL 50%             sell part of it',
+    '  … # earnings play         anything after # is kept as the note',
+    'Money',
+    '  cash in 500    cash out 200    div 12.40 AAPL',
+    'Look things up',
+    '  pos    pnl    log 10    cashlog    px AAPL    find apple    next',
+    'Other',
+    '  ccy usd (show money in dollars)    go fund    undo (take back your last trade)    clear',
+    'Anything that changes the fund is shown back to you first and booked only when you answer y.'].join('\n');
+}
+function conTable(rows) { // rows of cells as aligned plain text: a column of figures sits to the right, a column of words to the left
+  var w = [], num = []; rows.forEach(function (r, n) { r.forEach(function (c, i) { c = String(c); w[i] = Math.max(w[i] || 0, c.length); if (n > 0 && c && !/^[−+\-]?[£$€]?[\d.]/.test(c) && !/^[A-Z]{3} [\d.]/.test(c)) num[i] = false; else if (num[i] === undefined) num[i] = true; }); });
+  return rows.map(function (r) { return r.map(function (c, i) { return conPad(c, w[i], i > 0 && num[i] !== false); }).join('  ').replace(/\s+$/, ''); }).join('\n');
+}
+function conRun(line) {
+  var C = S.fund.con, raw = String(line == null ? '' : line).trim(); if (!raw) return;
+  conPut('in', raw); if (C.hist[C.hist.length - 1] !== raw) C.hist.push(raw); if (C.hist.length > 60) C.hist.shift(); C.hi = -1;
+  var p = E.conParse(raw), b = fundData(), base = FUND.cfg.base, can = socCanWrite() && !shared(), was = C.pending;
+  function done() { fundRepaint(); conAfter(); }
+  function viewOnly() { conPut('err', SOC.mode === 'site' ? 'This copy of the desk is view-only. The committee books trades on its own desk; here you can look things up.' : 'This account can read the desk but not change it.'); }
+  function ask(pending) { C.pending = pending; (pending.warn || []).forEach(function (w2) { conPut('warn', '▲ ' + w2); }); conPut('ask', pending.text + (pending.undo ? '\nAnswer y to take it back, n to leave it.' : '\nAnswer y to book it, n to drop it.')); }
+  if (was && p.cmd !== 'y') { C.pending = null; if (p.cmd === 'n') { conPut('out', was.undo ? 'Left as it is.' : 'Dropped. Nothing was booked.'); return done(); } conPut('out', 'Not booked: ' + was.text.split('\n')[0]); }
+  if (p.cmd === 'err') conPut('err', p.err);
+  else if (p.cmd === 'help') conPut('out', conHelp());
+  else if (p.cmd === 'clear') C.log = [];
+  else if (p.cmd === 'n') conPut('out', 'Nothing was waiting.');
+  else if (p.cmd === 'y') {
+    if (!was) conPut('out', 'Nothing was waiting to be booked.');
+    else if (was.undo) { C.pending = null; socRemove(was.undo.rid, was.undo.by); conPut('ok', 'Taken back: ' + was.undo.what + '.'); }
+    else { C.pending = null; socWrite(was.recs, function (err) { conPut(err ? 'err' : 'ok', err ? err : 'Booked. ' + was.done); done(); }); return; }
+  }
+  else if (p.cmd === 'trade' || p.cmd === 'close') {
+    if (!can) viewOnly();
+    else {
+      var id = conResolve(b, p.id), r;
+      if (p.cmd === 'close') { var ps = conPos(b, id); if (!ps) { conPut('err', 'The fund does not hold ' + bareTicker(id) + '.'); return done(); } r = conBuild(b, ps.qty > 0 ? 'S' : 'B', id, { by: 'qty', v: Math.abs(ps.qty) * p.frac * (conPence(id) ? 100 : 1) }, p.px, p.note); }
+      else r = conBuild(b, p.side, id, p.size, p.px, p.note);
+      if (r.err) conPut('err', r.err); else ask({ recs: [{ t: r.t }], text: r.text, warn: r.warn, done: 'It is in the log book.' });
+    }
+  }
+  else if (p.cmd === 'cash') {
+    if (!can) viewOnly();
+    else ask({ recs: [{ cash: { kind: p.kind === 'div' ? 'div' : 'dep', amt: p.kind === 'out' ? -p.amt : p.amt, note: clip(p.note, 140) } }], text: (p.kind === 'div' ? 'Record a dividend or interest payment of ' : (p.kind === 'out' ? 'Record money taken out: ' : 'Record money paid in: ')) + ccySym(base) + px(p.amt) + (p.note ? ' (' + p.note + ')' : '') + '. Cash after: ' + conM(b.cash + (p.kind === 'out' ? -p.amt : p.amt)) + '.', done: 'It is in the log book, under Cash.' });
+  }
+  else if (p.cmd === 'undo') {
+    var mine = b.rows.filter(function (x) { return socMine(x.ev.by) && x.ev.rid; })[0];
+    if (!can) viewOnly(); else if (!mine) conPut('out', 'There is no trade of yours to take back.');
+    else { var what = (mine.ev.t.side === 'B' ? 'buy ' : 'sale of ') + fqty(mine.ev.t.qty) + ' ' + bareTicker(mine.ev.t.id) + ' from ' + when(mine.ev.at); ask({ undo: { rid: mine.ev.rid, by: mine.ev.by, what: what }, text: 'Take back your ' + what + '?' }); }
+  }
+  else if (p.cmd === 'pos') {
+    var ps2 = b.positions.filter(function (x) { return Math.abs(x.qty) > 1e-9; });
+    conPut(ps2.length ? 'tab' : 'out', ps2.length ? conTable([['Holding', 'Quantity', 'Price', 'Value', 'Share', 'P&L']].concat(ps2.map(function (x) { return [bareTicker(x.meta.id), fqty(x.qty), conPlain(fpx(x.meta, x.mark)), conM(x.value), conPlain(pct(b.nav > 0 ? x.exposure / b.nav : 0, 1)), conM(x.unreal, true)]; })).concat([['Cash', '', '', conM(b.cash), conPlain(pct(b.nav > 0 ? b.cash / b.nav : 0, 1)), '']])) : 'The fund holds nothing but cash: ' + conM(b.cash) + '.');
+  }
+  else if (p.cmd === 'pnl') {
+    var put = b.capital + b.paidIn;
+    conPut('tab', conTable([['Fund value', conM(b.nav)], ['P&L', conM(b.pnl, true) + (put > 0 ? '  (' + conPlain(pct(b.pnl / put, 2)) + ')' : '')], ['  from closed trades', conM(b.realised, true)], ['  from open holdings', conM(b.unreal, true)], ['  dividends and interest', conM(b.income, true)], ['Cash', conM(b.cash)], ['Money put in', conM(put)]]));
+  }
+  else if (p.cmd === 'log') {
+    var lr = logRows(b).slice(0, p.n);
+    conPut(lr.length ? 'tab' : 'out', lr.length ? conTable([['When', 'By', 'Side', 'What', 'Quantity', 'Price', 'Value', 'P&L']].concat(lr.map(function (x) { return [when(x.ev.at), x.ev.who || '', x.t.side === 'B' ? 'Buy' : 'Sell', bareTicker(x.t.id), fqty(x.t.qty), conPlain(fpx(x.t, x.t.px)), conM(x.r.usd), x.r.realised ? conM(x.r.realised, true) : '']; }))) + '\nThe full record is on the Log book page.' : 'No trades have been booked yet.');
+  }
+  else if (p.cmd === 'cashlog') conPut(b.cashRows.length ? 'tab' : 'out', b.cashRows.length ? conTable([['When', 'By', 'What', 'Amount', 'Note']].concat(b.cashRows.slice(0, 12).map(function (r2) { return [when(r2.ev.at), r2.ev.who || '', r2.kind === 'div' ? 'Dividend' : (r2.amt < 0 ? 'Taken out' : 'Paid in'), conM(r2.amt, true), r2.ev.cash.note || '']; }))) : 'No dividends or payments have been recorded.');
+  else if (p.cmd === 'px') {
+    var idq = conResolve(b, p.id), row = PXF.rows[idq], hp = conPos(b, idq), lp = pxOf(idq);
+    if (lp) conPut('out', bareTicker(idq) + (row && row.name ? '  ' + row.name : '') + '\n' + px(lp) + ' ' + ccyShort(row && row.ccy ? row.ccy : conCcy(b, idq)) + (row && fin(row.day) ? '   ' + (row.day >= 0 ? '+' : MINUS) + (Math.abs(row.day) * 100).toFixed(2) + '% today' : '') + '   read ' + when(PXF.at) + (hp ? '\nThe fund holds ' + fqty(hp.qty) + ', worth ' + conM(hp.value) + '.' : ''));
+    else if (hp) conPut('out', bareTicker(idq) + '\nNo live price here. The last one recorded is ' + conPlain(fpx(hp.meta, hp.mark)) + '. The fund holds ' + fqty(hp.qty) + ', worth ' + conM(hp.value) + '.');
+    else conPut('err', 'There is no price for ' + bareTicker(idq) + ' on this copy of the page.' + (online && FUND.cfg.feed ? ' It is not on the price sheet.' : ' Live prices show on the website.'));
+  }
+  else if (p.cmd === 'find') {
+    var qf = p.q.toLowerCase(), hits = [], seen = {};
+    function add(id2, name, where) { var k2 = bareTicker(id2); if (seen[k2]) return; if ((id2 + ' ' + (name || '')).toLowerCase().indexOf(qf) >= 0) { seen[k2] = 1; hits.push([bareTicker(id2), name || '', where]); } }
+    b.positions.forEach(function (x) { if (Math.abs(x.qty) > 1e-9) add(x.meta.id, deskNames(b).of(x.meta.id), 'held'); });
+    b.desk.state.ideas.forEach(function (x) { add(x.idea.id, x.idea.name, 'watchlist'); });
+    PXF.order.forEach(function (o) { if (!/^(CURRENCY|INDEX)/.test(o)) add(o, PXF.rows[o].name, 'price sheet'); });
+    conPut(hits.length ? 'tab' : 'out', hits.length ? conTable([['Ticker', 'Name', 'Where']].concat(hits.slice(0, 15).map(function (x) { return [x[0], x[1], x[2]]; }))) + (hits.length > 15 ? '\n… and ' + (hits.length - 15) + ' more' : '') : 'Nothing matches “' + p.q + '” among the holdings, the watchlist or the price sheet.');
+  }
+  else if (p.cmd === 'next') {
+    var nowc = Date.now(), evs = (b.desk.state.cal || []).map(function (x) { return x.cal; }).filter(function (c) { return !c.none && c.at > nowc - CAL_GRACE; }).slice(0, 6);
+    conPut(evs.length ? 'tab' : 'out', evs.length ? conTable([['When', 'What', '']].concat(evs.map(function (c) { return [calDate(c) + (c.day ? '' : ' ' + calTime(c)), c.title, calWhen(c, nowc)]; }))) : 'Nothing is on the calendar.');
+  }
+  else if (p.cmd === 'go') { var pg = CON_PAGES[p.page]; if (pg) { fundRepaint(); location.hash = '#' + pg; return; } conPut('err', 'There is no page called “' + p.page + '”. Try: fund, markets, news, risk, hedge, options, trade, research, tasks, log.'); }
+  else if (p.cmd === 'ccy') { if (viewRate(p.ccy)) { S.fund.view = p.ccy === base ? '' : p.ccy; conPut('ok', p.ccy === base ? 'Money is shown in ' + base + ', the fund’s own currency.' : 'Money is now shown in ' + p.ccy + ' at 1 ' + base + ' = ' + viewRate(p.ccy).toFixed(4) + ' ' + p.ccy + '. Returns are still measured in ' + base + '.'); } else conPut('err', 'There is no exchange rate for ' + p.ccy + ' here.'); }
+  done();
+}
+function conAfter() { var l = $('con-log'); if (l) l.scrollTop = l.scrollHeight; var i = $('con-in'); if (i && document.activeElement !== i && S.view === 'console') { try { i.focus({ preventScroll: true }); } catch (e) { i.focus(); } } }
+function conFill(text) { var i = $('con-in'); if (!i) return; i.value = String(text || ''); try { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } catch (e) { /* ignore */ } }
+function vConsole() {
+  fundConfig(); fundStale();
+  if (socWaiting()) return socWaitPage('Console');
+  var gate = siteGate('Console'); if (gate) return gate;
+  pxLoad(false);
+  var b = fundData(), C = S.fund.con, can = socCanWrite() && !shared(), ps = b.positions.filter(function (x) { return Math.abs(x.qty) > 1e-9; }), put = b.capital + b.paidIn;
+  var lines = C.log.length ? C.log.map(function (x) { return '<div class="cl ' + (x.k === 'tab' ? 'out tab' : x.k) + '"' + (x.k === 'tab' ? ' tabindex="0"' : '') + '>' + (x.k === 'in' ? '<span class="pr" aria-hidden="true">›</span>' : '') + esc(x.text) + '</div>'; }).join('') :
+    '<div class="cl out">' + esc(can ? 'Type a command and press Enter. For example:\n  buy AAPL £300\n  pos\n  help' : 'This copy is for looking things up. For example:\n  pos\n  pnl\n  log 10\n  help') + '</div>';
+  var h = '<section class="sec"><h2>Console</h2><p class="lede">The desk’s working screen. Type what you want done, in a line, and the page shows it back before anything is booked. ' + (can ? 'It writes the same records as the <a href="#trade">Trade</a> page, and every one lands in the <a href="#log">Log book</a>.' : 'This copy of the desk is view-only, so the commands that look things up work and the ones that book do not.') + ' It is pretend money: no order goes to any broker.</p>' + socBanner(b) + '</section>';
+  h += '<section class="sec"><div class="conwrap"><div class="conmain"><div class="conlog" id="con-log" role="log" aria-live="polite" aria-label="What the console has said" tabindex="0">' + lines + '</div>' +
+    '<div class="conline"><span class="pr" aria-hidden="true">›</span><input type="text" id="con-in" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="200" placeholder="' + (C.pending ? 'y to book it, n to drop it' : (can ? 'buy AAPL £300   ·   close KO   ·   help' : 'pos   ·   pnl   ·   help')) + '" aria-label="Command"><button class="btn pri" data-act="con-run">Run</button></div>' +
+    '<div class="chips" role="group" aria-label="Shortcuts">' + [['help', 'help'], ['pos', 'holdings'], ['pnl', 'P&L'], ['log 10', 'last 10 trades'], ['next', 'next dates']].map(function (x) { return '<button class="chip" data-act="con-do" data-id="' + x[0] + '">' + esc(x[1]) + '</button>'; }).join('') + (C.pending ? '<button class="chip on" data-act="con-do" data-id="y">y · book it</button><button class="chip" data-act="con-do" data-id="n">n · drop it</button>' : '') + '</div></div>' +
+    '<aside class="conside" aria-label="The fund now">' + figs([{ k: 'Fund value', v: fm(b.nav), s: 'cash ' + fm(b.cash) }, { k: 'P&L', v: fm(b.pnl, true), c: pnlCls(b.pnl), s: put > 0 ? pct(b.pnl / put, 2) + ' on ' + fm(put) : '' }]).replace('class="figs"', 'class="figs mkf two"') +
+    (ps.length ? '<div class="tw"><table class="t tight db conpos"><thead><tr><th class="l">Holding</th><th>Value</th><th>P&amp;L</th>' + (can ? '<th class="l">Type a line</th>' : '') + '</tr></thead><tbody>' + ps.map(function (x) {
+      var k = bareTicker(x.meta.id), stk = x.meta.k === 'STK';
+      return '<tr><td class="name l">' + mkLink(x.meta.id, k) + '<small>' + fqty(x.qty) + ' at ' + fpx(x.meta, x.mark) + '</small></td><td>' + fm(x.value) + '</td><td class="' + pnlCls(x.unreal) + '">' + fm(x.unreal, true) + '</td>' +
+        (can ? '<td class="l acts">' + (stk ? '<button class="btn sm" data-act="con-fill" data-id="buy ' + esc(k) + ' ">Buy</button><button class="btn sm" data-act="con-fill" data-id="trim ' + esc(k) + ' 50%">Trim</button><button class="btn sm" data-act="con-fill" data-id="close ' + esc(k) + '">Close</button>' : '<a href="#trade">Trade page</a>') + '</td>' : '') + '</tr>';
+    }).join('') + '</tbody></table></div>' : '<p class="note">The fund holds nothing but cash.</p>') +
+    '<p class="note">' + (can ? 'The buttons put a line in the box for you to finish; nothing happens until you press Enter and answer y. ' : '') + 'Shares and funds only: bonds, options, futures, currencies and prediction contracts are booked on the <a href="#trade">Trade</a> page.</p></aside></div></section>';
+  setTimeout(conAfter, 0);
+  return h;
+}
+document.addEventListener('keydown', function (ev) { // the command line: Enter runs it, the arrows walk back through what was typed
+  var el = ev.target; if (!el || el.id !== 'con-in') return;
+  var C = S.fund.con;
+  if (ev.key === 'Enter') { ev.preventDefault(); var v = el.value; el.value = ''; conRun(v); }
+  else if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') {
+    if (!C.hist.length) return; ev.preventDefault();
+    C.hi = ev.key === 'ArrowUp' ? (C.hi < 0 ? C.hist.length - 1 : Math.max(0, C.hi - 1)) : (C.hi < 0 ? -1 : (C.hi + 1 >= C.hist.length ? -1 : C.hi + 1));
+    el.value = C.hi < 0 ? '' : C.hist[C.hi]; try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) { /* ignore */ }
+  }
+});
 
 /* ---------- shared view pieces ---------- */
 function argmax(a) { var b = 0; for (var i = 1; i < a.length; i++) if (a[i] > a[b]) b = i; return b; }
@@ -6363,7 +6856,7 @@ function vGloss() {
 }
 
 /* ---------- render ---------- */
-var VIEWS = { book: vBook, risk: vRisk, sizing: vSizing, performance: vPerf, currency: vCcy, scenarios: vScen, optimizer: vOpt, platform: vPlatform, strategies: vStrats, desk: vDesk, fund: vFund, markets: vMarkets, news: vNews, frisk: vFrisk, hedge: vHedge, options: vOptions, trade: vTrade, research: vResearch, tasks: vTasks, factors: vFactors, glossary: vGloss };
+var VIEWS = { book: vBook, risk: vRisk, sizing: vSizing, performance: vPerf, currency: vCcy, scenarios: vScen, optimizer: vOpt, platform: vPlatform, strategies: vStrats, desk: vDesk, fund: vFund, markets: vMarkets, news: vNews, console: vConsole, log: vLog, frisk: vFrisk, hedge: vHedge, options: vOptions, trade: vTrade, research: vResearch, tasks: vTasks, factors: vFactors, glossary: vGloss };
 function renderStatus() {
   var who = S.src === 'manual' ? 'Your own book' : 'Sample book';
   $('status').innerHTML = '<strong>' + who + '</strong><br>' + (FIT ? 'Model fitted to prices to ' + esc(fmtDate(FIT.asOf)) : 'Built-in model estimates') + (SYNC.busy ? ' · syncing' : '');
@@ -6552,6 +7045,13 @@ document.addEventListener('click', function (ev) {
   else if (act === 'mk-open') mkOpen(id);
   else if (act === 'cmp') cmpToggle(id);
   else if (act === 'xs-quick') { S.fund.xq = String(id || ''); var xi = $('xs-q'); if (xi) xi.value = S.fund.xq; xsFilter(); }
+  else if (act === 'lg-set') logSet(t.getAttribute('data-k'), id);
+  else if (act === 'lg-sort') logSort(id);
+  else if (act === 'lg-csv') logExport();
+  else if (act === 'con-run') { var ci = $('con-in'), cv = ci ? ci.value : ''; if (ci) ci.value = ''; conRun(cv); }
+  else if (act === 'con-do') conRun(id);
+  else if (act === 'con-fill') conFill(id);
+  else if (act === 'view-ccy') { S.fund.view = id === FUND.cfg.base ? '' : String(id || ''); render(); }
   else if (act === 'nw-set') calSet(t.getAttribute('data-k'), id);
   else if (act === 'nw-jump') calJump(id);
   else if (act === 'nw-nav') calNav(+id);
@@ -6560,7 +7060,7 @@ document.addEventListener('click', function (ev) {
   else if (act === 'nw-next') calNextRes();
   else if (act === 'nw-addon') calAddOn(id);
   else if (act === 'nw-ics') calIcs(id);
-  else if (act === 'nw-edit') calEdit(id);
+  else if (act === 'nw-edit') calEdit(id, t.getAttribute('data-focus'));
   else if (act === 'nw-add') calAdd(id);
   else if (act === 'nw-fund') calFund(id, t.hasAttribute('data-undo'));
   else if (act === 'nw-save') calSave(false);
@@ -6707,7 +7207,7 @@ document.addEventListener('mousemove', function (ev) {
 });
 function tsTouch(ev) { var tc = ev.touches && ev.touches[0], tg = tc ? document.elementFromPoint(tc.clientX, tc.clientY) : null; if (tg && tg.getAttribute && tg.getAttribute('data-ts')) tsHover(tg, tc); else if (tg && tg.getAttribute && tg.getAttribute('data-xy')) xyHover(tg, tc); } // a finger dragged along a chart reads it like a mouse
 document.addEventListener('touchstart', tsTouch, { passive: true }); document.addEventListener('touchmove', tsTouch, { passive: true });
-document.addEventListener('input', function (ev) { if (ev.target && ev.target.id === 'mk-q') { S.fund.mq = String(ev.target.value || '').slice(0, 40); mkFilter(); } else if (ev.target && ev.target.id === 'nw-q') { S.fund.nw.q = String(ev.target.value || '').slice(0, 40); calFilter(); } else if (ev.target && ev.target.id === 'xs-q') { S.fund.xq = String(ev.target.value || '').slice(0, 40); xsFilter(); } });
+document.addEventListener('input', function (ev) { if (ev.target && ev.target.id === 'mk-q') { S.fund.mq = String(ev.target.value || '').slice(0, 40); mkFilter(); } else if (ev.target && ev.target.id === 'lg-q') logType(ev.target); else if (ev.target && ev.target.id === 'nw-q') { S.fund.nw.q = String(ev.target.value || '').slice(0, 40); calFilter(); } else if (ev.target && ev.target.id === 'xs-q') { S.fund.xq = String(ev.target.value || '').slice(0, 40); xsFilter(); } });
 document.addEventListener('change', function (ev) { if (ev.target && ev.target.id === 'cmp-more' && ev.target.value) cmpToggle(ev.target.value); });
 document.addEventListener('focusin', function (ev) { var t = ev.target; if (t && t.hasAttribute && t.hasAttribute('data-tip')) { var r = t.getBoundingClientRect(); showTip(t, r.left + r.width / 2, r.bottom); } });
 document.addEventListener('focusout', function () { hideTip(); if (PENDING) setTimeout(function () { if (PENDING && !typing()) { compute(); render(); } }, 80); if (SOC.stale) setTimeout(function () { if (SOC.stale && !typing()) socRepaint(); }, 120); });
