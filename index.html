@@ -387,6 +387,31 @@ tr[hidden] { display: none; }
 .t.mk td, .t.mk th { padding-left: 8px; padding-right: 8px; }
 .t.mk td.nm { max-width: 230px; }
 .mkbar input { width: 100%; }
+/* risk, hedge and options pages */
+.t.db tr.grp th { text-align: left; padding: 7px 10px; font: 700 12px/1.3 var(--f-ui); letter-spacing: 0.09em; text-transform: uppercase; color: var(--ink); background: var(--well); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); box-shadow: inset 3px 0 0 var(--brass); }
+.t.db tr.grp th small { font: 500 12px var(--f-mono); letter-spacing: 0; text-transform: none; color: var(--ink-2); margin-left: 8px; }
+.t.db td:first-child, .t.db th:first-child { padding-left: 10px; }
+.t.db tbody tr:not(.grp):hover td { background: var(--panel); }
+.t.db tr.on td { background: var(--panel); }
+.t.db tr.on td:first-child { box-shadow: inset 3px 0 0 var(--brass); }
+.t.db tr[data-act] { cursor: pointer; }
+.t.db td.name { white-space: normal; min-width: 260px; }
+.t.rk input[type="number"], .t.db input[type="number"] { width: 62px; padding: 3px 6px; }
+.t.rk tr.off td { color: var(--muted); }
+.t.rk td.name small { max-width: 46ch; }
+.t.chain th.c, .t.chain td.c { text-align: center; }
+.t.chain td.strike { font-weight: 700; background: var(--well); }
+.t.chain td.itm { background: var(--panel); }
+.t.chain tr.on td.strike { box-shadow: inset 0 0 0 1px var(--brass); }
+.t.chain th:first-child, .t.chain td:first-child { text-align: right; padding-left: 10px; }
+.chart .mark { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.chart text.marklab { fill: var(--muted); }
+.source.pick p { max-width: 90ch; }
+.t.chain th.c:first-child, .t.chain th.c { text-align: center; }
+.t.db td small { white-space: nowrap; }
+.t.db td.name small { white-space: normal; }
+.t.db.hg td.name { min-width: 300px; max-width: 430px; }
+.t.rk td.name.l small { max-width: 52ch; }
 
 </style>
 </head>
@@ -400,7 +425,7 @@ tr[hidden] { display: none; }
     <div class="status" id="status" aria-live="polite"></div>
   </header>
   <nav class="tabs" id="tabs" aria-label="Views">
-    <a href="#book">Book</a><a href="#risk">Risk</a><a href="#sizing">Sizing</a><a href="#performance">Performance</a><a href="#currency">Currency</a><a href="#scenarios">Scenarios</a><a href="#optimizer">Optimizer</a><span class="brk" aria-hidden="true"></span><a href="#fund">Fund</a><a href="#markets">Markets</a><a href="#trade">Trade</a><a href="#research">Research</a><a href="#tasks">Tasks</a><span class="brk" aria-hidden="true"></span><a href="#platform">Platform</a><a href="#strategies">Strategies</a><a href="#desk">PM desk</a><a href="#factors">Factors</a><a href="#glossary">Glossary</a></nav>
+    <a href="#book">Book</a><a href="#risk">Risk</a><a href="#sizing">Sizing</a><a href="#performance">Performance</a><a href="#currency">Currency</a><a href="#scenarios">Scenarios</a><a href="#optimizer">Optimizer</a><span class="brk" aria-hidden="true"></span><a href="#fund">Fund</a><a href="#markets">Markets</a><a href="#frisk">Fund risk</a><a href="#hedge">Hedge</a><a href="#options">Options</a><a href="#trade">Trade</a><a href="#research">Research</a><a href="#tasks">Tasks</a><span class="brk" aria-hidden="true"></span><a href="#platform">Platform</a><a href="#strategies">Strategies</a><a href="#desk">PM desk</a><a href="#factors">Factors</a><a href="#glossary">Glossary</a></nav>
   <main id="view"></main>
   <footer>Claudia Securities is the name of this calculator, not a registered firm. It runs a simplified factor model on assumptions you can edit. It is not investment advice, and its numbers are estimates that can be badly wrong in a crisis.</footer>
 </div>
@@ -1104,6 +1129,7 @@ D.METHOD.push(['The platform page', 'Each sample pod is a list of positions with
 D.LIMITS.push('The platform is an illustration. The pods, their sample books, the assumed Sharpe ratios, the fee terms and the drawdown rules are hand-typed assumptions and do not describe any real fund. Financing squeezes, the risk that sinks relative-value pods, are not in the model.');
 D.METHOD.push(['The society desk', 'The desk is a list of records: trades, price updates, money paid in or out, research ideas and tasks. The page rebuilds everything from that list each time, so nothing is stored as a total that could drift. The fund is kept in one home currency; a trade in another currency is converted at the rate on the day and valued afterwards at the latest rate the desk knows. Each name runs a separate book inside the fund, kept at average cost, so a sale closes that person’s own position first. Positions are valued at a live price where a free public feed exists and otherwise at the last trade or the last price someone recorded. The comparison with an index asks what the fund would be worth had it moved exactly like the index from the same start, and leaves out money paid in or taken out. For an idea or a task, the newest record wins. Where the records live depends on where the page is opened: in a private store inside Claude that only invited members can read, or in the one browser being used.']);
 D.METHOD.push(['Live quotes and charts', 'On the society’s website the Markets page reads a price sheet the society keeps. For each ticker the sheet holds the latest price, the move since the previous close, the highest and lowest price of the last 52 weeks, and a year of daily closing prices, all supplied by Google Finance. Prices can be up to 20 minutes behind the market and are read again every minute while a desk page is open. A chart draws those daily closes and ends on the latest price. Inside Claude the page cannot reach the sheet, so live quotes and charts appear on the website only.']);
+D.METHOD.push(['Fund risk, hedges and option prices', 'These three pages work from a year of daily prices for every ticker on the price sheet. Fund risk follows Fama and French: each holding’s moves, in the fund’s currency, are regressed on a set of shared factors, and what is left over is the holding’s own, or idiosyncratic, risk. The official factor files cannot be read by a web page, so each factor is the return of a fund you can trade, or one fund less another: the S&P 500 for the market, small less large companies for size, value less growth shares, quality and momentum funds less the market, government bonds for interest rates, high-yield less government bonds for credit, an oil fund, and each foreign currency against the fund’s own. Moves are measured over two trading days so that markets which close at different hours line up. Fund risk is the factor part, from the fund’s loadings and how the factors move together, plus each holding’s own risk, assumed unrelated to the others. The bad-case figure assumes a bell curve. The hedge menu measures how each other ticker has moved with the position: the hedge ratio is the slope of one on the other, and the swings removed is their correlation squared. Option prices everywhere are from the Black-Scholes formula with the share’s measured volatility, no dividends, and a flat interest rate. They are not quotes and ignore the extra that markets charge for protection against falls. Expected results and chances of profit assume the share’s log return follows a bell curve around the return you type in.']);
 D.LIMITS.push('The society fund is pretend money and an honour system. Prices on trades are whatever the person typed, shares, bonds, options and futures have no automatic price feed, and bond interest, financing and trading costs are ignored. Dividends count only when someone records them. Options are held at the price typed, with no model behind them. No order is ever sent to a broker, Polymarket or Kalshi.');
 D.GLOSSARY.push({ g: 'Running a society fund', items: [
   ['benchmark', 'Benchmark', 'The index a fund is measured against, such as the S&P 500, which tracks 500 large US companies. Beating it means the fund did better than simply buying the whole market.'],
@@ -2256,6 +2282,211 @@ E.deskCompact = function (recs) {
 };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
+/* Orrery engine, part four: risk, hedges and option strategies for the society desk.
+   Pure functions on plain numbers: no DOM, no network. Price histories arrive from a sheet anyone could edit,
+   so every figure is checked before it is used. */
+(function (root) {
+'use strict';
+var E = root.OrreryEngine;
+function fin(x) { return typeof x === 'number' && isFinite(x); }
+
+/* Several price histories on one calendar, as returns over `span` trading days.
+   series: { id: { dates: ['YYYY-MM-DD', ...] oldest first, vals: [...] } }.
+   A market that was shut reuses its last price for up to five days, so different holidays do not lose the week. */
+E.rAlign = function (series, ids, span, maxDays) {
+  span = span > 0 ? Math.floor(span) : 1;
+  var set = {}, have = [];
+  ids.forEach(function (id) { var s = series[id]; if (s && s.dates && s.dates.length > span + 1 && have.indexOf(id) < 0) { have.push(id); s.dates.forEach(function (d) { set[d] = 1; }); } });
+  var cal = Object.keys(set).filter(function (d) { var w = new Date(d + 'T00:00:00Z').getUTCDay(); return w >= 1 && w <= 5; }).sort(); // currencies and coins quote at weekends; shares do not, so weekends are left out and Monday carries the move
+  if (maxDays > 0 && cal.length > maxDays) cal = cal.slice(cal.length - maxDays);
+  var T = cal.length, R = {}, P = {};
+  have.forEach(function (id) {
+    var s = series[id], map = {}, px = new Array(T), r = new Array(T), last = NaN, age = 99, t;
+    for (var i = 0; i < s.dates.length; i++) map[s.dates[i]] = s.vals[i];
+    for (t = 0; t < T; t++) {
+      var v = map[cal[t]];
+      if (fin(v) && v > 0) { last = v; age = 0; } else age++;
+      px[t] = age <= 5 ? last : NaN;
+    }
+    for (t = 0; t < T; t++) { var x = t >= span && px[t] > 0 && px[t - span] > 0 ? px[t] / px[t - span] - 1 : NaN; r[t] = Math.abs(x) < 0.9 ? x : NaN; }
+    P[id] = px; R[id] = r;
+  });
+  return { dates: cal, R: R, P: P, span: span, ann: 252 / span };
+};
+/* Two return lists side by side: how many days both have, their variances, covariance and correlation. */
+E.rPair = function (a, b) {
+  var n = 0, sa = 0, sb = 0, i;
+  if (!a || !b) return null;
+  for (i = 0; i < a.length; i++) if (fin(a[i]) && fin(b[i])) { n++; sa += a[i]; sb += b[i]; }
+  if (n < 12) return null;
+  var ma = sa / n, mb = sb / n, va = 0, vb = 0, c = 0;
+  for (i = 0; i < a.length; i++) if (fin(a[i]) && fin(b[i])) { va += (a[i] - ma) * (a[i] - ma); vb += (b[i] - mb) * (b[i] - mb); c += (a[i] - ma) * (b[i] - mb); }
+  va /= n - 1; vb /= n - 1; c /= n - 1;
+  return { n: n, ma: ma, mb: mb, va: va, vb: vb, cov: c, corr: va > 0 && vb > 0 ? Math.max(-1, Math.min(1, c / Math.sqrt(va * vb))) : 0 };
+};
+/* Ordinary least squares with an intercept: y on the columns of X. Null when there is too little data or the columns repeat each other. */
+E.rOls = function (y, X) {
+  var k = X.length, rows = [], t, j, i;
+  for (t = 0; t < y.length; t++) { var ok = fin(y[t]); for (j = 0; ok && j < k; j++) ok = fin(X[j][t]); if (ok) rows.push(t); }
+  var n = rows.length; if (n < k + 12) return null;
+  var A = E.zeros(k + 1, k + 1), b = new Array(k + 1).fill(0), my = 0;
+  rows.forEach(function (t) {
+    var x = [1]; for (j = 0; j < k; j++) x.push(X[j][t]);
+    for (i = 0; i <= k; i++) { b[i] += x[i] * y[t]; for (j = 0; j <= k; j++) A[i][j] += x[i] * x[j]; }
+    my += y[t];
+  });
+  for (i = 1; i <= k; i++) A[i][i] *= 1 + 1e-9; // a whisker of ridge keeps near-copies from blowing up
+  var sol = E.solve(A, b); if (!sol || !sol.every(fin)) return null;
+  my /= n; var rss = 0, tss = 0;
+  rows.forEach(function (t) { var f = sol[0]; for (j = 0; j < k; j++) f += sol[j + 1] * X[j][t]; rss += (y[t] - f) * (y[t] - f); tss += (y[t] - my) * (y[t] - my); });
+  return { n: n, alpha: sol[0], beta: sol.slice(1), resVar: rss / Math.max(n - k - 1, 1), totVar: tss / (n - 1), r2: tss > 0 ? Math.max(0, 1 - rss / tss) : 0 };
+};
+/* A return list in the fund's home currency: the share's own move compounded with its currency's move. */
+function homeR(al, id, fx) {
+  var r = al.R[id], f = fx ? al.R[fx] : null; if (!r) return null; if (!f) return r;
+  return r.map(function (x, t) { return fin(x) && fin(f[t]) ? (1 + x) * (1 + f[t]) - 1 : NaN; });
+}
+function legsR(al, legs) { // a factor: a fund, or one fund less another
+  var out = null;
+  for (var i = 0; i < legs.length; i++) { var r = al.R[legs[i][0]]; if (!r) return null; var w = legs[i][1]; out = out ? out.map(function (x, t) { return x + w * r[t]; }) : r.map(function (x) { return w * x; }); }
+  return out;
+}
+/* The fund's risk, split between named factors and what is particular to each holding.
+   o: { series, holdings: [{ id, sid, fx, w }], factors: [{ id, legs }], span, maxDays, over: { id: { idio } }, scale: { factorId: multiplier on its volatility } }
+   w is the holding's value over the fund's value (negative for a short); sid is its row in `series`; fx is the row of its currency's rate into the home currency. */
+E.deskRisk = function (o) {
+  var span = o.span || 2, ids = [], over = o.over || {}, scale = o.scale || {};
+  o.holdings.forEach(function (h) { ids.push(h.sid); if (h.fx) ids.push(h.fx); });
+  o.factors.forEach(function (f) { f.legs.forEach(function (l) { ids.push(l[0]); }); });
+  var al = E.rAlign(o.series, ids, span, o.maxDays || 260), ann = al.ann;
+  var F = [], fdefs = [];
+  o.factors.forEach(function (f) { var r = legsR(al, f.legs); if (r && r.filter(fin).length >= 30) { F.push(r); fdefs.push(f); } });
+  var K = F.length, S = E.zeros(K, K), i, j;
+  var mult = fdefs.map(function (f) { return scale[f.id] > 0 ? scale[f.id] : 1; }); // "what if this factor were twice as wild": loadings stay, its swings grow
+  for (i = 0; i < K; i++) for (j = i; j < K; j++) { var p = E.rPair(F[i], F[j]); S[i][j] = S[j][i] = p ? p.cov * ann * mult[i] * mult[j] : 0; }
+  var rows = o.holdings.map(function (h) {
+    var y = homeR(al, h.sid, h.fx), fit = y && K ? E.rOls(y, F) : null, own = y ? E.rPair(y, y) : null, ov = over[h.id] || {};
+    var vol = own ? Math.sqrt(own.va * ann) : null, beta = fit ? fit.beta.slice() : new Array(K).fill(0);
+    var idio = fin(ov.idio) && ov.idio >= 0 ? ov.idio : (fit ? Math.sqrt(Math.max(fit.resVar, 0) * ann) : (vol !== null ? vol : 0.3)); // no history at all: assume 30% a year, and say so
+    return { id: h.id, w: h.w, n: fit ? fit.n : (own ? own.n : 0), fitted: !!fit, vol: vol, idio: idio, idioSet: fin(ov.idio) && ov.idio >= 0, r2: fit ? fit.r2 : null, alpha: fit ? fit.alpha * ann : null, beta: beta };
+  });
+  var b = new Array(K).fill(0); rows.forEach(function (h) { for (j = 0; j < K; j++) b[j] += h.w * h.beta[j]; });
+  var Sb = K ? E.matVec(S, b) : [], fVar = K ? Math.max(E.dot(b, Sb), 0) : 0, iVar = 0;
+  rows.forEach(function (h) { iVar += h.w * h.w * h.idio * h.idio; });
+  var tot = fVar + iVar;
+  rows.forEach(function (h) { var c = h.w * h.w * h.idio * h.idio; for (j = 0; j < K; j++) c += h.w * h.beta[j] * Sb[j]; h.contrib = tot > 0 ? c / tot : 0; h.own = tot > 0 ? h.w * h.w * h.idio * h.idio / tot : 0; });
+  var factors = fdefs.map(function (f, k) { return { id: f.id, vol: Math.sqrt(Math.max(S[k][k], 0)), expo: b[k], contrib: tot > 0 ? b[k] * Sb[k] / tot : 0 }; });
+  // the check: what today's holdings would have done on each past day
+  var d1 = E.rAlign(o.series, ids, 1, o.maxDays || 260), hr = o.holdings.map(function (h) { return homeR(d1, h.sid, h.fx); }), gross = 0, path = [], rp = [], dates = [];
+  o.holdings.forEach(function (h) { gross += Math.abs(h.w); });
+  for (var t = 1; t < d1.dates.length; t++) {
+    var x = 0, seen = 0;
+    for (i = 0; i < hr.length; i++) if (hr[i] && fin(hr[i][t])) { x += o.holdings[i].w * hr[i][t]; seen += Math.abs(o.holdings[i].w); }
+    if (gross > 0 && seen >= 0.8 * gross) { rp.push(x); dates.push(d1.dates[t]); }
+  }
+  var hist = null;
+  if (rp.length >= 30) {
+    var m = rp.reduce(function (s, x) { return s + x; }, 0) / rp.length, v = rp.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (rp.length - 1), sorted = rp.slice().sort(function (a, c) { return a - c; });
+    var lvl = 1, peak = 1, dd = 0; rp.forEach(function (x) { lvl *= 1 + x; path.push(lvl); if (lvl > peak) peak = lvl; if (lvl / peak - 1 < dd) dd = lvl / peak - 1; });
+    hist = { n: rp.length, vol: Math.sqrt(v * 252), q05: sorted[Math.floor(0.05 * (sorted.length - 1))], q01: sorted[Math.floor(0.01 * (sorted.length - 1))], worst: sorted[0], best: sorted[sorted.length - 1], maxDD: dd, dates: dates, path: path, total: lvl - 1 };
+  }
+  return { n: al.dates.length, span: span, K: K, factorIds: fdefs.map(function (f) { return f.id; }), cov: S, expo: b, factors: factors, holdings: rows, vol: Math.sqrt(tot), factorShare: tot > 0 ? fVar / tot : 0, idioShare: tot > 0 ? iVar / tot : 0, hist: hist };
+};
+/* What the fund would make or lose if each factor moved by the given amount, holding everything else still. */
+E.deskStress = function (risk, shocks) { var x = 0; risk.factorIds.forEach(function (id, k) { if (fin(shocks[id])) x += risk.expo[k] * shocks[id]; }); return x; };
+
+/* For one long position, how well shorting each candidate would offset it.
+   o: { series, sid, fx, cands: [{ id, sid, fx }], span, maxDays }. Both sides are measured in the home currency.
+   ratio is the money to short per 1 of the long held; cut is the share of the position's swings that goes away. */
+E.hedgeScan = function (o) {
+  var ids = [o.sid]; if (o.fx) ids.push(o.fx);
+  o.cands.forEach(function (c) { ids.push(c.sid); if (c.fx) ids.push(c.fx); });
+  var al = E.rAlign(o.series, ids, o.span || 2, o.maxDays || 260), y = homeR(al, o.sid, o.fx), own = y ? E.rPair(y, y) : null;
+  if (!own) return null;
+  var out = [];
+  o.cands.forEach(function (c) {
+    if (c.sid === o.sid) return;
+    var x = homeR(al, c.sid, c.fx), p = x ? E.rPair(y, x) : null; if (!p || p.n < 40 || !(p.vb > 0)) return;
+    var beta = p.cov / p.vb;
+    out.push({ id: c.id, n: p.n, corr: p.corr, ratio: beta, cut: p.corr * p.corr, vol: Math.sqrt(p.vb * al.ann), volLeft: Math.sqrt(Math.max(p.va * (1 - p.corr * p.corr), 0) * al.ann) });
+  });
+  return { n: own.n, vol: Math.sqrt(own.va * al.ann), rows: out };
+};
+/* A share's own volatility over the last `days` trading days, as a yearly figure. */
+E.histVol = function (s, days) {
+  if (!s || !s.vals || s.vals.length < 12) return null;
+  var v = s.vals.slice(-(days + 1)), r = [], i;
+  for (i = 1; i < v.length; i++) if (v[i] > 0 && v[i - 1] > 0) { var x = Math.log(v[i] / v[i - 1]); if (Math.abs(x) < 0.7) r.push(x); }
+  if (r.length < 10) return null;
+  var m = r.reduce(function (a, c) { return a + c; }, 0) / r.length, q = r.reduce(function (a, c) { return a + (c - m) * (c - m); }, 0) / (r.length - 1);
+  return Math.sqrt(q * 252);
+};
+
+/* An option position, or shares with options: what it costs, the most it can make or lose, where it breaks even,
+   and its spread of outcomes if the share ends the period on a bell curve of log returns.
+   legs: [{ kind: 'S' | 'C' | 'P', k: strike, n: +bought / -sold, px: a quoted price, if there is one }]; S spot, sig yearly volatility,
+   r interest rate, mu the yearly return you expect from the share, T years to expiry. Everything is per one share. */
+E.stratEval = function (legs, S, sig, r, mu, T) {
+  if (!(S > 0) || !(sig > 0) || !(T > 0) || !legs.length) return null;
+  var L = legs.map(function (l) {
+    var o = { kind: l.kind, k: l.k, n: l.n, px: 0, delta: 1 };
+    if (l.kind !== 'S') { var q = E.bs(S, l.k, T, r, 0, sig, l.kind); o.model = q.price; o.px = fin(l.px) && l.px >= 0 ? l.px : q.price; o.delta = q.delta; }
+    return o;
+  });
+  if (!L.every(function (l) { return fin(l.n) && (l.kind === 'S' || l.k > 0); })) return null;
+  function pnl(x) { var s = 0; for (var i = 0; i < L.length; i++) { var l = L[i]; s += l.n * (l.kind === 'S' ? x - S : (l.kind === 'C' ? Math.max(x - l.k, 0) : Math.max(l.k - x, 0)) - l.px); } return s; }
+  var cost = 0, delta = 0, slope = 0;
+  L.forEach(function (l) { if (l.kind !== 'S') cost += l.n * l.px; delta += l.n * l.delta; if (l.kind !== 'P') slope += l.n; });
+  // the outcome is straight lines between strikes, so its extremes sit at zero, at a strike, or off to the right
+  var knots = [0].concat(L.filter(function (l) { return l.kind !== 'S'; }).map(function (l) { return l.k; })).sort(function (a, b) { return a - b; }), vals = knots.map(pnl);
+  var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), be = [], i;
+  for (i = 0; i + 1 < knots.length; i++) if (vals[i] * vals[i + 1] < 0) be.push(knots[i] + (knots[i + 1] - knots[i]) * (0 - vals[i]) / (vals[i + 1] - vals[i]));
+  var lastK = knots[knots.length - 1], lastV = vals[vals.length - 1];
+  if (Math.abs(slope) > 1e-9 && lastV * slope < 0) be.push(lastK - lastV / slope);
+  // outcomes: a fine grid of where the share could end, weighted by how likely each is
+  var sd = sig * Math.sqrt(T), drift = (mu - 0.5 * sig * sig) * T, pts = [], ev = 0, pop = 0, wsum = 0;
+  for (var z = -6; z <= 6.0001; z += 0.02) { var w = E.normPdf(z) * 0.02, x = S * Math.exp(drift + sd * z), p = pnl(x); pts.push([p, w]); ev += p * w; wsum += w; if (p > 1e-9) pop += w; }
+  ev /= wsum; pop /= wsum;
+  pts.sort(function (a, b) { return a[0] - b[0]; });
+  var acc = 0, q05 = pts[0][0], tail = 0, tw = 0;
+  for (i = 0; i < pts.length; i++) { if (acc + pts[i][1] / wsum > 0.05) { q05 = pts[i][0]; break; } acc += pts[i][1] / wsum; tail += pts[i][0] * pts[i][1]; tw += pts[i][1]; }
+  return { legs: L, cost: cost, delta: delta, maxLoss: slope < -1e-9 ? null : lo, maxGain: slope > 1e-9 ? null : hi, breakevens: be, ev: ev, pop: pop, q05: q05, cvar05: tw > 0 ? tail / tw : q05, pnl: pnl };
+};
+/* The call strike that pays for a put: sold against a held share, its premium equals the put's. Null if no strike below three times the price does. */
+E.collarStrike = function (S, kPut, sig, r, T) {
+  var put = E.bs(S, kPut, T, r, 0, sig, 'P').price, lo = S, hi = 3 * S;
+  if (!(put > 0) || E.bs(S, lo, T, r, 0, sig, 'C').price < put) return S;
+  if (E.bs(S, hi, T, r, 0, sig, 'C').price > put) return null;
+  for (var i = 0; i < 60; i++) { var mid = 0.5 * (lo + hi); if (E.bs(S, mid, T, r, 0, sig, 'C').price > put) lo = mid; else hi = mid; }
+  return 0.5 * (lo + hi);
+};
+/* Quoted option prices against the theory: each line's implied volatility, how far it sits from the curve drawn through its neighbours,
+   and whether a call and put at the same strike disagree with each other by more than their bid and ask allow.
+   rows: [{ k, cb, ca, pb, pa }] bids and asks; S spot, r rate, T years. */
+E.chainCheck = function (rows, S, r, T, refVol) {
+  if (!(S > 0) || !(T > 0)) return [];
+  function mid(b, a) { return b > 0 && a > 0 && a >= b ? 0.5 * (b + a) : null; }
+  var out = rows.filter(function (x) { return x && x.k > 0; }).map(function (x) {
+    var cm = mid(x.cb, x.ca), pm = mid(x.pb, x.pa), o = { k: x.k, cb: x.cb, ca: x.ca, pb: x.pb, pa: x.pa, cm: cm, pm: pm };
+    o.civ = cm !== null ? E.impliedVol(cm, S, x.k, T, r, 0, 'C') : null; o.piv = pm !== null ? E.impliedVol(pm, S, x.k, T, r, 0, 'P') : null;
+    o.iv = x.k >= S ? (o.civ !== null ? o.civ : o.piv) : (o.piv !== null ? o.piv : o.civ); // the side that is out of the money trades more and prices better
+    // a call less a put at one strike should equal the share less the discounted strike; outside the quotes on both sides, one of the four is stale or wrong
+    if (cm !== null && pm !== null) { var fair = S - x.k * Math.exp(-r * T), hiGap = x.ca - x.pb, loGap = x.cb - x.pa; o.parity = fair > hiGap + 0.003 * S ? fair - hiGap : (fair < loGap - 0.003 * S ? fair - loGap : 0); } else o.parity = null;
+    return o;
+  }).sort(function (a, b) { return a.k - b.k; });
+  // a smooth curve through the implied volatilities: a parabola in log-strike
+  var pts = out.filter(function (o) { return o.iv !== null; });
+  if (pts.length >= 5) {
+    var xs = pts.map(function (o) { return Math.log(o.k / S); }), A = E.zeros(3, 3), bb = [0, 0, 0];
+    pts.forEach(function (o, i) { var v = [1, xs[i], xs[i] * xs[i]]; for (var a = 0; a < 3; a++) { bb[a] += v[a] * o.iv; for (var c = 0; c < 3; c++) A[a][c] += v[a] * v[c]; } });
+    var sol = E.solve(A, bb);
+    if (sol && sol.every(fin)) pts.forEach(function (o, i) { o.fitIv = sol[0] + sol[1] * xs[i] + sol[2] * xs[i] * xs[i]; o.off = o.iv - o.fitIv; });
+  }
+  out.forEach(function (o) { o.rich = o.iv !== null && refVol > 0 ? o.iv / refVol - 1 : null; });
+  return out;
+};
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
 </script>
 <script>
 /* Orrery app: state, rendering, live sync. */
@@ -2332,7 +2563,7 @@ function defaults() {
     cls: {}, lim: { pos: 0.2, grp: 0.4, tvol: 0.2 }, perf: { lev: 'mix' }, base: 'USD', fx: {}, fxAt: null, map: {},
     plat: { nav: D.PLATFORM.nav, cap: {}, off: {}, skill: D.PLATFORM.skill, crowd: D.PLATFORM.crowd, cut: D.PLATFORM.cut, stop: D.PLATFORM.stop, bad: D.PLATFORM.bad, payout: D.PLATFORM.payout, pass: D.PLATFORM.pass, fee: D.PLATFORM.fee, hedge: 'off', you: 'off', sel: 'tmt' },
     desk: { hit: 0.53, win: 0.12, loss: 0.08, n: 60, size: 0.03, pa: 'NVDA', pb: 'AMD' },
-    fund: { tk: tkDefaults(), local: [], who: '', board: 'poly', q: '', idea: ideaDraft(), task: taskDraft(), rf: { stage: '', who: '' }, tf: { show: 'open' }, calc: { amt: '', ccy: '' }, cash: { kind: 'div', amt: '', note: '' }, cfg: null, paste: '', mk: '', mr: '6M', mq: '', ms: { k: '', d: 0 } } };
+    fund: { tk: tkDefaults(), local: [], who: '', board: 'poly', q: '', idea: ideaDraft(), task: taskDraft(), rf: { stage: '', who: '' }, tf: { show: 'open' }, calc: { amt: '', ccy: '' }, cash: { kind: 'div', amt: '', note: '' }, cfg: null, paste: '', mk: '', mr: '6M', mq: '', ms: { k: '', d: 0 }, rk: { use: {}, scale: {}, idio: {}, shock: {}, conf: '95', hz: '21', extra: '', add: { id: '', amt: '' } }, hg: { id: '', amt: '', hz: '3', mu: '', short: '', vol: '', r: '', cut: '50', sort: 'eff', pick: '' }, op: { id: '', exp: '', vol: '', r: '', mu: '', strat: 'pput' } } };
 }
 var KINDS = { STK: 1, OPT: 1, OTHER: 1, BOND: 1, FUT: 1, FX: 1, CUSTOM: 1 }, ISO = /^\d{4}-\d{2}-\d{2}$/;
 function cleanCcy(c) { c = String(c || 'USD').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3); return c.length === 3 ? c : 'USD'; }
@@ -3474,7 +3705,7 @@ var GAMMA = 'https://gamma-api.polymarket.com', KALSHI = 'https://external-api.k
 var online = !window.claude; // inside Claude the page may not reach other sites
 function clip(x, n) { return typeof x === 'string' ? x.replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n) : ''; }
 function socRid() { var s = ''; while (s.length < 12) s += Math.random().toString(36).slice(2); return s.slice(0, 12); }
-function socView() { return S.view === 'fund' || S.view === 'markets' || S.view === 'trade' || S.view === 'research' || S.view === 'tasks'; }
+function socView() { return S.view === 'fund' || S.view === 'markets' || S.view === 'frisk' || S.view === 'hedge' || S.view === 'options' || S.view === 'trade' || S.view === 'research' || S.view === 'tasks'; }
 function fundRepo() {
   if (FUND.file.repo) return FUND.file.repo;
   var h = String(location.hostname || '');
@@ -3610,15 +3841,16 @@ function lockBuild(pass) {
 function pxRows(o) { // the sheet's answer -> a row for each ticker; every cell is checked
   var out = {}, order = [], rows = o && o.status === 'ok' && o.table && Array.isArray(o.table.rows) ? o.table.rows : null; if (!rows) return null;
   function num(x, hi) { var v = x && x.v; return fin(v) && v > 0 && v < hi ? v : null; }
-  rows.slice(0, 2000).forEach(function (r) {
+  var maxRow = 0;
+  rows.slice(0, 2000).forEach(function (r, idx) {
     var c = r && r.c ? r.c : [], t = c[0] && c[0].v, p = c[1] && c[1].v, s = c[2] && c[2].v, cc = c[5] && typeof c[5].v === 'string' ? c[5].v.trim().toUpperCase() : '', dv = c[6] && c[6].v;
     if (typeof t !== 'string' || !/^[A-Za-z0-9:.\-]{1,30}$/.test(t.trim()) || !fin(p) || !(p > 0) || !(p < 1e9)) return;
     var id = t.trim().toUpperCase(); if (out[id]) return;
     out[id] = { px: p, start: fin(s) && s > 0 && s < 1e9 ? s : null, name: clip(c[3] && c[3].v, 80), group: clip(c[4] && c[4].v, 40), ccy: /^[A-Z]{3}$/.test(cc) ? cc : '',
       day: fin(dv) && Math.abs(dv) < 95 ? dv / 100 : null, prev: num(c[7], 1e9), hi: num(c[8], 1e9), lo: num(c[9], 1e9), pe: num(c[11], 1e5), vol: num(c[12], 1e14) }; // the day's move arrives in per cent
-    order.push(id);
+    order.push(id); maxRow = idx + 1;
   });
-  return { rows: out, order: order };
+  return { rows: out, order: order, maxRow: maxRow };
 }
 function sheetGet(id, query) { // one read of the price sheet; resolves with the sheet's answer, or rejects
   var url = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(id) + '/gviz/tq?tqx=out:json&' + query;
@@ -3639,7 +3871,7 @@ function sheetGet(id, query) { // one read of the price sheet; resolves with the
 function pxLoad(force) {
   var id = FUND.cfg.feed; if (!online || !id || PXF.busy || (!force && Date.now() - PXF.tried < 60000)) return;
   PXF.busy = true; PXF.tried = Date.now();
-  function done(res) { PXF.busy = false; if (res && res.order.length) { var px = {}; res.order.forEach(function (k) { px[k] = res.rows[k].px; }); PXF.px = px; PXF.rows = res.rows; PXF.order = res.order; PXF.at = Date.now(); PXF.err = null; } else PXF.err = 'The price sheet could not be read, so prices are the last ones recorded.'; socRepaint(); }
+  function done(res) { PXF.busy = false; if (res && res.order.length) { var px = {}; res.order.forEach(function (k) { px[k] = res.rows[k].px; }); PXF.px = px; PXF.rows = res.rows; PXF.order = res.order; PXF.maxRow = res.maxRow; PXF.at = Date.now(); PXF.err = null; } else PXF.err = 'The price sheet could not be read, so prices are the last ones recorded.'; socRepaint(); }
   function read(cols) { return sheetGet(id, 'headers=1&tq=' + encodeURIComponent('select ' + cols)).then(function (o) { var px = pxRows(o); if (!px || !px.order.length) throw new Error('empty'); return px; }); }
   read('A,B,C,D,E,F,G,H,I,J,K,L,M').then(null, function () { return read('A,B,C,D,E,F'); }).then(done, function () { done(null); }); // an older sheet has only the first six columns
 }
@@ -3939,7 +4171,7 @@ function socChart(b, ser) {
 function benchRows() {
   var base = FUND.cfg.base, out = [];
   PXF.order.forEach(function (id) {
-    var r = PXF.rows[id]; if (!r.group || !(r.start > 0)) return;
+    var r = PXF.rows[id]; if (!r.group || !(r.start > 0) || /^(Risk factors|Hedging tools)$/.test(r.group)) return; // those rows feed the risk and hedge pages, not the scoreboard
     var own = r.px / r.start - 1, c = r.ccy === 'GBX' ? 'GBP' : (r.ccy || base), conv = 1; // pence and pounds move together
     if (c !== base) { var f = PXF.rows['CURRENCY:' + c + base]; conv = f && f.start > 0 ? f.px / f.start : null; }
     out.push({ id: id, name: r.name || id, group: r.group, ccy: c, own: own, home: conv === null ? null : (1 + own) * conv - 1 });
@@ -4580,6 +4812,366 @@ function mkFilter() { // hide the lines that do not match what is typed, without
   close(); var st = $('mk-count'); if (st) st.textContent = q ? shown + ' of ' + total : String(total);
 }
 
+/* ---------- the society desk: fund risk, a hedge menu for one position, and options ---------- */
+var HALL = { feed: '', at: 0, tried: 0, busy: false, err: null }; // every ticker's year of daily prices, read in one go
+var XY = {}, PLUSMINUS = '±'; // charts with a number along the bottom, kept for the pointer
+function histAll() { // one read brings every ticker's daily prices; it is kept for ten minutes
+  var feed = FUND.cfg.feed;
+  if (PXH.feed !== feed) { PXH.feed = feed; PXH.cols = null; PXH.colsP = null; PXH.data = {}; PXH.busy = {}; PXH.err = {}; HALL.at = 0; }
+  if (!online || !feed || HALL.busy || !PXF.order.length || (HALL.at && HALL.feed === feed && Date.now() - HALL.at < 600000) || (!HALL.at && Date.now() - HALL.tried < 60000)) return;
+  HALL.busy = true; HALL.tried = Date.now(); HALL.feed = feed;
+  var pairs = Math.min(HISTN, (PXF.maxRow || PXF.order.length) + 8); // a few to spare, in case the sheet has gaps
+  sheetGet(feed, 'headers=1&range=' + colName(HIST0) + '1:' + colName(HIST0 + 2 * pairs - 1) + '400').then(function (o) {
+    if (FUND.cfg.feed !== feed) return;
+    var cols = Array.isArray(o.table.cols) ? o.table.cols : [], rows = o.table.rows, n = 0, map = {};
+    for (var j = 0; j + 1 < cols.length && j < 2 * HISTN; j += 2) {
+      var lab = cols[j] && typeof cols[j].label === 'string' ? cols[j].label.trim().split(/\s+/)[0].toUpperCase() : '';
+      if (!/^[A-Z0-9:.\-]{1,30}$/.test(lab) || map[lab] !== undefined) continue;
+      var dates = [], vals = [], last = '';
+      for (var i = 0; i < rows.length && i < 800; i++) {
+        var c = rows[i] && rows[i].c ? rows[i].c : [], d = histDay(c[j] && c[j].v), v = c[j + 1] && c[j + 1].v;
+        if (!d || !fin(v) || !(v > 0) || !(v < 1e9) || d <= last) continue;
+        dates.push(d); vals.push(v); last = d;
+      }
+      if (dates.length >= 2) { PXH.data[lab] = { dates: dates, vals: vals }; map[lab] = j; n++; }
+    }
+    if (!n) throw new Error('empty');
+    if (!PXH.cols) PXH.cols = map;
+    HALL.at = Date.now(); HALL.err = null; HALL.busy = false; socRepaint();
+  }).then(null, function () { HALL.busy = false; HALL.err = 'The price sheet did not send its daily prices, so this page has nothing to measure yet.'; socRepaint(); });
+}
+function sKey(id) { return String(id).replace(/[^A-Za-z0-9]/g, '_'); }
+function numOr(x, d) { var v = parseFloat(x); return fin(v) ? v : d; }
+function ccyOfRow(id) { var r = PXF.rows[id], c = r && r.ccy ? r.ccy : ''; return c === 'GBX' ? 'GBP' : c; }
+function fxSid(ccy) { var k = 'CURRENCY:' + ccy + FUND.cfg.base; return ccy && ccy !== FUND.cfg.base && PXH.data[k] ? k : null; }
+function deskNames(b) { // plain names for tickers, and which of them the fund holds
+  var names = {}, held = {};
+  b.positions.forEach(function (p) { if (Math.abs(p.qty) > 1e-9) { var k = bareTicker(p.meta.id); if (p.meta.k === 'STK') held[k] = p; if (p.meta.name && p.meta.name.toUpperCase() !== p.meta.id) names[k] = p.meta.name; } });
+  b.desk.state.ideas.forEach(function (x) { if (x.idea.name) names[bareTicker(x.idea.id)] = x.idea.name; });
+  return { names: names, held: held, of: function (id) { var r = PXF.rows[id]; return (r && r.name) || names[bareTicker(id)] || id; } };
+}
+function deskGate(title, lede, b) { // these pages need the price sheet and its daily prices; say why when they are missing
+  var h = '<section class="sec"><h2>' + title + '</h2><p class="lede">' + lede + '</p>' + socBanner(b), why = '';
+  if (!online) why = 'This page works from the society’s price sheet, which the page can only reach on the society’s website.';
+  else if (!FUND.cfg.feed) why = 'This desk has no price sheet yet, so there is nothing to measure.';
+  else if (!PXF.order.length) why = PXF.err ? 'This page will fill in once the price sheet can be read.' : 'Reading prices…';
+  else if (!HALL.at) why = HALL.err ? HALL.err : 'Reading a year of daily prices for every ticker…';
+  return why ? h + '<p class="note">' + esc(why) + '</p></section>' : '';
+}
+function shareIds() { return PXF.order.filter(function (id) { return !/^CURRENCY:/.test(id) && PXH.data[id]; }); } // everything on the sheet with a price history, bar exchange rates
+function moneyL(v, ccy) { return (v < 0 ? MINUS : '') + px(Math.abs(v)) + (ccy ? ' ' + esc(ccyShort(ccy)) : ''); }
+function f2(v) { return (v < -0.004999 ? MINUS : '') + Math.abs(v).toFixed(2); } // a loading or a delta, with a proper minus sign
+function opx(v) { return fin(v) ? px(v < 0.005 ? 0 : v) : DASH; } // an option price: nothing trades below a penny
+function sgn(v, f) { return (v > 0 ? '+' : (v < 0 ? MINUS : '')) + f(Math.abs(v)); }
+
+/* a chart with prices along the bottom: used for what an option position pays at each closing price */
+function xyChart(id, xs, lines, o) {
+  var W = 780, H = o.h || 280, m = { l: 62, r: 20, t: 14, b: 34 }, n = xs.length, lo = Infinity, hi = -Infinity;
+  lines.forEach(function (ln) { ln.vals.forEach(function (v) { if (v < lo) lo = v; if (v > hi) hi = v; }); });
+  lo = Math.min(lo, 0); hi = Math.max(hi, 0);
+  var yt = ticks(lo, hi, 5), y0 = yt[0], y1 = yt[yt.length - 1], x0 = xs[0], x1 = xs[n - 1];
+  function X(v) { return m.l + (v - x0) / (x1 - x0) * (W - m.l - m.r); }
+  function Y(v) { return H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b); }
+  var s = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(o.label) + '">';
+  yt.forEach(function (v) { s += '<line class="' + (v === 0 ? 'zero' : 'grid') + '" x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + Y(v).toFixed(1) + '" y2="' + Y(v).toFixed(1) + '"/><text x="' + (m.l - 8) + '" y="' + (Y(v) + 4).toFixed(1) + '" text-anchor="end">' + o.fy(v) + '</text>'; });
+  ticks(x0, x1, 6).forEach(function (v) { if (v >= x0 && v <= x1) s += '<text x="' + X(v).toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle">' + o.fx(v) + '</text>'; });
+  (o.marks || []).forEach(function (mk) { if (mk.x > x0 && mk.x < x1) s += '<line class="mark" x1="' + X(mk.x).toFixed(1) + '" x2="' + X(mk.x).toFixed(1) + '" y1="' + m.t + '" y2="' + (H - m.b) + '"/><text class="marklab" x="' + (X(mk.x) + 5).toFixed(1) + '" y="' + (m.t + 11) + '">' + esc(mk.label) + '</text>'; });
+  lines.forEach(function (ln) { s += '<path class="' + ln.cls + '" d="' + ln.vals.map(function (v, j) { return (j ? 'L' : 'M') + X(xs[j]).toFixed(1) + ' ' + Y(v).toFixed(1); }).join(' ') + '"/>'; });
+  s += '<line class="cross" id="cross-' + id + '" x1="0" x2="0" y1="' + m.t + '" y2="' + (H - m.b) + '" visibility="hidden"/><rect class="hit" data-xy="' + id + '" x="' + m.l + '" y="' + m.t + '" width="' + (W - m.l - m.r) + '" height="' + (H - m.t - m.b) + '"/>';
+  XY[id] = { W: W, l: m.l, r: m.r, xs: xs, lines: lines, fx: o.fx, fy: o.fy, xname: o.xname };
+  return s + '</svg>';
+}
+function xyHover(el, ev) {
+  var t = XY[el.getAttribute('data-xy')]; if (!t) return;
+  var box = el.ownerSVGElement.getBoundingClientRect(), x = (ev.clientX - box.left) / box.width * t.W, n = t.xs.length;
+  var i = Math.max(0, Math.min(n - 1, Math.round((x - t.l) / (t.W - t.l - t.r) * (n - 1)))), cx = t.l + i / (n - 1) * (t.W - t.l - t.r), cross = $('cross-' + el.getAttribute('data-xy'));
+  if (cross) { cross.setAttribute('x1', cx); cross.setAttribute('x2', cx); cross.setAttribute('visibility', 'visible'); }
+  var tipEl = $('tip'); tipEl.textContent = '';
+  [t.xname + ' ' + t.fx(t.xs[i])].concat(t.lines.map(function (ln) { return ln.name + ': ' + t.fy(ln.vals[i]); })).forEach(function (txt, k) { var nd = document.createElement(k ? 'div' : 'b'); nd.textContent = txt; tipEl.appendChild(nd); });
+  tipEl.hidden = false;
+  var w = tipEl.offsetWidth; tipEl.style.left = Math.min(Math.max(8, ev.clientX + 14), window.innerWidth - w - 8) + 'px'; tipEl.style.top = Math.max(8, ev.clientY - tipEl.offsetHeight - 12) + 'px';
+}
+
+/* ---------- fund risk ---------- */
+var RISK_BASE = [
+  { id: 'MKT', name: 'Market', legs: [['INDEXSP:.INX', 1]], what: 'The US share market as a whole (the S&P 500). A loading of 1 means it moves one for one with the market.' },
+  { id: 'SMB', name: 'Size', legs: [['INDEXRUSSELL:RUT', 1], ['INDEXSP:.INX', -1]], what: 'Smaller companies less large ones (Russell 2000 less S&P 500).' },
+  { id: 'HML', name: 'Value', legs: [['NYSEARCA:IWD', 1], ['NYSEARCA:IWF', -1]], what: 'Cheap “value” shares less expensive “growth” shares.' },
+  { id: 'RMW', name: 'Quality', legs: [['BATS:QUAL', 1], ['INDEXSP:.INX', -1]], what: 'Steady, highly profitable companies less the market: a stand-in for Fama and French’s profitability factor.' },
+  { id: 'MOM', name: 'Momentum', legs: [['BATS:MTUM', 1], ['INDEXSP:.INX', -1]], what: 'Recent winners less the market.' },
+  { id: 'RATES', name: 'Interest rates', legs: [['NASDAQ:IEF', 1]], what: 'US government bonds of 7 to 10 years, which rise when interest rates fall.' },
+  { id: 'CREDIT', name: 'Credit', legs: [['NYSEARCA:HYG', 1], ['NASDAQ:IEF', -1]], what: 'Risky company bonds less government bonds: how nervous lenders are.' },
+  { id: 'OIL', name: 'Oil', legs: [['NYSEARCA:USO', 1]], what: 'The price of crude oil.' }];
+var RISK_STRESS = [
+  ['Shares fall 10%', { MKT: -0.10 }],
+  ['A sharp sell-off: shares down 20%, small companies and credit hit harder, bonds bid', { MKT: -0.20, SMB: -0.05, CREDIT: -0.06, RATES: 0.03 }],
+  ['Interest rates jump: bonds lose 5%, shares 3%', { RATES: -0.05, MKT: -0.03 }],
+  ['Oil up 25%', { OIL: 0.25 }],
+  ['Growth shares sell off: value beats growth by 8%, momentum loses 4%', { HML: 0.08, MOM: -0.04 }],
+  ['The pound rises 5% against the dollar and euro', { FXUSD: -0.05, FXEUR: -0.05 }]];
+function riskSetup(b) { // what the risk model needs from the desk: holdings with weights, and the factors that have data
+  var base = FUND.cfg.base, rk = S.fund.rk, hold = [], ccys = {};
+  b.positions.forEach(function (p) {
+    if (!(Math.abs(p.qty) > 1e-9) || !(b.nav > 0)) return;
+    var m = p.meta, sid = m.k === 'STK' ? mkFeedId(m.id) : (m.k === 'CRYPTO' && PXF.rows['CURRENCY:' + m.id + 'USD'] ? 'CURRENCY:' + m.id + 'USD' : ''), ccy = m.k === 'CRYPTO' ? 'USD' : (m.ccy === 'GBX' ? 'GBP' : m.ccy);
+    if (ccy && ccy !== base) ccys[ccy] = 1;
+    hold.push({ id: m.id, key: sKey(m.id), label: posName(m), sid: PXH.data[sid] ? sid : '', fx: fxSid(ccy), ccy: ccy, w: (p.qty < 0 ? -1 : 1) * Math.abs(p.exposure) / b.nav, value: (p.qty < 0 ? -1 : 1) * Math.abs(p.exposure) });
+  });
+  var all = RISK_BASE.map(function (f) { return { id: f.id, name: f.name, legs: f.legs, what: f.what }; });
+  uniq(Object.keys(ccys).concat(['USD', 'EUR'])).forEach(function (c) { if (c !== base) all.push({ id: 'FX' + c, name: (c === 'USD' ? 'US dollar' : (c === 'EUR' ? 'Euro' : c)), legs: [['CURRENCY:' + c + base, 1]], what: 'The ' + ccyPlain(c).replace(/s$/, '') + ' against the fund’s own currency. A holding priced in it carries a loading near 1.' }); });
+  if (rk.extra && PXH.data[rk.extra] && !/^CURRENCY:/.test(rk.extra)) all.push({ id: 'X', name: (PXF.rows[rk.extra] && PXF.rows[rk.extra].name) || rk.extra, legs: [[rk.extra, 1]], what: 'A factor you added: ' + rk.extra + '.' });
+  var have = all.filter(function (f) { return f.legs.every(function (l) { return PXH.data[l[0]]; }); });
+  return { hold: hold, all: have, on: have.filter(function (f) { return rk.use[f.id] !== false; }) };
+}
+function riskRun(su, extraHold) {
+  var rk = S.fund.rk, over = {}, scale = {};
+  su.hold.forEach(function (h) { var v = numOr(rk.idio[h.key], NaN); if (fin(v) && v >= 0 && v <= 500) over[h.id] = { idio: v / 100 }; });
+  su.all.forEach(function (f) { var v = numOr(rk.scale[f.id], NaN); if (fin(v) && v > 0 && v <= 20) scale[f.id] = v; });
+  return E.deskRisk({ series: PXH.data, holdings: su.hold.concat(extraHold || []), factors: su.on, span: 2, maxDays: 260, over: over, scale: scale });
+}
+function vFrisk() {
+  fundConfig(); fundStale();
+  if (socWaiting()) return socWaitPage('Fund risk');
+  var gate = siteGate('Fund risk'); if (gate) return gate;
+  pxLoad(false);
+  var b = fundData(), cfg = FUND.cfg, lede = 'How much the fund can swing, and why: how much comes from the market and other shared factors, and how much is particular to each holding. Change any assumption to see what it does.';
+  histAll();
+  var wait = deskGate('Fund risk', lede, b); if (wait) return wait;
+  var rk = S.fund.rk, su = riskSetup(b), R = riskRun(su), conf = rk.conf === '99' ? 0.99 : 0.95, z = conf === 0.99 ? 2.326 : 1.645, hz = { '1': 1, '5': 5, '21': 21 }[rk.hz] || 21, hzName = { 1: 'one day', 5: 'one week', 21: 'one month' }[hz];
+  var varPct = z * R.vol * Math.sqrt(hz / 252), mkt = R.factorIds.indexOf('MKT') >= 0 ? R.expo[R.factorIds.indexOf('MKT')] : null, top = R.holdings.slice().sort(function (x, y) { return y.contrib - x.contrib; })[0];
+  var h = '<section class="sec"><h2>Fund risk</h2><p class="lede">' + lede + '</p>' + socBanner(b);
+  if (!su.hold.length) return h + '<p class="note">The fund is all cash, so it has no market risk. Place a trade and this page fills in.</p></section>';
+  h += figs([
+    { k: 'Volatility', v: pct(R.vol, 1), s: 'how far the fund typically swings in a year' },
+    { k: 'Bad ' + (hz === 1 ? 'day' : (hz === 5 ? 'week' : 'month')), v: fm(-varPct * b.nav), c: 'neg', s: 'a loss this big about ' + (conf === 0.99 ? '1 time in 100' : '1 time in 20') + ' (' + pct(varPct, 1) + ' of the fund)' },
+    { k: 'Shared factors', v: pct(R.factorShare, 0), s: 'of the risk; ' + pct(R.idioShare, 0) + ' is particular to the holdings' },
+    { k: 'Market loading', v: mkt === null ? DASH : f2(mkt), s: mkt === null ? 'market factor is switched off' : 'a 10% market fall costs about ' + fm(Math.abs(mkt) * 0.1 * b.nav) },
+    { k: 'Biggest risk', v: top ? esc(bareTicker(top.id)) : DASH, s: top ? pct(top.contrib, 0) + ' of the fund’s risk' : '' }]) +
+    '<div class="controls"><div class="field"><span>How sure</span>' + seg('rkconf', 'fund.rk.conf', [['95', '1 in 20'], ['99', '1 in 100']], conf === 0.99 ? '99' : '95') + '</div><div class="field"><span>Over</span>' + seg('rkhz', 'fund.rk.hz', [['1', 'A day'], ['5', 'A week'], ['21', 'A month']], String(hz)) + '</div></div></section>';
+  // factors
+  var maxC = Math.max.apply(null, R.factors.map(function (f) { return Math.abs(f.contrib); }).concat([R.idioShare, 1e-9]));
+  h += '<section class="sec"><h2>Where the risk comes from</h2><p class="lede">Each holding’s moves over the last year are split into the part explained by shared factors and the part that is its own. This is the Fama and French approach, with funds you can trade standing in for their factors.</p>' +
+    '<div class="tw"><table class="t tight rk"><thead><tr><th class="l">Use</th><th class="l">Factor</th><th>Fund loading</th><th>Factor volatility</th><th>Scale it</th><th>Share of fund risk</th><th>Shock it by</th><th>Fund makes</th></tr></thead><tbody>' +
+    su.all.map(function (f) {
+      var k = R.factorIds.indexOf(f.id), row = k >= 0 ? R.factors[k] : null, sh = numOr(rk.shock[f.id], NaN), pl = row && fin(sh) ? row.expo * sh / 100 * b.nav : null;
+      return '<tr' + (row ? '' : ' class="off"') + '><td class="l"><input type="checkbox" id="rk-on-' + f.id + '" data-set="fund.rk.use.' + f.id + '"' + (rk.use[f.id] !== false ? ' checked' : '') + ' aria-label="Use the ' + esc(f.name) + ' factor"></td><td class="name l">' + esc(f.name) + '<small>' + esc(f.what) + '</small></td>' +
+        '<td>' + (row ? f2(row.expo) : DASH) + '</td><td>' + (row ? pct(row.vol, 1) : DASH) + '</td>' +
+        '<td><input type="number" step="0.1" min="0.1" max="20" id="rk-sc-' + f.id + '" data-set="fund.rk.scale.' + f.id + '" value="' + esc(rk.scale[f.id] || '') + '" placeholder="1" aria-label="Multiply the volatility of ' + esc(f.name) + '"></td>' +
+        '<td>' + (row ? pct(row.contrib, 1) + meter(Math.abs(row.contrib) / maxC * (row.contrib < 0 ? -1 : 1)) : DASH) + '</td>' +
+        '<td><input type="number" step="1" id="rk-sh-' + f.id + '" data-set="fund.rk.shock.' + f.id + '" value="' + esc(rk.shock[f.id] || '') + '" placeholder="%" aria-label="Shock to ' + esc(f.name) + ', in per cent"></td><td class="' + (pl === null ? '' : pnlCls(pl)) + '">' + (pl === null ? DASH : fm(pl, true)) + '</td></tr>';
+    }).join('') +
+    '<tr><td></td><td class="name l">The holdings’ own risk<small>What is left once the factors are taken out: company news, in short. Also called idiosyncratic risk. Spreading money over more holdings shrinks it.</small></td><td>' + DASH + '</td><td>' + DASH + '</td><td></td><td>' + pct(R.idioShare, 1) + meter(R.idioShare / maxC) + '</td><td></td><td></td></tr>';
+  var custom = 0, any = false; su.on.forEach(function (f) { var sh = numOr(rk.shock[f.id], NaN); if (fin(sh)) { any = true; custom += R.expo[R.factorIds.indexOf(f.id)] * sh / 100; } });
+  h += '<tr class="sum"><td></td><td class="name l">The whole fund</td><td></td><td>' + pct(R.vol, 1) + '</td><td></td><td>100%</td><td class="l">' + (any ? 'your shocks together' : '') + '</td><td class="' + (any ? pnlCls(custom * b.nav) : '') + '">' + (any ? fm(custom * b.nav, true) : DASH) + '</td></tr></tbody></table></div>' +
+    '<div class="controls"><label class="field wide"><span>Add a factor of your own</span><select id="rk-extra" data-set="fund.rk.extra"><option value="">None</option>' + shareIds().map(function (id) { return '<option value="' + esc(id) + '"' + (id === rk.extra ? ' selected' : '') + '>' + esc(((PXF.rows[id].name || '') + ' ' + id).trim()) + '</option>'; }).join('') + '</select></label></div>' +
+    '<p class="note">A loading is how much the fund moves when the factor moves 1%. A negative share means that exposure offsets the others. “Scale it” asks what happens if a factor becomes that many times as volatile. A shock is a one-off move you type in, in per cent. Measured on two-day moves over ' + R.n + ' trading days, so that markets which close at different hours line up.</p></section>';
+  // holdings
+  var names = deskNames(b), maxH = Math.max.apply(null, R.holdings.map(function (x) { return Math.abs(x.contrib); }).concat([1e-9]));
+  h += '<section class="sec"><h2>Holding by holding</h2><div class="tw"><table class="t tight rk"><thead><tr><th class="l">Holding</th><th>Weight</th><th>Volatility</th><th>Explained</th>' + R.factorIds.map(function (id) { var f = su.on.filter(function (x) { return x.id === id; })[0]; return '<th' + tip([f.name, f.what]) + '>' + esc(f.name.split(' ')[0]) + '</th>'; }).join('') + '<th>Own risk</th><th>Set it</th><th>Share of fund risk</th></tr></thead><tbody>' +
+    R.holdings.map(function (x, i) {
+      var hd = su.hold[i];
+      return '<tr><td class="name">' + mkLink(hd.id, hd.label) + '<small>' + esc(names.of(hd.sid || hd.id) !== hd.label ? names.of(hd.sid || hd.id) : '') + (x.fitted ? '' : (hd.sid ? ' too little history to split' : ' no price history: risk assumed')) + '</small></td><td>' + pct(x.w, 1) + '</td><td>' + (x.vol === null ? DASH : pct(x.vol, 0)) + '</td><td>' + (x.r2 === null ? DASH : pct(x.r2, 0)) + '</td>' +
+        x.beta.map(function (v) { return '<td class="' + (Math.abs(v) < 0.1 ? 'dim' : '') + '">' + (x.fitted ? f2(v) : DASH) + '</td>'; }).join('') +
+        '<td>' + pct(x.idio, 0) + '</td><td><input type="number" step="1" min="0" max="500" id="rk-id-' + hd.key + '" data-set="fund.rk.idio.' + hd.key + '" value="' + esc(rk.idio[hd.key] || '') + '" placeholder="%" aria-label="Own risk of ' + esc(hd.label) + ', per cent a year"></td><td>' + pct(x.contrib, 1) + meter(Math.abs(x.contrib) / maxH * (x.contrib < 0 ? -1 : 1)) + '</td></tr>';
+    }).join('') + '</tbody></table></div><p class="note">Explained is how much of the holding’s movement the factors account for. Own risk is the yearly volatility of the rest; type a figure under “Set it” to use your own view, for instance before results or a drug trial. Loadings near zero are greyed. A loading is an estimate from one year of prices and can be well off for a share that has changed.</p></section>';
+  // stress tests
+  h += '<section class="sec two"><div class="col"><h2>Stress tests</h2><div class="tw"><table class="t tight"><thead><tr><th class="l">If this happened</th><th>The fund makes</th><th>Of the fund</th></tr></thead><tbody>' +
+    RISK_STRESS.map(function (sc) { var x = E.deskStress(R, sc[1]); return '<tr><td class="txt l">' + esc(sc[0]) + '</td><td class="' + pnlCls(x * b.nav) + '">' + fm(x * b.nav, true) + '</td><td class="' + retCls(x) + '">' + pct(x, 1, true) + '</td></tr>'; }).join('') +
+    '</tbody></table></div><p class="note">Each line moves the named factors and leaves everything else still, so it shows the factor part only: a holding’s own bad news comes on top. For your own scenario, type shocks into the table above.</p></div>';
+  // what if
+  var ad = rk.add, addId = PXH.data[ad.id] ? ad.id : '', amt = numOr(ad.amt, NaN), wi = '';
+  if (addId && fin(amt) && amt !== 0 && b.nav > 0) {
+    var c2 = ccyOfRow(addId), R2 = riskRun(su, [{ id: '+' + addId, sid: addId, fx: fxSid(c2), w: amt / b.nav }]), nw = R2.holdings[R2.holdings.length - 1], v2 = z * R2.vol * Math.sqrt(hz / 252), m2 = R2.factorIds.indexOf('MKT') >= 0 ? R2.expo[R2.factorIds.indexOf('MKT')] : null;
+    wi = '<div class="tw"><table class="t tight"><thead><tr><th class="l"></th><th>Now</th><th>With it</th><th>Change</th></tr></thead><tbody>' +
+      '<tr><td class="l txt">Volatility</td><td>' + pct(R.vol, 1) + '</td><td>' + pct(R2.vol, 1) + '</td><td class="' + retCls(R.vol - R2.vol) + '">' + pct(R2.vol - R.vol, 1, true) + '</td></tr>' +
+      '<tr><td class="l txt">Bad ' + (hz === 1 ? 'day' : (hz === 5 ? 'week' : 'month')) + '</td><td>' + fm(-varPct * b.nav) + '</td><td>' + fm(-v2 * b.nav) + '</td><td class="' + pnlCls((varPct - v2) * b.nav) + '">' + fm((varPct - v2) * b.nav, true) + '</td></tr>' +
+      (m2 !== null && mkt !== null ? '<tr><td class="l txt">Market loading</td><td>' + f2(mkt) + '</td><td>' + f2(m2) + '</td><td>' + sgn(m2 - mkt, function (v) { return v.toFixed(2); }) + '</td></tr>' : '') +
+      '<tr><td class="l txt">Its share of fund risk</td><td>' + DASH + '</td><td>' + pct(nw.contrib, 1) + '</td><td></td></tr></tbody></table></div><p class="note">' + (R2.vol < R.vol ? 'It would lower the fund’s risk: it offsets what the fund already holds.' : 'It would add to the fund’s risk.') + (nw.fitted ? '' : ' There is too little history for this ticker, so its risk is assumed.') + '</p>';
+  }
+  h += '<div class="col"><h2>What if we add a position</h2><div class="controls"><label class="field wide"><span>Ticker</span><select id="rk-add-id" data-set="fund.rk.add.id"><option value="">Choose one</option>' + shareIds().map(function (id) { return '<option value="' + esc(id) + '"' + (id === addId ? ' selected' : '') + '>' + esc((id + ' ' + (PXF.rows[id].name || names.names[bareTicker(id)] || '')).trim()) + '</option>'; }).join('') + '</select></label>' +
+    '<label class="field"><span>Amount, ' + esc(cfg.base) + '</span><input type="number" step="any" id="rk-add-amt" data-set="fund.rk.add.amt" value="' + esc(ad.amt) + '" placeholder="500, or -500 to short"></label></div>' + (wi || '<p class="note">Pick anything on the price sheet, a share, a bond fund or an index, and an amount. A minus sign means selling it short. Nothing is traded: this only shows what it would do to the fund’s risk.</p>') + '</div></section>';
+  // the check against history
+  if (R.hist) h += '<section class="sec"><h2>The check: today’s holdings over the past year</h2>' + figs([
+      { k: 'Volatility that way', v: pct(R.hist.vol, 1), s: 'the factor split above says ' + pct(R.vol, 1) },
+      { k: 'Worst day', v: pct(R.hist.worst, 1, true), c: 'neg', s: fm(R.hist.worst * b.nav, true) + ' on today’s fund' },
+      { k: '1 day in 20', v: pct(R.hist.q05, 1, true), c: 'neg', s: 'was worse than this' },
+      { k: 'Deepest fall', v: pct(R.hist.maxDD, 1, true), c: 'neg', s: 'from a high to the low after it' },
+      { k: 'Over the year', v: pct(R.hist.total, 1, true), c: retCls(R.hist.total), s: R.hist.n + ' trading days' }]) +
+    tsChart('rkhist', R.hist.dates, [{ name: 'Today’s holdings', vals: R.hist.path.map(function (v) { return v * 100; }), cls: 'l1' }], { h: 240, label: 'What today’s holdings would have been worth over the past year, starting at 100', fmt: function (v) { return v.toFixed(0); }, rel: true }) +
+    '<p class="note">This holds today’s weights fixed and replays the last year, cash included, in ' + esc(ccyPlain(cfg.base)) + '. It needs no model, so it is a check on the factor figures: if the two volatilities are far apart, trust this one. It is not the fund’s actual record, which is on the Fund page.</p></section>';
+  return h;
+}
+
+/* ---------- a hedge menu for one position ---------- */
+var HEDGE_OPTS = [ // option hedges on the share itself; strikes as a fraction of today's price
+  { id: 'put95', name: 'Buy a put 5% below the price', legs: function (S) { return [{ kind: 'P', k: 0.95 * S, n: 1 }]; }, what: 'Insurance: below the strike the loss stops. Costs the premium whatever happens.' },
+  { id: 'put90', name: 'Buy a put 10% below the price', legs: function (S) { return [{ kind: 'P', k: 0.90 * S, n: 1 }]; }, what: 'Cheaper insurance that starts paying later.' },
+  { id: 'spread', name: 'Put spread: buy the 5%-below put, sell the 20%-below put', legs: function (S) { return [{ kind: 'P', k: 0.95 * S, n: 1 }, { kind: 'P', k: 0.80 * S, n: -1 }]; }, what: 'Covers a fall from 5% to 20% for less money. Below that you are exposed again.' },
+  { id: 'collar', name: 'Collar: buy the 5%-below put, sell a call that pays for it', legs: function (S, sig, r, T) { var kc = E.collarStrike(S, 0.95 * S, sig, r, T); return kc ? [{ kind: 'P', k: 0.95 * S, n: 1 }, { kind: 'C', k: kc, n: -1 }] : null; }, what: 'Free insurance, paid for by giving up gains above the call’s strike.' },
+  { id: 'call', name: 'Sell a call 5% above the price', legs: function (S) { return [{ kind: 'C', k: 1.05 * S, n: -1 }]; }, what: 'Takes in premium, which cushions a small fall. No protection against a large one, and gains are capped.' }];
+function hedgeKind(id) { var r = PXF.rows[id], g = r ? r.group : ''; return /^CURRENCY:/.test(id) || g === 'Cash and bonds' || /:(IEF|TLT|HYG|USO|GLD)$/.test(id) ? 'macro' : (g ? 'fund' : 'peer'); } // currency, bonds and commodities; a fund or index; or another company
+function hedgeRows(b, sel, V, o) { // every hedge on the menu for a position worth V in the fund's currency, with what it costs and what it leaves
+  var r = PXF.rows[sel], S0 = r.px, ccy = ccyOfRow(sel), fx = fxSid(ccy), base = FUND.cfg.base;
+  var dup = {}; dup[bareTicker(sel)] = 1;
+  var cands = PXF.order.filter(function (id) { var k = bareTicker(id); if (id === sel || !PXH.data[id] || (/^CURRENCY:/.test(id) ? id !== 'CURRENCY:' + ccy + base : dup[k])) return false; dup[k] = 1; return true; }).map(function (id) { return { id: id, sid: id, fx: /^CURRENCY:/.test(id) ? null : fxSid(ccyOfRow(id)) }; });
+  var scan = E.hedgeScan({ series: PXH.data, sid: sel, fx: fx, cands: cands, span: 2, maxDays: 260 }); if (!scan) return null;
+  var sig = o.vol > 0 ? o.vol : scan.vol, T = o.T, mu = o.mu, k = V / S0;
+  var lone = E.stratEval([{ kind: 'S', n: 1 }], S0, sig, o.r, mu, T), ev0 = lone.ev * k, q0 = lone.q05 * k, rows = [];
+  function logn(m, s) { return { ev: V * (Math.exp(m * T) - 1), q: V * (Math.exp((m - 0.5 * s * s) * T - 1.645 * s * Math.sqrt(T)) - 1) }; } // a hedged pair, treated as one position with a lower return and a lower volatility
+  HEDGE_OPTS.forEach(function (hd) {
+    var legs = hd.legs(S0, sig, o.r, T); if (!legs) return;
+    var res = E.stratEval([{ kind: 'S', n: 1 }].concat(legs), S0, sig, o.r, mu, T); if (!res) return;
+    rows.push({ key: hd.id, type: 'opt', name: hd.name, what: hd.what, strikes: legs.map(function (l) { return (l.n > 0 ? 'buy ' : 'sell ') + (l.kind === 'P' ? 'put ' : 'call ') + qpx(l.k); }).join(', '), cost: res.cost * k, cut: null, ev: res.ev * k, q: res.q05 * k, floor: res.maxLoss === null ? null : res.maxLoss * k, res: res });
+  });
+  var names = deskNames(b);
+  scan.rows.forEach(function (x) {
+    if (!(x.corr > 0.2) || !(x.ratio > 0) || !(x.vol > 0.03) || !(x.cut >= 0.05)) return; // it has to move with the position, and to move at all
+    var kind = hedgeKind(x.id), isFx = /^CURRENCY:/.test(x.id) && !PXF.rows[x.id].group, out = logn(mu - x.ratio * (isFx ? 0 : o.muShort), x.volLeft * (sig / scan.vol));
+    rows.push({ key: x.id, type: kind, name: names.of(x.id), id: x.id, short: V * x.ratio, cost: 0, cut: x.cut, corr: x.corr, ev: out.ev, q: out.q, floor: null });
+  });
+  rows.forEach(function (x) { x.gave = ev0 - x.ev; x.saved = x.q - q0; x.eff = x.saved > 0.0005 * V ? (x.gave > 0.0005 * V ? x.saved / x.gave : Infinity) : 0; });
+  return { sig: sig, hist: scan.vol, n: scan.n, ev0: ev0, q0: q0, rows: rows, lone: lone, k: k, S: S0, ccy: ccy };
+}
+function vHedge() {
+  fundConfig(); fundStale();
+  if (socWaiting()) return socWaitPage('Hedge');
+  var gate = siteGate('Hedge'); if (gate) return gate;
+  pxLoad(false);
+  var b = fundData(), cfg = FUND.cfg, lede = 'Pick a position and see every way on the price sheet to protect it: options on the share itself, a short in a similar company, a sector or index fund, or its currency. Each line shows what the hedge costs and what it leaves you with.';
+  histAll();
+  var wait = deskGate('Hedge', lede, b); if (wait) return wait;
+  var hg = S.fund.hg, names = deskNames(b), ids = shareIds(), heldIds = ids.filter(function (id) { return names.held[bareTicker(id)]; }), seen = {};
+  heldIds = heldIds.filter(function (id) { var k = bareTicker(id); if (seen[k]) return false; seen[k] = 1; return true; });
+  var sel = PXH.data[hg.id] && PXF.rows[hg.id] ? hg.id : (heldIds[0] || ids.filter(function (id) { return !PXF.rows[id].group; })[0] || ids[0]);
+  var h = '<section class="sec"><h2>Hedge</h2><p class="lede">' + lede + '</p>' + socBanner(b);
+  if (!sel) return h + '<p class="note">Nothing on the price sheet has a price history yet.</p></section>';
+  var p = names.held[bareTicker(sel)] || null, V = p ? Math.abs(p.exposure) : Math.max(numOr(hg.amt, 1000), 1), months = { '1': 1, '2': 2, '3': 3, '6': 6 }[hg.hz] || 3, T = months / 12;
+  var idea = b.desk.state.ideas.filter(function (x) { return bareTicker(x.idea.id) === bareTicker(sel); })[0], up = idea ? upside(PXF.rows[sel].px, idea.idea.exit) : null;
+  var muDef = up !== null && up > -0.5 && up < 3 ? Math.round(up * 100) : 8, mu = numOr(hg.mu, muDef) / 100, muShort = numOr(hg.short, 6) / 100, rate = numOr(hg.r, 4) / 100, cutWant = ({ '25': 0.25, '50': 0.5, '75': 0.75 })[hg.cut] || 0.5;
+  var M = hedgeRows(b, sel, V, { T: T, mu: mu, muShort: muShort, r: rate, vol: numOr(hg.vol, NaN) / 100 });
+  h += '<div class="controls"><label class="field wide"><span>Position</span><select id="hg-id" data-set="fund.hg.id">' + (heldIds.length ? '<optgroup label="The fund holds">' + heldIds.map(function (id) { return '<option value="' + esc(id) + '"' + (id === sel ? ' selected' : '') + '>' + esc(id + ' ' + (names.of(id) !== id ? names.of(id) : '')) + '</option>'; }).join('') + '</optgroup>' : '') +
+    '<optgroup label="Anything else on the price sheet">' + ids.filter(function (id) { return heldIds.indexOf(id) < 0; }).map(function (id) { return '<option value="' + esc(id) + '"' + (id === sel ? ' selected' : '') + '>' + esc(id + ' ' + (names.of(id) !== id ? names.of(id) : '')) + '</option>'; }).join('') + '</optgroup></select></label>' +
+    (p ? '' : '<label class="field"><span>Size, ' + esc(cfg.base) + '</span><input type="number" step="any" min="1" id="hg-amt" data-set="fund.hg.amt" value="' + esc(hg.amt) + '" placeholder="1000"></label>') +
+    '<div class="field"><span>Protect it for</span>' + seg('hghz', 'fund.hg.hz', [['1', '1 month'], ['2', '2'], ['3', '3'], ['6', '6']], String(months)) + '</div>' +
+    '<label class="field"><span>You expect it to return, % a year</span><input type="number" step="1" id="hg-mu" data-set="fund.hg.mu" value="' + esc(hg.mu) + '" placeholder="' + muDef + '"></label>' +
+    '<label class="field"><span>What you short returns, % a year</span><input type="number" step="1" id="hg-short" data-set="fund.hg.short" value="' + esc(hg.short) + '" placeholder="6"></label>' +
+    '<label class="field"><span>Volatility to use, % a year</span><input type="number" step="1" min="1" id="hg-vol" data-set="fund.hg.vol" value="' + esc(hg.vol) + '" placeholder="' + (M ? Math.round(M.hist * 100) : '') + '"></label></div>';
+  if (!M) return h + '<p class="note">There is too little price history for ' + esc(sel) + ' to measure a hedge.</p></section>';
+  h += figs([
+    { k: p ? 'The fund holds' : 'Position', v: fm(V), s: esc(names.of(sel)) + (p ? '' : ', not held: a what-if') },
+    { k: 'Volatility', v: pct(M.sig, 0), s: 'a year' + (numOr(hg.vol, NaN) > 0 ? ', your figure; measured ' + pct(M.hist, 0) : ', measured over ' + M.n + ' days') },
+    { k: 'Expected gain', v: fm(M.ev0, true), c: pnlCls(M.ev0), s: 'over ' + months + (months === 1 ? ' month' : ' months') + ' at ' + pct(mu, 0) + ' a year' + (up !== null && hg.mu === '' ? ', from the research target' : '') },
+    { k: 'Bad case', v: fm(M.q0, true), c: 'neg', s: 'unhedged: 1 time in 20 it is worse than this' }]) + '</section>';
+  // the pick
+  var want = -M.q0 * cutWant, ok = M.rows.filter(function (x) { return x.saved >= want; }).sort(function (x, y) { return y.ev - x.ev; }), best = ok[0];
+  var sortKey = { eff: function (x) { return x.eff; }, cut: function (x) { return x.saved; }, ev: function (x) { return x.ev; } }[hg.sort] || function (x) { return x.eff; };
+  function doText(x) { return x.type === 'opt' ? esc(x.name) + '<small>' + esc(x.strikes) + ' · ' + esc(x.what) + '</small>' : 'Short ' + fm(x.short) + ' of ' + mkLink(x.id, x.name) + '<small>' + esc(x.id) + ' · correlation ' + x.corr.toFixed(2) + (x.type === 'macro' && /^CURRENCY:/.test(x.id) ? ' · removes the currency risk only' : '') + '</small>'; }
+  h += '<section class="sec"><h2>The hedge menu</h2><div class="controls"><div class="field"><span>Cut the bad case by at least</span>' + seg('hgcut', 'fund.hg.cut', [['25', 'A quarter'], ['50', 'Half'], ['75', 'Three quarters']], String(Math.round(cutWant * 100))) + '</div>' +
+    '<div class="field"><span>Order each group by</span>' + seg('hgsort', 'fund.hg.sort', [['eff', 'Cheapest protection'], ['cut', 'Most protection'], ['ev', 'Most gain kept']], hg.sort || 'eff') + '</div></div>' +
+    '<div class="source pick"><p>' + (best ? '<b>Cheapest on this list that does it:</b> ' + (best.type === 'opt' ? esc(best.name.charAt(0).toLowerCase() + best.name.slice(1)) : 'short ' + fm(best.short) + ' of ' + esc(best.name)) + '. The bad case goes from ' + fm(M.q0, true) + ' to ' + fm(best.q, true) + ', and you keep ' + fm(best.ev, true) + ' of the ' + fm(M.ev0, true) + ' expected gain.' : '<b>Nothing on this list cuts the bad case by that much.</b> Try a smaller cut, a shorter time, or sell some of the position.') + '</p></div>';
+  var can = socCanWrite() && !shared(), groups = [['opt', 'Options on the share itself', 'priced by formula from its volatility: no quotes'], ['peer', 'Pair trades: short a company that moves with it', ''], ['fund', 'Sector funds and indices', ''], ['macro', 'Currency, bonds and commodities', '']];
+  h += '<div class="tw"><table class="t tight db hg"><thead><tr><th class="l">Hedge</th><th>Cost now</th><th>Swings removed</th><th>Bad case</th><th>Cut by</th><th>Expected gain</th><th>Given up</th><th>Cut per 1 given up</th><th></th></tr></thead><tbody>' + groups.map(function (g) {
+    var rows = M.rows.filter(function (x) { return x.type === g[0]; }).sort(function (x, y) { return sortKey(y) - sortKey(x); }).slice(0, g[0] === 'peer' ? 8 : 6); if (!rows.length) return '';
+    return '<tr class="grp"><th colspan="9" class="l">' + esc(g[1]) + ' <small>' + rows.length + (g[2] ? ' · ' + esc(g[2]) : '') + '</small></th></tr>' + rows.map(function (x) {
+      return '<tr class="' + (best && x.key === best.key ? 'on' : '') + '"' + (x.type === 'opt' ? ' data-act="hg-pick" data-id="' + x.key + '"' : '') + '><td class="name">' + doText(x) + '</td><td>' + (x.cost ? fm(x.cost, true) + '<small>' + pct(Math.abs(x.cost) / V, 1) + ' of it</small>' : 'none') + '</td>' +
+        '<td>' + (x.cut === null ? DASH : pct(x.cut, 0)) + '</td><td class="neg">' + fm(x.q, true) + (x.floor !== null && x.type === 'opt' ? '<small>at worst ' + fm(x.floor, true) + '</small>' : '') + '</td><td class="' + pnlCls(x.saved) + '">' + (x.saved > 0 ? pct(x.saved / -M.q0, 0) : (x.saved < -0.0005 * V ? 'worse' : DASH)) + '</td>' +
+        '<td class="' + pnlCls(x.ev) + '">' + fm(x.ev, true) + '</td><td>' + (x.gave > 0.0005 * V ? fm(x.gave) : (x.gave < -0.0005 * V ? 'adds ' + fm(-x.gave) : 'none')) + '</td><td>' + (x.eff === Infinity ? 'free' : (x.eff > 0 ? x.eff.toFixed(1) : DASH)) + '</td>' +
+        '<td>' + (x.type !== 'opt' && can ? '<button class="btn sm" data-act="hg-ticket" data-id="' + esc(x.id) + '" data-amt="' + x.short.toFixed(2) + '">Ticket</button>' : '') + '</td></tr>';
+    }).join('');
+  }).join('') + '</tbody></table></div><p class="note">Bad case is the result that 1 period in 20 would be worse than. Swings removed is how much of the position’s ups and downs the short offsets, from how the two have moved together over the last year. Gain given up is expected gain lost to the hedge: an option’s cost, a capped upside, or the return of whatever you short. Cut per 1 given up divides the bad case removed by that: higher is cheaper protection. Option prices here come from the Black-Scholes formula and the volatility above, not from a market, so treat them as a guide to the order of cost. A short that moved with the position last year may not next year.</p></section>';
+  // what the chosen option hedge pays
+  var optRows = M.rows.filter(function (x) { return x.type === 'opt'; }), pick = optRows.filter(function (x) { return x.key === hg.pick; })[0] || (best && best.type === 'opt' ? best : optRows[0]);
+  if (pick) {
+    var xs = [], a = [], c = []; for (var i = 0; i <= 80; i++) { var x = M.S * (0.6 + 0.01 * i); xs.push(x); a.push(M.lone.pnl(x) * M.k); c.push(pick.res.pnl(x) * M.k); }
+    h += '<section class="sec"><h2>What it pays: ' + esc(pick.name.charAt(0).toLowerCase() + pick.name.slice(1)) + '</h2><div class="legend"><span><i class="ln"></i>With the hedge</span><span><i class="ln ref"></i>The position alone</span></div>' +
+      xyChart('hgpay', xs, [{ name: 'The position alone', vals: a, cls: 'lref' }, { name: 'With the hedge', vals: c, cls: 'l1' }], { h: 280, label: 'Profit or loss at the end of the period for each closing price, with and without the hedge', fx: function (v) { return qpx(v); }, fy: function (v) { return fm(v, true); }, xname: 'Closes at', marks: [{ x: M.S, label: 'now' }] }) +
+      '<p class="note">Profit or loss on the position in ' + months + (months === 1 ? ' month' : ' months') + ' for each price the share could close at' + (M.ccy && M.ccy !== cfg.base ? ', before any change in the exchange rate' : '') + '. Click another option line in the menu to draw it.</p></section>';
+  }
+  return h;
+}
+function hgTicket(id, amt) { // start a short-sale ticket for a hedge
+  var r = PXF.rows[id], k = S.fund.tk = tkDefaults(), a = parseFloat(amt); if (!r) return;
+  k.k = 'STK'; k.side = 'S'; k.id = id; k.name = r.name || ''; k.ccy = ccyOfRow(id) || 'USD'; k.px = String(r.px); k.src = 'price sheet'; k.by = 'amt'; if (a > 0) k.amt = String(Math.round(a * 100) / 100); k.note = 'Hedge';
+  FUND.msg = null; save(); location.hash = 'trade';
+}
+
+/* ---------- options: a priced chain and the standard strategies ---------- */
+var OPT_STRATS = [
+  { id: 'call', name: 'Long call', legs: function (S, d) { return [{ kind: 'C', k: S, n: 1 }]; }, what: 'The right to buy at the strike. You pay the premium and gain if the share rises well above it.', use: 'You expect a rise and want a known, limited loss.' },
+  { id: 'put', name: 'Long put', legs: function (S, d) { return [{ kind: 'P', k: S, n: 1 }]; }, what: 'The right to sell at the strike. Gains if the share falls.', use: 'You expect a fall, or want insurance without owning the share.' },
+  { id: 'cc', name: 'Covered call', legs: function (S, d) { return [{ kind: 'S', n: 1 }, { kind: 'C', k: S + 2 * d, n: -1 }]; }, what: 'Own the share and sell a call above the price. You collect premium and give up gains past the strike.', use: 'You hold it, expect little movement and want income.' },
+  { id: 'pput', name: 'Protective put', legs: function (S, d) { return [{ kind: 'S', n: 1 }, { kind: 'P', k: S - 2 * d, n: 1 }]; }, what: 'Own the share and buy a put below the price: insurance with a floor.', use: 'You want to keep the upside through a risky stretch.' },
+  { id: 'collar', name: 'Collar', legs: function (S, d) { return [{ kind: 'S', n: 1 }, { kind: 'P', k: S - 2 * d, n: 1 }, { kind: 'C', k: S + 2 * d, n: -1 }]; }, what: 'Own the share, buy a put below and sell a call above. The call pays for most of the put.', use: 'Cheap protection when you would be happy to sell higher anyway.' },
+  { id: 'csp', name: 'Cash-secured put', legs: function (S, d) { return [{ kind: 'P', k: S - 2 * d, n: -1 }]; }, what: 'Sell a put below the price and keep cash ready to buy. You are paid to wait for a lower entry.', use: 'You would like to own it cheaper.' },
+  { id: 'bull', name: 'Bull call spread', legs: function (S, d) { return [{ kind: 'C', k: S, n: 1 }, { kind: 'C', k: S + 4 * d, n: -1 }]; }, what: 'Buy a call and sell a higher one. Cheaper than a call alone, with the gain capped.', use: 'You expect a moderate rise.' },
+  { id: 'bear', name: 'Bear put spread', legs: function (S, d) { return [{ kind: 'P', k: S, n: 1 }, { kind: 'P', k: S - 4 * d, n: -1 }]; }, what: 'Buy a put and sell a lower one. A cheaper bet on, or hedge against, a moderate fall.', use: 'You expect a moderate fall.' },
+  { id: 'straddle', name: 'Long straddle', legs: function (S, d) { return [{ kind: 'C', k: S, n: 1 }, { kind: 'P', k: S, n: 1 }]; }, what: 'Buy a call and a put at the same strike. Gains from a big move either way.', use: 'Before news that could send it sharply up or down.' },
+  { id: 'strangle', name: 'Long strangle', legs: function (S, d) { return [{ kind: 'C', k: S + 2 * d, n: 1 }, { kind: 'P', k: S - 2 * d, n: 1 }]; }, what: 'Like a straddle with strikes either side of the price: cheaper, and needs a bigger move.', use: 'You expect a large move and want to pay less for it.' },
+  { id: 'sstrangle', name: 'Short strangle', legs: function (S, d) { return [{ kind: 'C', k: S + 3 * d, n: -1 }, { kind: 'P', k: S - 3 * d, n: -1 }]; }, what: 'Sell a call above and a put below. You keep the premium if the share stays between them.', use: 'You expect calm. The loss if you are wrong has no limit.' },
+  { id: 'fly', name: 'Butterfly', legs: function (S, d) { return [{ kind: 'C', k: S - 2 * d, n: 1 }, { kind: 'C', k: S, n: -2 }, { kind: 'C', k: S + 2 * d, n: 1 }]; }, what: 'Buy one call below, sell two at the price, buy one above. Pays most if the share finishes where it is now.', use: 'You expect it to go nowhere, and want the loss limited.' },
+  { id: 'condor', name: 'Iron condor', legs: function (S, d) { return [{ kind: 'P', k: S - 4 * d, n: 1 }, { kind: 'P', k: S - 2 * d, n: -1 }, { kind: 'C', k: S + 2 * d, n: -1 }, { kind: 'C', k: S + 4 * d, n: 1 }]; }, what: 'Sell a put and a call either side of the price, and buy further ones as protection. Keeps the premium in a range.', use: 'You expect calm and want the loss capped.' },
+  { id: 'rr', name: 'Risk reversal', legs: function (S, d) { return [{ kind: 'P', k: S - 2 * d, n: -1 }, { kind: 'C', k: S + 2 * d, n: 1 }]; }, what: 'Sell a put to pay for a call. Behaves like owning the share, for little money down.', use: 'You are confident of a rise and accept the downside.' }];
+function optStep(S) { var raw = S * 0.025, steps = [0.25, 0.5, 1, 2.5, 5, 10, 25, 50, 100, 250, 500, 1000], best = steps[0]; steps.forEach(function (s) { if (Math.abs(Math.log(s / raw)) < Math.abs(Math.log(best / raw))) best = s; }); return best; }
+function optExpiries() { // the third Friday of each of the next months, at least a week away
+  var out = [], now = new Date(), y = now.getUTCFullYear(), m = now.getUTCMonth();
+  for (var i = 0; out.length < 6 && i < 9; i++) {
+    var d = new Date(Date.UTC(y, m + i, 1)), first = (5 - d.getUTCDay() + 7) % 7 + 1, f = new Date(Date.UTC(y, m + i, first + 14));
+    if (f.getTime() - now.getTime() > 6 * 86400000) out.push(f.toISOString().slice(0, 10));
+  }
+  return out;
+}
+function vOptions() {
+  fundConfig(); fundStale();
+  if (socWaiting()) return socWaitPage('Options');
+  var gate = siteGate('Options'); if (gate) return gate;
+  pxLoad(false);
+  var b = fundData(), cfg = FUND.cfg, lede = 'Option prices for any share on the price sheet, worked out from how much the share has actually been moving, and the standard strategies built from them.';
+  histAll();
+  var wait = deskGate('Options', lede, b); if (wait) return wait;
+  var op = S.fund.op, names = deskNames(b), ids = shareIds(), sel = PXH.data[op.id] && PXF.rows[op.id] ? op.id : (PXH.data[S.fund.hg.id] && PXF.rows[S.fund.hg.id] && !/^CURRENCY:/.test(S.fund.hg.id) ? S.fund.hg.id : (ids.filter(function (id) { return names.held[bareTicker(id)]; })[0] || ids[0]));
+  var h = '<section class="sec"><h2>Options</h2><p class="lede">' + lede + '</p>' + socBanner(b);
+  if (!sel) return h + '<p class="note">Nothing on the price sheet has a price history yet.</p></section>';
+  var r = PXF.rows[sel], S0 = r.px, ccy = r.ccy, exps = optExpiries(), exp = exps.indexOf(op.exp) >= 0 ? op.exp : exps[1] || exps[0], T = Math.max(E.yearsTo(exp, Date.now()), 1 / 365), daysTo = Math.round(T * 365);
+  var v20 = E.histVol(PXH.data[sel], 20), v60 = E.histVol(PXH.data[sel], 60), v250 = E.histVol(PXH.data[sel], 250), sig = numOr(op.vol, NaN) > 0 ? numOr(op.vol, NaN) / 100 : (v60 || v250 || 0.3), rate = numOr(op.r, 4) / 100, mu = numOr(op.mu, 8) / 100, d = optStep(S0), atm = Math.round(S0 / d) * d;
+  h += '<div class="controls"><label class="field wide"><span>Share</span><select id="op-id" data-set="fund.op.id">' + ids.map(function (id) { return '<option value="' + esc(id) + '"' + (id === sel ? ' selected' : '') + '>' + esc(id + ' ' + (names.of(id) !== id ? names.of(id) : '')) + '</option>'; }).join('') + '</select></label>' +
+    '<label class="field"><span>Expiry</span><select id="op-exp" data-set="fund.op.exp">' + exps.map(function (x) { return '<option value="' + x + '"' + (x === exp ? ' selected' : '') + '>' + esc(fmtDate(x)) + '</option>'; }).join('') + '</select></label>' +
+    '<label class="field"><span>Volatility, % a year</span><input type="number" step="1" min="1" id="op-vol" data-set="fund.op.vol" value="' + esc(op.vol) + '" placeholder="' + Math.round((v60 || v250 || 0.3) * 100) + '"></label>' +
+    '<label class="field"><span>Interest rate, %</span><input type="number" step="0.25" id="op-r" data-set="fund.op.r" value="' + esc(op.r) + '" placeholder="4"></label>' +
+    '<label class="field"><span>You expect it to return, % a year</span><input type="number" step="1" id="op-mu" data-set="fund.op.mu" value="' + esc(op.mu) + '" placeholder="8"></label></div>' +
+    figs([{ k: 'Price' + (ccy ? ', ' + esc(ccyShort(ccy)) : ''), v: qpx(S0), s: esc(names.of(sel)) },
+      { k: 'Volatility used', v: pct(sig, 0), s: numOr(op.vol, NaN) > 0 ? 'your figure' : 'its last 60 trading days' },
+      { k: 'It has been moving', v: (v20 ? pct(v20, 0) : DASH) + ' / ' + (v60 ? pct(v60, 0) : DASH) + ' / ' + (v250 ? pct(v250, 0) : DASH), s: 'a year, measured over 20 / 60 / 250 days' },
+      { k: 'Expiry', v: daysTo + ' days', s: esc(fmtDate(exp)) + ', the third Friday' },
+      { k: 'A typical move by then', v: PLUSMINUS + pct(sig * Math.sqrt(T), 0), s: PLUSMINUS + qpx(S0 * sig * Math.sqrt(T)) + ' either way, two times in three' }]).replace('<div class="figs">', '<div class="figs mkf">') + '</section>';
+  // the chain
+  var ks = []; for (var k = atm - 8 * d; k <= atm + 8 * d + 1e-9; k += d) if (k > 0) ks.push(+k.toFixed(4));
+  h += '<section class="sec"><h2>The chain: ' + esc(fmtDate(exp)) + '</h2><div class="tw"><table class="t tight chain"><thead><tr><th colspan="4" class="c">Calls: the right to buy</th><th class="c">Strike</th><th colspan="4" class="c">Puts: the right to sell</th></tr><tr><th>Price</th><th>Delta</th><th>Chance it pays</th><th>Per contract</th><th class="c">' + esc(ccyShort(ccy) || '') + '</th><th>Price</th><th>Delta</th><th>Chance it pays</th><th>Per contract</th></tr></thead><tbody>' +
+    ks.map(function (k) {
+      var c = E.bs(S0, k, T, rate, 0, sig, 'C'), p = E.bs(S0, k, T, rate, 0, sig, 'P'), z = (Math.log(k / S0) - (mu - 0.5 * sig * sig) * T) / (sig * Math.sqrt(T)), pc = 1 - E.normCdf(z);
+      return '<tr class="' + (Math.abs(k - atm) < 1e-9 ? 'on' : '') + '"><td class="' + (k < S0 ? 'itm' : '') + '">' + opx(c.price) + '</td><td class="' + (k < S0 ? 'itm' : '') + '">' + f2(c.delta) + '</td><td class="' + (k < S0 ? 'itm' : '') + '">' + pct(pc, 0) + '</td><td class="' + (k < S0 ? 'itm' : '') + '">' + px(c.price * 100) + '</td><td class="c strike">' + qpx(k) + '</td><td class="' + (k > S0 ? 'itm' : '') + '">' + opx(p.price) + '</td><td class="' + (k > S0 ? 'itm' : '') + '">' + f2(p.delta) + '</td><td class="' + (k > S0 ? 'itm' : '') + '">' + pct(1 - pc, 0) + '</td><td class="' + (k > S0 ? 'itm' : '') + '">' + px(p.price * 100) + '</td></tr>';
+    }).join('') + '</tbody></table></div><p class="note">These are formula prices (Black-Scholes), not quotes: what each option should cost if the share keeps moving as the volatility above says. They update with the share price. Delta is how much the option moves when the share moves 1. Chance it pays is the chance the share finishes beyond the strike, given the return you expect. One contract covers 100 shares. Shaded cells are options already worth exercising. Real quotes need a broker’s data feed: where one is connected, a market column and a mispricing check appear here.</p></section>';
+  // strategies
+  var rows = OPT_STRATS.map(function (st) { var legs = st.legs(atm, d), res = E.stratEval(legs, S0, sig, rate, mu, T); return res ? { st: st, legs: legs, res: res } : null; }).filter(Boolean);
+  var cur = rows.filter(function (x) { return x.st.id === op.strat; })[0] || rows.filter(function (x) { return x.st.id === 'pput'; })[0] || rows[0];
+  function lim(v) { return v === null ? 'no limit' : px(v * 100); }
+  h += '<section class="sec"><h2>Strategies</h2><p class="lede">The standard option positions on ' + esc(names.of(sel)) + ' for this expiry, per contract of 100 shares. Click one to see what it pays.</p><div class="tw"><table class="t tight db st"><thead><tr><th class="l">Strategy</th><th class="l">Built from</th><th>You pay</th><th>Most you make</th><th>Most you lose</th><th class="l">Breaks even at</th><th>Chance of profit</th><th>Expected result</th></tr></thead><tbody>' +
+    rows.map(function (x) {
+      return '<tr class="' + (x === cur ? 'on' : '') + '" data-act="op-strat" data-id="' + x.st.id + '"><td class="name"><button class="lnk" data-act="op-strat" data-id="' + x.st.id + '">' + esc(x.st.name) + '</button></td><td class="txt l">' + esc(x.legs.map(function (l) { return (l.kind === 'S' ? (l.n > 0 ? 'own ' : 'short ') + '100 shares' : (l.n > 0 ? 'buy ' : 'sell ') + (Math.abs(l.n) > 1 ? Math.abs(l.n) + ' ' : '') + qpx(l.k) + (l.kind === 'C' ? ' call' : ' put') + (Math.abs(l.n) > 1 ? 's' : '')); }).join(', ')) + '</td>' +
+        '<td>' + (x.res.cost >= 0 ? px(x.res.cost * 100) : 'receive ' + px(-x.res.cost * 100)) + '</td><td class="pos">' + lim(x.res.maxGain) + '</td><td class="neg">' + (x.res.maxLoss === null ? 'no limit' : px(-x.res.maxLoss * 100)) + '</td><td class="l">' + (x.res.breakevens.length ? x.res.breakevens.map(function (v) { return qpx(v); }).join(' and ') : DASH) + '</td><td>' + pct(x.res.pop, 0) + '</td><td class="' + pnlCls(x.res.ev * 100) + '">' + sgn(x.res.ev * 100, px) + '</td></tr>';
+    }).join('') + '</tbody></table></div></section>';
+  var lo = Math.max(S0 * 0.6, d), xs2 = [], ys = [], now2 = []; for (var i2 = 0; i2 <= 80; i2++) { var x2 = lo + (S0 * 1.4 - lo) * i2 / 80; xs2.push(x2); ys.push(cur.res.pnl(x2) * 100); }
+  h += '<section class="sec" id="op-panel"><h2>' + esc(cur.st.name) + '</h2><p class="lede">' + esc(cur.st.what) + ' <b>When:</b> ' + esc(cur.st.use) + '</p>' + figs([
+      { k: cur.res.cost >= 0 ? 'You pay' : 'You receive', v: px(Math.abs(cur.res.cost) * 100), s: 'per contract, ' + esc(ccyShort(ccy) || 'in the share’s currency') },
+      { k: 'Most you make', v: lim(cur.res.maxGain), c: 'pos', s: cur.res.maxGain === null ? 'the share can keep rising' : '' },
+      { k: 'Most you lose', v: cur.res.maxLoss === null ? 'No limit' : px(-cur.res.maxLoss * 100), c: 'neg', s: cur.res.maxLoss === null ? 'a sold call with nothing behind it' : '' },
+      { k: 'Chance of profit', v: pct(cur.res.pop, 0), s: 'if it returns ' + pct(mu, 0) + ' a year with ' + pct(sig, 0) + ' volatility' },
+      { k: 'Expected result', v: sgn(cur.res.ev * 100, px), c: pnlCls(cur.res.ev * 100), s: 'the average over every outcome' },
+      { k: 'Bad case', v: sgn(cur.res.q05 * 100, px), c: 'neg', s: '1 time in 20 it is worse' }]).replace('<div class="figs">', '<div class="figs mkf">') +
+    xyChart('oppay', xs2, [{ name: 'Profit or loss at expiry', vals: ys, cls: 'l1' }], { h: 300, label: 'Profit or loss of a ' + cur.st.name + ' at expiry for each closing price', fx: function (v) { return qpx(v); }, fy: function (v) { return sgn(v, px); }, xname: 'Closes at', marks: [{ x: S0, label: 'now' }] }) +
+    '<p class="note">Profit or loss at expiry for each price the share could close at, per contract. Selling an option you do not cover can lose far more than the premium taken in. These are teaching figures from a formula, on pretend money.</p></section>';
+  return h;
+}
+
 /* ---------- shared view pieces ---------- */
 function argmax(a) { var b = 0; for (var i = 1; i < a.length; i++) if (a[i] > a[b]) b = i; return b; }
 function figs(items) { return '<div class="figs">' + items.map(function (f) { return '<div class="fig"><div class="k">' + f.k + '</div><div class="v' + (f.c ? ' ' + f.c : '') + '">' + f.v + '</div><div class="s">' + (f.s || '') + '</div></div>'; }).join('') + '</div>'; }
@@ -4942,7 +5534,7 @@ function vGloss() {
 }
 
 /* ---------- render ---------- */
-var VIEWS = { book: vBook, risk: vRisk, sizing: vSizing, performance: vPerf, currency: vCcy, scenarios: vScen, optimizer: vOpt, platform: vPlatform, strategies: vStrats, desk: vDesk, fund: vFund, markets: vMarkets, trade: vTrade, research: vResearch, tasks: vTasks, factors: vFactors, glossary: vGloss };
+var VIEWS = { book: vBook, risk: vRisk, sizing: vSizing, performance: vPerf, currency: vCcy, scenarios: vScen, optimizer: vOpt, platform: vPlatform, strategies: vStrats, desk: vDesk, fund: vFund, markets: vMarkets, frisk: vFrisk, hedge: vHedge, options: vOptions, trade: vTrade, research: vResearch, tasks: vTasks, factors: vFactors, glossary: vGloss };
 function renderStatus() {
   var who = S.src === 'ibkr' ? 'Interactive Brokers' : (S.src === 'manual' ? 'Your own book' : 'Sample book');
   $('status').innerHTML = '<strong>' + who + '</strong>' + (S.src === 'ibkr' && S.syncedAt ? ' · positions ' + esc(fmtTime(S.syncedAt)) : '') + '<br>' + (FIT ? 'Model fitted to prices to ' + esc(fmtDate(FIT.asOf)) : 'Built-in model estimates') + (SYNC.busy ? ' · syncing' : '');
@@ -5141,6 +5733,9 @@ document.addEventListener('click', function (ev) {
   else if (act === 'fund-rm') { if (!shared()) socRemove(id, t.getAttribute('data-by')); }
   else if (act === 'cash-save') cashSave();
   else if (act === 'mk-open') mkOpen(id);
+  else if (act === 'hg-pick') { S.fund.hg.pick = id; fundRepaint(); }
+  else if (act === 'hg-ticket') hgTicket(id, t.getAttribute('data-amt'));
+  else if (act === 'op-strat') { S.fund.op.strat = id; fundRepaint(); }
   else if (act === 'mk-range') { if (MK_RANGES[id]) { S.fund.mr = id; fundRepaint(); } }
   else if (act === 'mk-sort') { var ms = S.fund.ms; if (ms.k !== id) S.fund.ms = { k: id, d: id === 'tkr' || id === 'name' ? 1 : -1 }; else if (ms.d === (id === 'tkr' || id === 'name' ? 1 : -1)) ms.d = -ms.d; else S.fund.ms = { k: '', d: 0 }; fundRepaint(); }
   else if (act === 'calc-ticket') {
@@ -5267,10 +5862,11 @@ document.addEventListener('mouseover', function (ev) { var t = ev.target.closest
 document.addEventListener('mousemove', function (ev) {
   var tg = ev.target;
   if (tg && tg.getAttribute && tg.getAttribute('data-ts')) { tsHover(tg, ev); return; }
+  if (tg && tg.getAttribute && tg.getAttribute('data-xy')) { xyHover(tg, ev); return; }
   tsLeave();
   var t = tg && tg.closest ? tg.closest('[data-tip]') : null; if (t) showTip(t, ev.clientX, ev.clientY); else hideTip();
 });
-function tsTouch(ev) { var tc = ev.touches && ev.touches[0], tg = tc ? document.elementFromPoint(tc.clientX, tc.clientY) : null; if (tg && tg.getAttribute && tg.getAttribute('data-ts')) tsHover(tg, tc); } // a finger dragged along a chart reads it like a mouse
+function tsTouch(ev) { var tc = ev.touches && ev.touches[0], tg = tc ? document.elementFromPoint(tc.clientX, tc.clientY) : null; if (tg && tg.getAttribute && tg.getAttribute('data-ts')) tsHover(tg, tc); else if (tg && tg.getAttribute && tg.getAttribute('data-xy')) xyHover(tg, tc); } // a finger dragged along a chart reads it like a mouse
 document.addEventListener('touchstart', tsTouch, { passive: true }); document.addEventListener('touchmove', tsTouch, { passive: true });
 document.addEventListener('input', function (ev) { if (ev.target && ev.target.id === 'mk-q') { S.fund.mq = String(ev.target.value || '').slice(0, 40); mkFilter(); } });
 document.addEventListener('focusin', function (ev) { var t = ev.target; if (t && t.hasAttribute && t.hasAttribute('data-tip')) { var r = t.getBoundingClientRect(); showTip(t, r.left + r.width / 2, r.bottom); } });
