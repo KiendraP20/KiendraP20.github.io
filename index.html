@@ -415,6 +415,17 @@ tr[hidden] { display: none; }
 .t.chain td.warnc { color: var(--warn); font-weight: 600; white-space: nowrap; min-width: 0; }
 .t.chain td.txt { min-width: 0; font-size: 12.5px; }
 ul.plain { margin: 8px 0 4px 18px; max-width: 86ch; } ul.plain li { margin: 5px 0; }
+/* benchmark toggles and exposure search */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 8px; align-items: center; }
+.chip { appearance: none; border: 1px solid var(--rule); background: transparent; color: var(--ink-2); padding: 3px 10px; font: 500 12.5px var(--f-ui); border-radius: 2px; cursor: pointer; }
+.chip:hover { border-color: var(--ink-2); color: var(--ink); }
+.chip.on { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+.chips select { padding: 3px 6px; font-size: 12.5px; max-width: 150px; }
+.chart .lc2, .chart .lc3, .chart .lc4, .chart .lc5 { fill: none; stroke-width: 1.6; stroke-linejoin: round; }
+.chart .lc2 { stroke: var(--c2); } .chart .lc3 { stroke: var(--c3); } .chart .lc4 { stroke: var(--c4); } .chart .lc5 { stroke: var(--c5); }
+.legend i.ln.k2 { border-color: var(--c2); } .legend i.ln.k3 { border-color: var(--c3); } .legend i.ln.k4 { border-color: var(--c4); } .legend i.ln.k5 { border-color: var(--c5); }
+.t.xs { max-width: 900px; }
+.t.db.xs td.name { min-width: 220px; }
 
 </style>
 </head>
@@ -2381,17 +2392,17 @@ E.deskRisk = function (o) {
   var factors = fdefs.map(function (f, k) { return { id: f.id, vol: Math.sqrt(Math.max(S[k][k], 0)), expo: b[k], contrib: tot > 0 ? b[k] * Sb[k] / tot : 0 }; });
   // the check: what today's holdings would have done on each past day
   var d1 = E.rAlign(o.series, ids, 1, o.maxDays || 260), hr = o.holdings.map(function (h) { return homeR(d1, h.sid, h.fx); }), gross = 0, path = [], rp = [], dates = [];
-  o.holdings.forEach(function (h) { gross += Math.abs(h.w); });
+  var have = 0; o.holdings.forEach(function (h, i) { gross += Math.abs(h.w); if (hr[i]) have += Math.abs(h.w); }); // holdings with no price history cannot be replayed: they sit still, and the result says how much was covered
   for (var t = 1; t < d1.dates.length; t++) {
     var x = 0, seen = 0;
     for (i = 0; i < hr.length; i++) if (hr[i] && fin(hr[i][t])) { x += o.holdings[i].w * hr[i][t]; seen += Math.abs(o.holdings[i].w); }
-    if (gross > 0 && seen >= 0.8 * gross) { rp.push(x); dates.push(d1.dates[t]); }
+    if (have > 0 && seen >= 0.8 * have) { rp.push(x); dates.push(d1.dates[t]); }
   }
   var hist = null;
-  if (rp.length >= 30) {
+  if (rp.length >= 30 && have >= 0.25 * gross) {
     var m = rp.reduce(function (s, x) { return s + x; }, 0) / rp.length, v = rp.reduce(function (s, x) { return s + (x - m) * (x - m); }, 0) / (rp.length - 1), sorted = rp.slice().sort(function (a, c) { return a - c; });
     var lvl = 1, peak = 1, dd = 0; rp.forEach(function (x) { lvl *= 1 + x; path.push(lvl); if (lvl > peak) peak = lvl; if (lvl / peak - 1 < dd) dd = lvl / peak - 1; });
-    hist = { n: rp.length, vol: Math.sqrt(v * 252), q05: sorted[Math.floor(0.05 * (sorted.length - 1))], q01: sorted[Math.floor(0.01 * (sorted.length - 1))], worst: sorted[0], best: sorted[sorted.length - 1], maxDD: dd, dates: dates, path: path, total: lvl - 1 };
+    hist = { n: rp.length, cover: have / gross, vol: Math.sqrt(v * 252), q05: sorted[Math.floor(0.05 * (sorted.length - 1))], q01: sorted[Math.floor(0.01 * (sorted.length - 1))], worst: sorted[0], best: sorted[sorted.length - 1], maxDD: dd, dates: dates, path: path, total: lvl - 1 };
   }
   return { n: al.dates.length, span: span, K: K, factorIds: fdefs.map(function (f) { return f.id; }), cov: S, expo: b, factors: factors, holdings: rows, vol: Math.sqrt(tot), factorShare: tot > 0 ? fVar / tot : 0, idioShare: tot > 0 ? iVar / tot : 0, hist: hist };
 };
@@ -2566,7 +2577,7 @@ function defaults() {
     cls: {}, lim: { pos: 0.2, grp: 0.4, tvol: 0.2 }, perf: { lev: 'mix' }, base: 'USD', fx: {}, fxAt: null, map: {},
     plat: { nav: D.PLATFORM.nav, cap: {}, off: {}, skill: D.PLATFORM.skill, crowd: D.PLATFORM.crowd, cut: D.PLATFORM.cut, stop: D.PLATFORM.stop, bad: D.PLATFORM.bad, payout: D.PLATFORM.payout, pass: D.PLATFORM.pass, fee: D.PLATFORM.fee, hedge: 'off', you: 'off', sel: 'tmt' },
     desk: { hit: 0.53, win: 0.12, loss: 0.08, n: 60, size: 0.03, pa: 'NVDA', pb: 'AMD' },
-    fund: { tk: tkDefaults(), local: [], who: '', board: 'poly', q: '', idea: ideaDraft(), task: taskDraft(), rf: { stage: '', who: '' }, tf: { show: 'open' }, calc: { amt: '', ccy: '' }, cash: { kind: 'div', amt: '', note: '' }, cfg: null, paste: '', mk: '', mr: '6M', mq: '', ms: { k: '', d: 0 }, rk: { use: {}, scale: {}, idio: {}, shock: {}, conf: '95', hz: '21', extra: '', add: { id: '', amt: '' } }, hg: { id: '', amt: '', hz: '3', mu: '', short: '', vol: '', r: '', cut: '50', sort: 'eff', pick: '' }, op: { id: '', exp: '', vol: '', r: '', mu: '', strat: 'pput', sym: '', xid: '' } } };
+    fund: { tk: tkDefaults(), local: [], who: '', board: 'poly', q: '', idea: ideaDraft(), task: taskDraft(), rf: { stage: '', who: '' }, tf: { show: 'open' }, calc: { amt: '', ccy: '' }, cash: { kind: 'div', amt: '', note: '' }, cfg: null, paste: '', mk: '', mr: '6M', mq: '', ms: { k: '', d: 0 }, rk: { use: {}, scale: {}, idio: {}, shock: {}, conf: '95', hz: '21', extra: '', add: { id: '', amt: '' } }, hg: { id: '', amt: '', hz: '3', mu: '', short: '', vol: '', r: '', cut: '50', sort: 'eff', pick: '' }, op: { id: '', exp: '', vol: '', r: '', mu: '', strat: 'pput', sym: '', xid: '' }, cmp: null, xq: '' } };
 }
 var KINDS = { STK: 1, OPT: 1, OTHER: 1, BOND: 1, FUT: 1, FX: 1, CUSTOM: 1 }, ISO = /^\d{4}-\d{2}-\d{2}$/;
 function cleanCcy(c) { c = String(c || 'USD').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3); return c.length === 3 ? c : 'USD'; }
@@ -2980,7 +2991,7 @@ function tsChart(id, dates, lines, o) {
     s += '<path class="' + ln.cls + '" d="' + dpath + '"/>';
   });
   s += '<line class="cross" id="cross-' + id + '" x1="0" x2="0" y1="' + m.t + '" y2="' + (H - m.b) + '" visibility="hidden"/><rect class="hit" data-ts="' + id + '" x="' + m.l + '" y="' + m.t + '" width="' + (W - m.l - m.r) + '" height="' + (H - m.t - m.b) + '"/>';
-  TS[id] = { W: W, l: m.l, r: m.r, n: n, dates: dates, lines: lines, fmt: o.fmt, rel: !!o.rel, gap: o.gap || null };
+  TS[id] = { W: W, l: m.l, r: m.r, n: n, dates: dates, lines: lines, fmt: o.fmt, rel: !!o.rel, gap: o.gap || null, vs: fin(o.vs) ? o.vs : null };
   return s + '</svg>';
 }
 function tsHover(el, ev) {
@@ -2993,7 +3004,9 @@ function tsHover(el, ev) {
   var rows = [fmtDate(t.dates[i])], order = t.lines.map(function (ln, k) { return k; });
   function first(ln) { for (var k = 0; k < ln.vals.length; k++) { if (fin(ln.vals[k]) && ln.vals[k] > 0) return ln.vals[k]; } return null; } // where a line starts
   if (t.gap) order = [t.gap.a, t.gap.b].concat(order.filter(function (k) { return k !== t.gap.a && k !== t.gap.b; }));
-  order.forEach(function (k) { var ln = t.lines[k], v = ln.vals[i]; if (!fin(v)) return; var b0 = t.rel && !ln.flat ? first(ln) : null; rows.push(ln.name + ': ' + t.fmt(v) + (b0 ? ' (' + pct(v / b0 - 1, 2, true) + ')' : '')); });
+  if (t.vs !== null) order = [t.vs].concat(order.filter(function (k) { return k !== t.vs; }));
+  var lead = t.vs !== null ? t.lines[t.vs] : null, l0 = lead ? first(lead) : null;
+  order.forEach(function (k) { var ln = t.lines[k], v = ln.vals[i]; if (!fin(v)) return; var b0 = t.rel && !ln.flat ? first(ln) : null, g = lead && k !== t.vs && b0 && l0 && fin(lead.vals[i]) ? lead.vals[i] / l0 - v / b0 : null; rows.push(ln.name + ': ' + t.fmt(v) + (b0 ? ' (' + pct(v / b0 - 1, 2, true) + ')' : '') + (g === null ? '' : ' · ' + lead.name.toLowerCase() + ' ' + (g >= 0 ? 'ahead by ' : 'behind by ') + pct(Math.abs(g), 2))); });
   if (t.gap) { var A = t.lines[t.gap.a], B = t.lines[t.gap.b], a0 = first(A), b1 = first(B); if (a0 && b1 && fin(A.vals[i]) && fin(B.vals[i])) { var g = A.vals[i] / a0 - B.vals[i] / b1; rows.push((g >= 0 ? t.gap.ahead : t.gap.behind) + ' ' + pct(Math.abs(g), 2)); } }
   rows.forEach(function (txt, k) { var nd = document.createElement(k ? 'div' : 'b'); nd.textContent = txt; if (t.gap && k === rows.length - 1 && k > 2) nd.className = 'gap'; tipEl.appendChild(nd); });
   tipEl.hidden = false;
@@ -4161,14 +4174,85 @@ function socSeries(b, hist) {
   if (has) { var first = bench.filter(function (v) { return v !== null; })[0]; bench = bench.map(function (v) { return v === null ? first : v; }); }
   return { dates: dates, fund: fund, bench: has ? bench : null, since: has ? bn[0].at : null, fundRet: has && fund0 > 0 ? (b.nav - b.paidIn) / fund0 - 1 : null, benchRet: has ? bn[bn.length - 1].v / base0 - 1 : null, benchAt: has ? bn[bn.length - 1].at : null };
 }
+var CMP_SHORT = ['INDEXSP:.INX', 'INDEXNASDAQ:NDX', 'INDEXFTSE:UKX', 'INDEXSTOXX:SX5E', 'LON:SWDA', 'LON:EMIM', 'NYSEARCA:GLD', 'LON:CSH2']; // the benchmarks offered as buttons; the rest are in the list beside them
+function cmpOk(id) { var r = PXF.rows[id]; return !!(r && r.group && !/^(Risk factors|Hedging tools)$/.test(r.group) && PXH.data[id]); }
+function cmpIds() { var c = Array.isArray(S.fund.cmp) ? S.fund.cmp : [FUND.cfg.benchTicker]; return uniq(c).filter(cmpOk).slice(0, 4); }
+function cmpToggle(id) { // at most four comparisons at once: a fifth pushes out the oldest
+  var c = cmpIds(), i = c.indexOf(id);
+  if (i >= 0) c.splice(i, 1); else if (cmpOk(id)) { c.push(id); if (c.length > 4) c.shift(); }
+  S.fund.cmp = c; fundRepaint();
+}
+function cmpLine(dates, id, start) { // the fund's starting value moved like this benchmark, in the fund's currency where its exchange rate is known
+  var base = FUND.cfg.base, c = ccyOfRow(id), fid = c && c !== base ? fxSid(c) : null, hp = PXH.data[id], hf = fid ? PXH.data[fid] : null, today = new Date().toISOString().slice(0, 10);
+  function walker(s, live) { var j = 0, last = null; return function (d) { while (j < s.dates.length && s.dates[j] <= d) { last = s.vals[j]; j++; } return d >= today && live > 0 ? live : last; }; }
+  var p = walker(hp, PXF.rows[id] ? PXF.rows[id].px : 0), f = hf ? walker(hf, PXF.rows[fid] ? PXF.rows[fid].px : 0) : null, raw = dates.map(function (d) { var x = p(d), y = f ? f(d) : 1; return x > 0 && y > 0 ? x * y : null; });
+  var k0 = null; for (var i = 0; i < raw.length; i++) if (raw[i] !== null) { k0 = raw[i]; break; }
+  if (k0 === null || raw[0] === null) return null;
+  var prev = k0; return { vals: raw.map(function (v) { if (v !== null) prev = v; return start * prev / k0; }), home: !c || c === base || !!f };
+}
 function socChart(b, ser) {
   var name = FUND.cfg.bench || 'Benchmark';
   if (!ser) return navChart(b.history, b.capital) + '<p class="note">The line moves at each trade and price update, using the prices known at that moment. The dashed line is the starting ' + fm(b.capital) + '.</p>';
-  var lines = [{ name: 'Fund', vals: ser.fund, cls: 'l1' }];
-  if (ser.bench) lines.unshift({ name: name, vals: ser.bench, cls: 'lref' });
-  return (ser.bench ? '<div class="legend"><span><i class="ln"></i>Fund</span><span><i class="ln ref"></i>' + esc(name) + ', in its own currency</span></div>' : '') +
-    tsChart('fundnav', ser.dates, lines, { h: 260, label: 'Fund value over time' + (ser.bench ? ' against ' + name : ''), fmt: fmAxis, daily: ser.dates.length < 400, rel: true, gap: ser.bench ? { a: 1, b: 0, ahead: 'Fund ahead by', behind: 'Fund behind by' } : null }) +
-    '<p class="note">One value a day' + (b.paidIn ? ', with money paid in or taken out left out so the line shows investment results alone' : '') + '. ' + (ser.bench ? 'The grey line is the fund’s starting value moved like the ' + esc(name) + ', before any change in exchange rates. ' : '') + 'Point at the chart, or drag along it, to read a day: each line’s % move since the start' + (ser.bench ? ' and how far the fund is ahead' : '') + '.</p>';
+  var live = HALL.at > 0 && PXF.order.some(cmpOk), lines = [], legend = '', chips = '', note;
+  if (live) { // the price sheet has every benchmark's daily prices: let the reader choose which to draw
+    var ids = cmpIds(), cls = ['lc2', 'lc3', 'lc4', 'lc5'], own = [];
+    ids.forEach(function (id, i) { var ln = cmpLine(ser.dates, id, ser.fund[0]); if (!ln) return; lines.push({ name: PXF.rows[id].name || id, vals: ln.vals, cls: cls[i] }); if (!ln.home) own.push(PXF.rows[id].name || id); legend += '<span><i class="ln k' + (i + 2) + '"></i>' + esc(PXF.rows[id].name || id) + '</span>'; });
+    var offer = uniq(CMP_SHORT.concat(ids)).filter(cmpOk), rest = PXF.order.filter(function (id) { return cmpOk(id) && offer.indexOf(id) < 0; });
+    chips = '<div class="chips" role="group" aria-label="Benchmarks to compare with">' + offer.map(function (id) { var on = ids.indexOf(id) >= 0; return '<button class="chip' + (on ? ' on' : '') + '" data-act="cmp" data-id="' + esc(id) + '" aria-pressed="' + on + '">' + esc(PXF.rows[id].name || id) + '</button>'; }).join('') +
+      (rest.length ? '<select id="cmp-more" aria-label="Add another benchmark"><option value="">More…</option>' + rest.map(function (id) { return '<option value="' + esc(id) + '">' + esc(PXF.rows[id].name || id) + '</option>'; }).join('') + '</select>' : '') + '</div>';
+    note = (lines.length ? 'Each other line is the fund’s starting value moved like that benchmark, in ' + esc(ccyPlain(FUND.cfg.base)) + (own.length ? ' (' + esc(own.join(', ')) + ' in its own currency: no exchange rate on the sheet)' : '') + '. ' : 'Press a benchmark above to compare. ') + 'Up to four at once. ';
+  } else if (ser.bench) { lines.push({ name: name, vals: ser.bench, cls: 'lref' }); legend = '<span><i class="ln ref"></i>' + esc(name) + ', in its own currency</span>'; note = 'The grey line is the fund’s starting value moved like the ' + esc(name) + ', before any change in exchange rates. '; }
+  lines.push({ name: 'Fund', vals: ser.fund, cls: 'l1' });
+  return chips + (lines.length > 1 ? '<div class="legend"><span><i class="ln"></i>Fund</span>' + legend + '</div>' : '') +
+    tsChart('fundnav', ser.dates, lines, { h: 260, label: 'Fund value over time' + (lines.length > 1 ? ' against ' + lines.slice(0, -1).map(function (l) { return l.name; }).join(', ') : ''), fmt: fmAxis, daily: ser.dates.length < 400, rel: true, vs: lines.length > 1 ? lines.length - 1 : null }) +
+    '<p class="note">One value a day' + (b.paidIn ? ', with money paid in or taken out left out so the line shows investment results alone' : '') + '. ' + (note || '') + 'Point at the chart, or drag along it, to read a day: each line’s % move since the start' + (lines.length > 1 ? ' and how far the fund is ahead of it' : '') + '.</p>';
+}
+/* Exposure search: what the fund holds under any heading, and how the fund has moved with anything on the price sheet. */
+function xsRegion(m) { var p = /^([A-Z]{2,8}):/.exec(m.id), x = p ? p[1] : ''; return m.k !== 'STK' ? '' : (x === 'LON' ? 'United Kingdom' : (/^(FRA|ETR|EPA|AMS|BIT|STO|SWX|BME|CPH|HEL|OSL)$/.test(x) ? 'Europe' : (x === 'TSE' ? 'Canada' : (/^(TYO|HKG|SHA|KRX|ASX|NSE|BOM)$/.test(x) ? 'Asia Pacific' : 'United States')))); }
+function xsRows(b, sectorOf) {
+  var rows = [], cat = {}, nav = b.nav;
+  function add(kind, name, p) { if (!name) return; var k = kind + '|' + name, o = cat[k] || (cat[k] = { kind: kind, name: name, v: 0, t: [] }); o.v += (p.qty < 0 ? -1 : 1) * Math.abs(p.exposure); o.t.push(bareTicker(p.meta.k === 'PM' ? (p.meta.name || p.meta.id) : p.meta.id)); }
+  b.positions.forEach(function (p) { add('Sector', sectorOf(p), p); add('Currency', p.meta.ccy === 'GBX' ? 'GBP' : p.meta.ccy, p); add('Region', xsRegion(p.meta), p); add('Type', E.FUND_KINDS[p.meta.k], p); });
+  Object.keys(cat).forEach(function (k) { var o = cat[k]; rows.push({ kind: o.kind, name: o.kind === 'Currency' ? o.name + ' (' + ccyPlain(o.name) + ')' : o.name, sub: uniq(o.t).join(', '), w: nav > 0 ? o.v / nav : 0, v: o.v, top: true, q: (o.kind + ' ' + o.name + ' ' + ccyPlain(o.name) + ' ' + o.t.join(' ')).toLowerCase() }); });
+  rows.push({ kind: 'Type', name: 'Cash', sub: FUND.cfg.base, w: nav > 0 ? b.cash / nav : 0, v: b.cash, top: true, q: 'type cash ' + FUND.cfg.base.toLowerCase() });
+  var held = {}; b.positions.forEach(function (p) { if (p.meta.k === 'STK') held[bareTicker(p.meta.id)] = p; });
+  var stat = null;
+  if (HALL.at > 0 && typeof riskSetup === 'function') { // how today's holdings, replayed over the past year, moved with each ticker
+    var R = riskRun(riskSetup(b));
+    if (R.hist) { var ser = Object.create(PXH.data); ser['#FUND'] = { dates: R.hist.dates, vals: R.hist.path }; stat = E.hedgeScan({ series: ser, sid: '#FUND', fx: null, cands: PXF.order.filter(function (id) { return PXH.data[id]; }).map(function (id) { return { id: id, sid: id, fx: /^CURRENCY:/.test(id) ? null : fxSid(ccyOfRow(id)) }; }), span: 2, maxDays: 260 }); }
+  }
+  var byId = {}; if (stat) stat.rows.forEach(function (x) { byId[x.id] = x; });
+  Object.keys(held).forEach(function (k) { held[k]._xs = 0; });
+  var strong = stat ? stat.rows.slice().sort(function (x, y) { return Math.abs(y.corr) - Math.abs(x.corr); }).slice(0, 10).map(function (x) { return x.id; }) : [];
+  PXF.order.forEach(function (id) {
+    var r = PXF.rows[id], x = byId[id], p = /^CURRENCY:/.test(id) ? null : held[bareTicker(id)], nm = r.name || (p && p.meta.name) || id;
+    if (!x && !p) return;
+    if (p) { if (p._xs) p = null; else p._xs = 1; } // a share listed twice on the sheet counts once as a holding
+    if (!x && !p) return;
+    rows.push({ kind: /^CURRENCY:/.test(id) && !r.group ? 'Exchange rate' : (r.group || (p ? 'Holding' : 'Share')), name: nm, id: id, sub: nm === id ? '' : id, w: p && nav > 0 ? (p.qty < 0 ? -1 : 1) * Math.abs(p.exposure) / nav : null, v: p ? (p.qty < 0 ? -1 : 1) * Math.abs(p.exposure) : null, beta: x ? x.ratio : null, corr: x ? x.corr : null, top: !!p || strong.indexOf(id) >= 0, q: (id + ' ' + nm + ' ' + (r.group || '') + ' ' + (p ? sectorOf(p) : '')).toLowerCase() });
+  });
+  return { rows: rows, stat: !!stat };
+}
+function xsSec(b, sectorOf) {
+  if (!b.positions.length) return '';
+  var X = xsRows(b, sectorOf), q = String(S.fund.xq || '').trim().toLowerCase(), order = { Sector: 0, Currency: 1, Region: 2, Type: 3 }, shown = 0;
+  X.rows.sort(function (x, y) { var a = order[x.kind] === undefined ? 9 : order[x.kind], c = order[y.kind] === undefined ? 9 : order[y.kind]; return a - c || (a < 9 ? Math.abs(y.v) - Math.abs(x.v) : (Math.abs(y.corr || 0) + (y.w ? 2 : 0)) - (Math.abs(x.corr || 0) + (x.w ? 2 : 0))); });
+  var quick = uniq(X.rows.filter(function (r) { return r.kind === 'Sector'; }).map(function (r) { return r.name; }).concat(['USD', 'Europe', 'S&P 500', 'Oil', 'Gold', 'Bonds', 'Semiconductors'])).slice(0, 12);
+  var body = X.rows.map(function (r) {
+    var ok = q ? r.q.indexOf(q) >= 0 : r.top; if (ok) shown++;
+    return '<tr data-q="' + esc(r.q) + '"' + (r.top ? ' data-top="1"' : '') + (ok ? '' : ' hidden') + '><td class="name">' + (r.id ? mkLink(r.id, r.name) : esc(r.name)) + (r.sub ? '<small>' + esc(r.sub) + '</small>' : '') + '</td><td class="l txt">' + esc(r.kind) + '</td>' +
+      '<td>' + (r.w === null ? DASH : pct(r.w, 1) + '<small>' + fm(r.v) + '</small>') + '</td><td class="' + (r.beta === null || r.beta === undefined ? '' : retCls(r.beta * 0.01, 3)) + '">' + (r.beta === null || r.beta === undefined ? DASH : pct(r.beta * 0.01, 2, true) + '<small>' + fm(r.beta * 0.01 * b.nav, true) + '</small>') + '</td><td>' + (r.corr === null || r.corr === undefined ? DASH : (r.corr < 0 ? MINUS : '') + Math.abs(r.corr).toFixed(2)) + '</td></tr>';
+  }).join('');
+  return '<section class="sec"><h2>Exposure search</h2><p class="lede">Type a sector, a currency, a region, a company or a market to see how much of the fund sits in it' + (X.stat ? ', and how the fund has moved when it moved' : '') + '.</p>' +
+    '<div class="mkbar"><label class="field"><span>Search</span><input type="text" id="xs-q" value="' + esc(S.fund.xq || '') + '" placeholder="tech, USD, oil, Nvidia, Europe…" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40"></label><p class="stat"><b id="xs-count">' + shown + '</b> of ' + X.rows.length + ' lines shown</p></div>' +
+    '<div class="chips" role="group" aria-label="Quick searches">' + quick.map(function (t) { return '<button class="chip" data-act="xs-quick" data-id="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '<button class="chip" data-act="xs-quick" data-id="">Clear</button></div>' +
+    '<div class="tw"><table class="t tight db xs"><thead><tr><th class="l">Exposure</th><th class="l">Kind</th><th>The fund holds</th><th>If it rises 1%, the fund moves</th><th>Moves together</th></tr></thead><tbody>' + body + '</tbody></table></div>' +
+    '<p class="note">The fund holds is money directly in that sector, currency, region or share, as a share of the fund. ' + (X.stat ? 'The next two columns are measured, not looked up: today’s holdings are replayed over the past year and compared with each line. A fund can move with something it does not hold, such as oil or a rival company. Moves together runs from ' + MINUS + '1 (opposite) through 0 (unrelated) to 1 (in step). ' : 'How the fund moves with things it does not hold is measured on the society’s website, where the price sheet can be read. ') + 'With nothing typed, the list shows the headings and the ten markets the fund has moved with most.</p></section>';
+}
+function xsFilter() { // show the lines that match what is typed, without redrawing the page under the typist
+  var q = String(S.fund.xq || '').trim().toLowerCase(), tb = document.querySelector('#view table.xs tbody'), n = 0; if (!tb) return;
+  Array.prototype.forEach.call(tb.children, function (tr) { var ok = q ? (tr.getAttribute('data-q') || '').indexOf(q) >= 0 : tr.hasAttribute('data-top'); tr.hidden = !ok; if (ok) n++; });
+  var c = $('xs-count'); if (c) c.textContent = String(n);
 }
 /* Every benchmark in the price sheet: what it has returned since the fund's first day, in its own currency and in the fund's. */
 function benchRows() {
@@ -4216,7 +4300,7 @@ function vFund() {
   fundConfig(); fundStale();
   if (socWaiting()) return socWaitPage('Fund');
   var gate = siteGate('Fund'); if (gate) return gate;
-  pxLoad(false);
+  pxLoad(false); if (typeof histAll === 'function') histAll(); // the daily prices feed the benchmark lines and the exposure search
   var b = fundData(), cfg = FUND.cfg, h, kinds = E.FUND_KINDS, ser = socSeries(b, b.desk.state.hist), put = b.capital + b.paidIn, can = socCanWrite() && !shared();
   var fundRet = put > 0 ? b.pnl / put : 0, bms = benchRows(), main = bms.filter(function (x) { return x.id === cfg.benchTicker && x.home !== null; })[0], sectorOf = sectorFn(b);
   var figsList = [
@@ -4263,7 +4347,7 @@ function vFund() {
   if (b.cash > 0) parts.push({ name: 'Cash', v: share(b.cash), cls: 'cx', tip: ['Cash', pct(share(b.cash), 1) + ' of the fund', fm(b.cash)] });
   h += '<section class="sec two wide-l"><div class="col"><h2>Sector weightings</h2><div class="piewrap">' + pieChart(parts, 'Sector weightings: ' + parts.map(function (x) { return x.name + ' ' + pct(x.v, 1); }).join(', ')) +
     '<div class="pielg">' + parts.map(function (x) { return '<i class="sw ' + x.cls + '"></i><span class="nm"' + tip(x.tip) + '>' + esc(x.name) + '</span><span class="val">' + pct(x.v, 1) + '</span>'; }).join('') + (b.cash < 0 ? '<i class="sw cx"></i><span class="nm">Cash, overdrawn</span><span class="val">' + pct(share(b.cash), 1) + '</span>' : '') + '</div></div>' +
-    '<p class="note">Each sector’s share of the fund’s value. ' + (can ? 'Set a holding’s sector in the table above.' : 'Point at a slice to see what is in it.') + '</p></div><div class="col"><h2>Fund value over time</h2>' + socChart(b, ser) + '</div></section>' + benchSec(b, bms, fundRet);
+    '<p class="note">Each sector’s share of the fund’s value. ' + (can ? 'Set a holding’s sector in the table above.' : 'Point at a slice to see what is in it.') + '</p></div><div class="col"><h2>Fund value over time</h2>' + socChart(b, ser) + '</div></section>' + benchSec(b, bms, fundRet) + xsSec(b, sectorOf);
   // leaderboard
   h += '<section class="sec"><h2>P&amp;L by person</h2><div class="tw"><table class="t tight"><thead><tr><th class="l">Entered by</th><th>Trades</th><th>Traded</th><th>Open positions</th><th>P&amp;L</th></tr></thead><tbody>' +
     b.traders.map(function (t, i) { return '<tr><td class="name">' + (i + 1) + '. ' + esc(t.who) + '</td><td>' + t.trades + '</td><td>' + fm(t.volume) + '</td><td>' + t.open + '</td><td class="' + pnlCls(t.pnl) + '"><b>' + fm(t.pnl, true) + '</b></td></tr>'; }).join('') +
@@ -5001,7 +5085,7 @@ function vFrisk() {
       { k: 'Deepest fall', v: pct(R.hist.maxDD, 1, true), c: 'neg', s: 'from a high to the low after it' },
       { k: 'Over the year', v: pct(R.hist.total, 1, true), c: retCls(R.hist.total), s: R.hist.n + ' trading days' }]) +
     tsChart('rkhist', R.hist.dates, [{ name: 'Today’s holdings', vals: R.hist.path.map(function (v) { return v * 100; }), cls: 'l1' }], { h: 240, label: 'What today’s holdings would have been worth over the past year, starting at 100', fmt: function (v) { return v.toFixed(0); }, rel: true }) +
-    '<p class="note">This holds today’s weights fixed and replays the last year, cash included, in ' + esc(ccyPlain(cfg.base)) + '. It needs no model, so it is a check on the factor figures: if the two volatilities are far apart, trust this one. It is not the fund’s actual record, which is on the Fund page.</p></section>';
+    '<p class="note">' + (R.hist.cover < 0.99 ? 'Only ' + pct(R.hist.cover, 0) + ' of the holdings by value have a price history; the rest are held still here. ' : '') + 'This holds today’s weights fixed and replays the last year, cash included, in ' + esc(ccyPlain(cfg.base)) + '. It needs no model, so it is a check on the factor figures: if the two volatilities are far apart, trust this one. It is not the fund’s actual record, which is on the Fund page.</p></section>';
   return h;
 }
 
@@ -5839,6 +5923,8 @@ document.addEventListener('click', function (ev) {
   else if (act === 'fund-rm') { if (!shared()) socRemove(id, t.getAttribute('data-by')); }
   else if (act === 'cash-save') cashSave();
   else if (act === 'mk-open') mkOpen(id);
+  else if (act === 'cmp') cmpToggle(id);
+  else if (act === 'xs-quick') { S.fund.xq = String(id || ''); var xi = $('xs-q'); if (xi) xi.value = S.fund.xq; xsFilter(); }
   else if (act === 'hg-pick') { S.fund.hg.pick = id; fundRepaint(); }
   else if (act === 'hg-ticket') hgTicket(id, t.getAttribute('data-amt'));
   else if (act === 'op-strat') { S.fund.op.strat = id; fundRepaint(); }
@@ -5975,7 +6061,8 @@ document.addEventListener('mousemove', function (ev) {
 });
 function tsTouch(ev) { var tc = ev.touches && ev.touches[0], tg = tc ? document.elementFromPoint(tc.clientX, tc.clientY) : null; if (tg && tg.getAttribute && tg.getAttribute('data-ts')) tsHover(tg, tc); else if (tg && tg.getAttribute && tg.getAttribute('data-xy')) xyHover(tg, tc); } // a finger dragged along a chart reads it like a mouse
 document.addEventListener('touchstart', tsTouch, { passive: true }); document.addEventListener('touchmove', tsTouch, { passive: true });
-document.addEventListener('input', function (ev) { if (ev.target && ev.target.id === 'mk-q') { S.fund.mq = String(ev.target.value || '').slice(0, 40); mkFilter(); } });
+document.addEventListener('input', function (ev) { if (ev.target && ev.target.id === 'mk-q') { S.fund.mq = String(ev.target.value || '').slice(0, 40); mkFilter(); } else if (ev.target && ev.target.id === 'xs-q') { S.fund.xq = String(ev.target.value || '').slice(0, 40); xsFilter(); } });
+document.addEventListener('change', function (ev) { if (ev.target && ev.target.id === 'cmp-more' && ev.target.value) cmpToggle(ev.target.value); });
 document.addEventListener('focusin', function (ev) { var t = ev.target; if (t && t.hasAttribute && t.hasAttribute('data-tip')) { var r = t.getBoundingClientRect(); showTip(t, r.left + r.width / 2, r.bottom); } });
 document.addEventListener('focusout', function () { hideTip(); if (PENDING) setTimeout(function () { if (PENDING && !typing()) { compute(); render(); } }, 80); if (SOC.stale) setTimeout(function () { if (SOC.stale && !typing()) socRepaint(); }, 120); });
 document.addEventListener('submit', function (ev) {
