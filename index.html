@@ -6350,9 +6350,9 @@ function conCcy(b, id) {
   var past = b.rows.filter(function (r) { return r.ev.t.k === 'STK' && r.ev.t.id === id; })[0]; if (past) return past.ev.t.ccy;
   return ccyOfRow(id) || CON_CCY[id.indexOf(':') > 0 ? id.split(':')[0] : ''] || 'USD';
 }
-function conBuild(b, side, id, size, px, note) { // a trade from the command, or the reason there is not one
+function conBuild(b, side, id, size, px, note, hint) { // a trade from the command, or the reason there is not one
   var base = FUND.cfg.base, ccy = conCcy(b, id), pence = conPence(id), live = pxOf(id), typed = px !== null && px !== undefined, p = typed ? px : live, pos = conPos(b, id);
-  if (!(p > 0)) return { err: 'There is no live price for ' + bareTicker(id) + ' on this copy of the page, so give one: ' + (side === 'B' ? 'buy ' : 'sell ') + bareTicker(id) + ' … @ 12.34' };
+  if (!(p > 0)) return { err: 'There is no live price for ' + bareTicker(id) + ' on this copy of the page, so give one: ' + (hint || (side === 'B' ? 'buy ' : 'sell ') + bareTicker(id) + ' …') + ' @ 12.34' };
   var fx = fxBest(ccy, b); if (!fx) return { err: 'There is no exchange rate for ' + ccy + ' yet. Add it on the Currency page first.' };
   var unit = p * fx, qty, home; // one unit in the fund's own currency (for a share quoted in pence, one unit is 100 shares)
   if (size.by === 'qty') qty = pence ? size.v / 100 : size.v;
@@ -6413,7 +6413,7 @@ function conRun(line) {
     if (!can) viewOnly();
     else {
       var id = conResolve(b, p.id), r;
-      if (p.cmd === 'close') { var ps = conPos(b, id); if (!ps) { conPut('err', 'The fund does not hold ' + bareTicker(id) + '.'); return done(); } r = conBuild(b, ps.qty > 0 ? 'S' : 'B', id, { by: 'qty', v: Math.abs(ps.qty) * p.frac * (conPence(id) ? 100 : 1) }, p.px, p.note); }
+      if (p.cmd === 'close') { var ps = conPos(b, id); if (!ps) { conPut('err', 'The fund does not hold ' + bareTicker(id) + '.'); return done(); } r = conBuild(b, ps.qty > 0 ? 'S' : 'B', id, { by: 'qty', v: Math.abs(ps.qty) * p.frac * (conPence(id) ? 100 : 1) }, p.px, p.note, p.frac < 1 ? 'trim ' + bareTicker(id) + ' ' + (+(p.frac * 100).toFixed(2)) + '%' : 'close ' + bareTicker(id)); }
       else r = conBuild(b, p.side, id, p.size, p.px, p.note);
       if (r.err) conPut('err', r.err); else ask({ recs: [{ t: r.t }], text: r.text, warn: r.warn, done: 'It is in the log book.' });
     }
