@@ -5187,6 +5187,17 @@ function optStratSec(c) { // the standard strategies for one share and expiry; c
 var OPTQ = { key: '', busy: false, err: null, at: 0, tried: 0, sym: '', name: '', exps: [], xid: '', exp: '', spot: null, hv: null, ivU: null, status: '', rows: [], und: {} };
 function optSymOf(x) { return String(x || '').toUpperCase().replace(/^[A-Z]{2,8}:/, '').replace(/[^A-Z0-9.]/g, '').slice(0, 8); }
 function qv(x, hi) { return fin(x) && x >= 0 && x < (hi || 1e7) ? x : null; }
+function optErrText(e) { // why the broker's option prices did not arrive, and what to do about it
+  switch (e.code) {
+    case 'no_mcp': case 'not_granted': case 'capability_disabled': case 'capability_removed': return 'Real option quotes come through the Interactive Brokers connector on your Claude account, and this view cannot use it. Open this page inside Claude, signed in to the account that has the connector.';
+    case 'needs_reauth': return 'Interactive Brokers needs reconnecting. Reconnect "' + SERVER + '" in claude.ai Settings, Connectors, then press Read again.';
+    case 'server_not_connected': case 'server_not_found': case 'selection_required': return 'No "' + SERVER + '" connector was found on your Claude account. Add it in claude.ai Settings, Connectors, then press Read again.';
+    case 'not_in_manifest': case 'approval_required': case 'consent_required': case 'blocked_by_policy': return 'This page has not been allowed to read option prices yet. Choose Allow when Claude asks, then press Read again.';
+    case 'server_unavailable': case 'rate_limited': return 'Interactive Brokers did not answer. Wait a minute and press Read again.';
+    case 'tool_error': return 'Interactive Brokers reported a problem: ' + String(e.message || 'no detail given').slice(0, 160);
+    default: return 'The option chain could not be read. Press Read again in a minute.';
+  }
+}
 async function optQuotes(force) {
   var op = S.fund.op, sym = optSymOf(op.sym), want = sym + '|' + (op.xid || '');
   if (!sym || OPTQ.busy || !window.claude) return;
@@ -5218,14 +5229,14 @@ async function optQuotes(force) {
     var hv = us['historical-vol'] || {}, iu = us['implied-vol-underlying'] || {}, st = us['top-status'] || {};
     OPTQ.sym = sym; OPTQ.name = u.name; OPTQ.exps = u.exps; OPTQ.xid = ex.id; OPTQ.exp = ex.date; OPTQ.spot = spot; OPTQ.hv = qv(hv.annual_pct, 10) > 0 ? hv.annual_pct : null; OPTQ.ivU = iu.is_valid !== false && qv(iu.annual_iv, 10) > 0 ? iu.annual_iv : null;
     OPTQ.status = typeof st.status === 'string' ? st.status.replace(/[^A-Z_]/g, '').slice(0, 20) : ''; OPTQ.at = Date.now();
-  } catch (e) { OPTQ.err = e && e.say ? e.say : syncErrorText(normErr(e)); }
+  } catch (e) { OPTQ.err = e && e.say ? e.say : optErrText(normErr(e)); }
   OPTQ.busy = false; if (S.view === 'options') socRepaint();
 }
 function vOptionsLive() {
   var b = fundData(), op = S.fund.op, picks = uniq(b.positions.filter(function (p) { return p.meta.k === 'STK' && p.meta.ccy === 'USD'; }).map(function (p) { return optSymOf(p.meta.id); }).concat(b.desk.state.ideas.map(function (x) { return /^(NASDAQ|NYSE|BATS|NYSEARCA):/.test(x.idea.id) ? optSymOf(x.idea.id) : ''; }))).slice(0, 40);
   if (!op.sym && picks.length) op.sym = picks[0];
   if (op.sym && !typing()) op.sym = optSymOf(op.sym); // an exchange prefix is dropped: options are looked up by the US ticker
-  var sym = optSymOf(op.sym), h = '<section class="sec"><h2>Options</h2><p class="lede">Real option quotes for a US-listed share, read through your own Interactive Brokers connection about every five minutes, with a check for prices that look out of line.</p>' + socBanner(b);
+  var sym = optSymOf(op.sym), h = '<section class="sec"><h2>Options</h2><p class="lede">Real option quotes for a US-listed share, read through the Interactive Brokers connector on your own Claude account about every five minutes, with a check for prices that look out of line. Nothing needs setting up here: the first time, Claude asks you to allow it.</p>' + socBanner(b);
   h += '<div class="controls"><label class="field"><span>Share, US ticker</span><input type="text" id="op-sym" data-set="fund.op.sym" value="' + esc(op.sym || '') + '" list="op-picks" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="META"><datalist id="op-picks">' + picks.map(function (s) { return '<option value="' + esc(s) + '">'; }).join('') + '</datalist></label>' +
     (OPTQ.sym === sym && OPTQ.exps.length ? '<label class="field"><span>Expiry</span><select id="op-xid" data-set="fund.op.xid">' + OPTQ.exps.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === OPTQ.xid ? ' selected' : '') + '>' + esc(fmtDate(x.date)) + '</option>'; }).join('') + '</select></label>' : '') +
     '<label class="field"><span>Volatility you expect, % a year</span><input type="number" step="1" min="1" id="op-vol" data-set="fund.op.vol" value="' + esc(op.vol) + '" placeholder="' + (OPTQ.sym === sym && OPTQ.hv ? Math.round(OPTQ.hv * 100) : '') + '"></label>' +
