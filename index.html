@@ -331,6 +331,19 @@ details.paste textarea { margin: 8px 0; min-height: 110px; font: 12.5px/1.45 var
 .t.bm td small { display: block; color: var(--muted); font-size: 12px; }
 .t td.sectorsel select { max-width: 170px; }
 .t.bm { max-width: 760px; }
+.lnk { appearance: none; background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.lnk:hover, .lnk:focus-visible { color: var(--brass); text-decoration: underline; text-underline-offset: 3px; }
+.sec h2 small.tkr { font: 500 13px var(--f-mono); color: var(--muted); margin-left: 8px; letter-spacing: 0.02em; }
+.rangebar { display: flex; gap: 6px; margin: 14px 0 6px; }
+.rangebar .btn.on { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+.t.mk tr.grp th { text-align: left; padding: 16px 0 6px; font: 600 13.5px/1.3 var(--f-ui); letter-spacing: 0; text-transform: none; color: var(--ink); border-bottom: 1px solid var(--rule); background: none; }
+.t.mk tr.on td { background: var(--panel); }
+.t.mk tr.on td.name { box-shadow: inset 2px 0 0 var(--brass); padding-left: 8px; }
+.t.mk .rng { color: var(--ink-2); }
+.t.mk { max-width: 980px; }
+.figs.mkf { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+.figs.mkf .fig .v { font-size: 23px; }
+#mk-panel svg.chart { max-width: 920px; display: block; }
 
 </style>
 </head>
@@ -344,7 +357,7 @@ details.paste textarea { margin: 8px 0; min-height: 110px; font: 12.5px/1.45 var
     <div class="status" id="status" aria-live="polite"></div>
   </header>
   <nav class="tabs" id="tabs" aria-label="Views">
-    <a href="#book">Book</a><a href="#risk">Risk</a><a href="#sizing">Sizing</a><a href="#performance">Performance</a><a href="#currency">Currency</a><a href="#scenarios">Scenarios</a><a href="#optimizer">Optimizer</a><span class="brk" aria-hidden="true"></span><a href="#fund">Fund</a><a href="#trade">Trade</a><a href="#research">Research</a><a href="#tasks">Tasks</a><span class="brk" aria-hidden="true"></span><a href="#platform">Platform</a><a href="#strategies">Strategies</a><a href="#desk">PM desk</a><a href="#factors">Factors</a><a href="#glossary">Glossary</a></nav>
+    <a href="#book">Book</a><a href="#risk">Risk</a><a href="#sizing">Sizing</a><a href="#performance">Performance</a><a href="#currency">Currency</a><a href="#scenarios">Scenarios</a><a href="#optimizer">Optimizer</a><span class="brk" aria-hidden="true"></span><a href="#fund">Fund</a><a href="#markets">Markets</a><a href="#trade">Trade</a><a href="#research">Research</a><a href="#tasks">Tasks</a><span class="brk" aria-hidden="true"></span><a href="#platform">Platform</a><a href="#strategies">Strategies</a><a href="#desk">PM desk</a><a href="#factors">Factors</a><a href="#glossary">Glossary</a></nav>
   <main id="view"></main>
   <footer>Claudia Securities is the name of this calculator, not a registered firm. It runs a simplified factor model on assumptions you can edit. It is not investment advice, and its numbers are estimates that can be badly wrong in a crisis.</footer>
 </div>
@@ -1047,6 +1060,7 @@ D.GLOSSARY.push({ g: 'Hedge funds and multi-manager platforms', items: [
 D.METHOD.push(['The platform page', 'Each sample pod is a list of positions with weights. Its factor exposure and volatility come from the same factor model as your own book. Pods are combined through their factor exposures, any names they share, and a crowding setting that makes their stock-specific results move together. The fee and drawdown figures are a simulation of 3,000 one-year paths in weekly steps.']);
 D.LIMITS.push('The platform is an illustration. The pods, their sample books, the assumed Sharpe ratios, the fee terms and the drawdown rules are hand-typed assumptions and do not describe any real fund. Financing squeezes, the risk that sinks relative-value pods, are not in the model.');
 D.METHOD.push(['The society desk', 'The desk is a list of records: trades, price updates, money paid in or out, research ideas and tasks. The page rebuilds everything from that list each time, so nothing is stored as a total that could drift. The fund is kept in one home currency; a trade in another currency is converted at the rate on the day and valued afterwards at the latest rate the desk knows. Each name runs a separate book inside the fund, kept at average cost, so a sale closes that person’s own position first. Positions are valued at a live price where a free public feed exists and otherwise at the last trade or the last price someone recorded. The comparison with an index asks what the fund would be worth had it moved exactly like the index from the same start, and leaves out money paid in or taken out. For an idea or a task, the newest record wins. Where the records live depends on where the page is opened: in a private store inside Claude that only invited members can read, or in the one browser being used.']);
+D.METHOD.push(['Live quotes and charts', 'On the society’s website the Markets page reads a price sheet the society keeps. For each ticker the sheet holds the latest price, the move since the previous close, the highest and lowest price of the last 52 weeks, and a year of daily closing prices, all supplied by Google Finance. Prices can be up to 20 minutes behind the market and are read again every minute while a desk page is open. A chart draws those daily closes and ends on the latest price. Inside Claude the page cannot reach the sheet, so live quotes and charts appear on the website only.']);
 D.LIMITS.push('The society fund is pretend money and an honour system. Prices on trades are whatever the person typed, shares, bonds, options and futures have no automatic price feed, and bond interest, financing and trading costs are ignored. Dividends count only when someone records them. Options are held at the price typed, with no model behind them. No order is ever sent to a broker, Polymarket or Kalshi.');
 D.GLOSSARY.push({ g: 'Running a society fund', items: [
   ['benchmark', 'Benchmark', 'The index a fund is measured against, such as the S&P 500, which tracks 500 large US companies. Beating it means the fund did better than simply buying the whole market.'],
@@ -2275,7 +2289,7 @@ function defaults() {
     cls: {}, lim: { pos: 0.2, grp: 0.4, tvol: 0.2 }, perf: { lev: 'mix' }, base: 'USD', fx: {}, fxAt: null, map: {},
     plat: { nav: D.PLATFORM.nav, cap: {}, off: {}, skill: D.PLATFORM.skill, crowd: D.PLATFORM.crowd, cut: D.PLATFORM.cut, stop: D.PLATFORM.stop, bad: D.PLATFORM.bad, payout: D.PLATFORM.payout, pass: D.PLATFORM.pass, fee: D.PLATFORM.fee, hedge: 'off', you: 'off', sel: 'tmt' },
     desk: { hit: 0.53, win: 0.12, loss: 0.08, n: 60, size: 0.03, pa: 'NVDA', pb: 'AMD' },
-    fund: { tk: tkDefaults(), local: [], who: '', board: 'poly', q: '', idea: ideaDraft(), task: taskDraft(), rf: { stage: '', who: '' }, tf: { show: 'open' }, calc: { amt: '', ccy: '' }, cash: { kind: 'div', amt: '', note: '' }, cfg: null, paste: '' } };
+    fund: { tk: tkDefaults(), local: [], who: '', board: 'poly', q: '', idea: ideaDraft(), task: taskDraft(), rf: { stage: '', who: '' }, tf: { show: 'open' }, calc: { amt: '', ccy: '' }, cash: { kind: 'div', amt: '', note: '' }, cfg: null, paste: '', mk: '', mr: '6M' } };
 }
 var KINDS = { STK: 1, OPT: 1, OTHER: 1, BOND: 1, FUT: 1, FX: 1, CUSTOM: 1 }, ISO = /^\d{4}-\d{2}-\d{2}$/;
 function cleanCcy(c) { c = String(c || 'USD').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3); return c.length === 3 ? c : 'USD'; }
@@ -3391,6 +3405,8 @@ var FUND = { file: {}, cfg: Object.assign({}, FUND0), cached: null, issues: [], 
 /* On the public site a society can keep a locked copy of its desk: a file nobody can read without the society's passphrase, unlocked in the visitor's own browser. */
 var SITE = { status: 'none', blob: null, recs: null, at: null, err: null, busy: false }, SITEKEY = 'orrery.desk.key', LOCKITER = 600000;
 var PXF = { px: {}, rows: {}, order: [], at: 0, tried: 0, busy: false, err: null }; // live prices read from the society's own price sheet
+var PXH = { feed: '', cols: null, colsP: null, data: {}, busy: {}, err: {} }; // a year of daily prices for one ticker at a time, read from the same sheet when its chart is opened
+var HIST0 = 16, HISTN = 200; // the sheet's first history column (Q), and how many tickers it has room for
 /* Where the desk's records are kept. local: this browser only. claude: the page's own private database inside Claude, read by whoever the owner invites. */
 var SOC = { mode: 'local', wait: false, db: null, user: null, uid: null, owner: false, admin: false, canWrite: null, docs: {}, got: false, late: false, err: null, ro: false, names: {}, chain: Promise.resolve(), ver: 0, cache: null, started: false, stale: false, msg: null };
 var FEED = { poly: { rows: [], at: 0, err: null, busy: false }, kalshi: { rows: [], at: 0, err: null, busy: false }, crypto: { px: {}, at: 0, err: null, busy: false }, live: {}, liveAt: 0, liveBusy: false };
@@ -3398,7 +3414,7 @@ var GAMMA = 'https://gamma-api.polymarket.com', KALSHI = 'https://external-api.k
 var online = !window.claude; // inside Claude the page may not reach other sites
 function clip(x, n) { return typeof x === 'string' ? x.replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n) : ''; }
 function socRid() { var s = ''; while (s.length < 12) s += Math.random().toString(36).slice(2); return s.slice(0, 12); }
-function socView() { return S.view === 'fund' || S.view === 'trade' || S.view === 'research' || S.view === 'tasks'; }
+function socView() { return S.view === 'fund' || S.view === 'markets' || S.view === 'trade' || S.view === 'research' || S.view === 'tasks'; }
 function fundRepo() {
   if (FUND.file.repo) return FUND.file.repo;
   var h = String(location.hostname || '');
@@ -3533,29 +3549,70 @@ function lockBuild(pass) {
 /* ---------- live prices from the society's own price sheet ---------- */
 function pxRows(o) { // the sheet's answer -> a row for each ticker; every cell is checked
   var out = {}, order = [], rows = o && o.status === 'ok' && o.table && Array.isArray(o.table.rows) ? o.table.rows : null; if (!rows) return null;
+  function num(x, hi) { var v = x && x.v; return fin(v) && v > 0 && v < hi ? v : null; }
   rows.slice(0, 2000).forEach(function (r) {
-    var c = r && r.c ? r.c : [], t = c[0] && c[0].v, p = c[1] && c[1].v, s = c[2] && c[2].v, cc = c[5] && typeof c[5].v === 'string' ? c[5].v.trim().toUpperCase() : '';
+    var c = r && r.c ? r.c : [], t = c[0] && c[0].v, p = c[1] && c[1].v, s = c[2] && c[2].v, cc = c[5] && typeof c[5].v === 'string' ? c[5].v.trim().toUpperCase() : '', dv = c[6] && c[6].v;
     if (typeof t !== 'string' || !/^[A-Za-z0-9:.\-]{1,30}$/.test(t.trim()) || !fin(p) || !(p > 0) || !(p < 1e9)) return;
     var id = t.trim().toUpperCase(); if (out[id]) return;
-    out[id] = { px: p, start: fin(s) && s > 0 && s < 1e9 ? s : null, name: clip(c[3] && c[3].v, 80), group: clip(c[4] && c[4].v, 40), ccy: /^[A-Z]{3}$/.test(cc) ? cc : '' }; order.push(id);
+    out[id] = { px: p, start: fin(s) && s > 0 && s < 1e9 ? s : null, name: clip(c[3] && c[3].v, 80), group: clip(c[4] && c[4].v, 40), ccy: /^[A-Z]{3}$/.test(cc) ? cc : '',
+      day: fin(dv) && Math.abs(dv) < 95 ? dv / 100 : null, prev: num(c[7], 1e9), hi: num(c[8], 1e9), lo: num(c[9], 1e9), pe: num(c[11], 1e5), vol: num(c[12], 1e14) }; // the day's move arrives in per cent
+    order.push(id);
   });
   return { rows: out, order: order };
+}
+function sheetGet(id, query) { // one read of the price sheet; resolves with the sheet's answer, or rejects
+  var url = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(id) + '/gviz/tq?tqx=out:json&' + query;
+  function good(o) { return o && o.status === 'ok' && o.table && Array.isArray(o.table.rows); }
+  function viaScript() { // the sheet's older way of answering another site: a script that calls back
+    return new Promise(function (res, rej) {
+      var cb = '__cq' + Math.random().toString(36).slice(2), s = document.createElement('script'), tm = setTimeout(function () { end(null); }, 12000);
+      function end(o) { clearTimeout(tm); try { delete window[cb]; } catch (e) { window[cb] = undefined; } if (s.parentNode) s.parentNode.removeChild(s); if (good(o)) res(o); else rej(new Error('sheet')); }
+      window[cb] = function (o) { end(o); }; s.onerror = function () { end(null); };
+      s.src = url.replace('tqx=out:json', 'tqx=' + encodeURIComponent('out:json;responseHandler:' + cb)); document.head.appendChild(s);
+    });
+  }
+  return fetch(url, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('status'); return r.text(); }).then(function (text) {
+    var i = text.indexOf('{'), j = text.lastIndexOf('}'), o = i >= 0 && j > i ? JSON.parse(text.slice(i, j + 1)) : null;
+    if (!good(o)) throw new Error('shape'); return o;
+  }).then(null, viaScript);
 }
 function pxLoad(force) {
   var id = FUND.cfg.feed; if (!online || !id || PXF.busy || (!force && Date.now() - PXF.tried < 60000)) return;
   PXF.busy = true; PXF.tried = Date.now();
-  var url = 'https://docs.google.com/spreadsheets/d/' + encodeURIComponent(id) + '/gviz/tq?tqx=out:json&headers=1&tq=' + encodeURIComponent('select A,B,C,D,E,F');
   function done(res) { PXF.busy = false; if (res && res.order.length) { var px = {}; res.order.forEach(function (k) { px[k] = res.rows[k].px; }); PXF.px = px; PXF.rows = res.rows; PXF.order = res.order; PXF.at = Date.now(); PXF.err = null; } else PXF.err = 'The price sheet could not be read, so prices are the last ones recorded.'; socRepaint(); }
-  function viaScript() { // the sheet's older way of answering another site: a script that calls back
-    var cb = '__cq' + Math.random().toString(36).slice(2), s = document.createElement('script'), tm = setTimeout(function () { end(null); }, 12000);
-    function end(o) { clearTimeout(tm); try { delete window[cb]; } catch (e) { window[cb] = undefined; } if (s.parentNode) s.parentNode.removeChild(s); done(o ? pxRows(o) : null); }
-    window[cb] = function (o) { end(o); }; s.onerror = function () { end(null); };
-    s.src = url.replace('tqx=out:json', 'tqx=' + encodeURIComponent('out:json;responseHandler:' + cb)); document.head.appendChild(s);
-  }
-  fetch(url, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error('status'); return r.text(); }).then(function (text) {
-    var i = text.indexOf('{'), j = text.lastIndexOf('}'), px = i >= 0 && j > i ? pxRows(JSON.parse(text.slice(i, j + 1))) : null;
-    if (!px) throw new Error('shape'); done(px);
-  }).then(null, viaScript);
+  function read(cols) { return sheetGet(id, 'headers=1&tq=' + encodeURIComponent('select ' + cols)).then(function (o) { var px = pxRows(o); if (!px || !px.order.length) throw new Error('empty'); return px; }); }
+  read('A,B,C,D,E,F,G,H,I,J,K,L,M').then(null, function () { return read('A,B,C,D,E,F'); }).then(done, function () { done(null); }); // an older sheet has only the first six columns
+}
+function colName(i) { var s = ''; i += 1; while (i > 0) { var r = (i - 1) % 26; s = String.fromCharCode(65 + r) + s; i = (i - 1 - r) / 26; } return s; } // 0 -> A, 26 -> AA
+function histDay(v) { // a date as the sheet sends it -> YYYY-MM-DD: a count of days from 30 Dec 1899, or a Date(...) text
+  if (fin(v) && v > 20000 && v < 80000) return new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000).toISOString().slice(0, 10);
+  var m = typeof v === 'string' ? /^Date\((\d{4}),(\d{1,2}),(\d{1,2})/.exec(v) : null;
+  return m && +m[2] < 12 && +m[3] >= 1 && +m[3] <= 31 ? m[1] + '-' + ('0' + (+m[2] + 1)).slice(-2) + '-' + ('0' + m[3]).slice(-2) : null;
+}
+function histRows(o) { // the sheet's answer for one ticker -> days and closing prices, oldest first; every cell is checked
+  var dates = [], vals = [], last = '';
+  o.table.rows.slice(0, 800).forEach(function (r) {
+    var c = r && r.c ? r.c : [], d = histDay(c[0] && c[0].v), v = c[1] && c[1].v;
+    if (!d || !fin(v) || !(v > 0) || !(v < 1e9) || d <= last) return;
+    dates.push(d); vals.push(v); last = d;
+  });
+  return dates.length >= 2 ? { dates: dates, vals: vals } : null;
+}
+function histLoad(id) { // a ticker's year of daily prices: read once, when its chart is first opened
+  var feed = FUND.cfg.feed; id = String(id).toUpperCase();
+  if (PXH.feed !== feed) { PXH.feed = feed; PXH.cols = null; PXH.colsP = null; PXH.data = {}; PXH.busy = {}; PXH.err = {}; }
+  if (!online || !feed || PXH.data[id] || PXH.busy[id] || (PXH.err[id] && Date.now() - PXH.err[id] < 60000)) return;
+  PXH.busy[id] = true;
+  function end(d) { if (PXH.feed !== feed) return; delete PXH.busy[id]; if (d) { PXH.data[id] = d; delete PXH.err[id]; } else PXH.err[id] = Date.now(); if (S.view === 'markets') socRepaint(); }
+  if (!PXH.cols && !PXH.colsP) PXH.colsP = sheetGet(feed, 'headers=0&range=' + colName(HIST0) + '1:' + colName(HIST0 + 2 * HISTN - 1) + '1').then(function (o) { // which pair of columns holds which ticker
+    var m = {}, c = o.table.rows[0] && o.table.rows[0].c ? o.table.rows[0].c : [];
+    c.slice(0, 2 * HISTN).forEach(function (x, j) { if (j % 2 === 0 && x && typeof x.v === 'string' && /^[A-Za-z0-9:.\-]{1,30}$/.test(x.v.trim())) m[x.v.trim().toUpperCase()] = j; });
+    PXH.cols = m; PXH.colsP = null; return m;
+  }, function (e) { PXH.colsP = null; throw e; });
+  (PXH.cols ? Promise.resolve(PXH.cols) : PXH.colsP).then(function (m) {
+    var j = m[id]; if (j === undefined) throw new Error('none');
+    return sheetGet(feed, 'headers=1&range=' + colName(HIST0 + j) + '1:' + colName(HIST0 + j + 1) + '400');
+  }).then(function (o) { end(histRows(o)); }, function () { end(null); });
 }
 function pxOf(id) { var p = PXF.px[String(id).toUpperCase()]; return p > 0 ? p : null; }
 
@@ -3744,6 +3801,7 @@ function srcLabelF(p) {
   return p.markSrc === 'mark' ? 'Price update' : 'Last trade';
 }
 function pnlCls(x) { return x > 0.005 ? 'pos' : (x < -0.005 ? 'neg' : ''); }
+function retCls(x, d) { var t = 0.5 * Math.pow(10, -((d == null ? 1 : d) + 2)); return !fin(x) ? '' : (x >= t ? 'pos' : (x <= -t ? 'neg' : '')); } // green or red for a % move, unless it rounds to zero at d decimals
 function fqty(x) { var a = Math.abs(x); return (x < 0 ? MINUS : '') + (a >= 1000 ? Math.round(a).toLocaleString('en-US') : String(+a.toFixed(a >= 10 ? 2 : 4))); }
 function fpx(m, x) { return m.k === 'PM' ? (x * 100).toFixed(1) + '¢' : (m.k === 'FX' ? x.toFixed(4) : px(x)) + (m.k !== 'PM' && m.ccy !== FUND.cfg.base ? ' ' + m.ccy : ''); }
 function when(ms) { return fmtTime(ms); }
@@ -3829,21 +3887,21 @@ function benchRows() {
   return out;
 }
 function ccyPlain(c) { return { USD: 'dollars', EUR: 'euros', GBP: 'pounds', JPY: 'yen', HKD: 'Hong Kong dollars', CHF: 'Swiss francs' }[c] || c; }
-function ptsTxt(x) { return (x >= 0 ? '+' : MINUS) + Math.abs(x * 100).toFixed(1) + ' pts'; }
+function leadTxt(x) { return pct(x, 1, true); } // how far the fund is ahead of a benchmark: its return less the benchmark's
 function benchSec(b, bms, fundRet) {
   var base = FUND.cfg.base, title = '<section class="sec"><h2>Against the benchmarks</h2>';
   if (!FUND.cfg.feed) return '';
   if (!bms.length) return title + '<p class="note">' + (online ? (PXF.err ? esc(PXF.err) : 'Reading the benchmarks…') : 'The benchmarks come from the society’s price sheet, which this page can only reach on the society’s website.') + '</p></section>';
   var first = b.events.reduce(function (m, e) { return Math.min(m, e.at); }, Infinity), groups = uniq(bms.map(function (x) { return x.group; }));
-  var h = title + '<p class="lede">The fund has returned <b>' + pct(fundRet, 2, true) + '</b> since ' + esc(fmtDate(new Date(first).toISOString().slice(0, 10))) + '. Each line below is what the same money would have returned in that benchmark over the same time.</p>' +
-    '<div class="tw"><table class="t tight bm"><thead><tr><th class="l">Benchmark</th><th>Its return</th><th>Fund ahead by</th></tr></thead><tbody>';
+  var h = title + '<p class="lede">The fund has returned <b>' + pct(fundRet, 2, true) + '</b> since ' + esc(fmtDate(new Date(first).toISOString().slice(0, 10))) + '. Each line below is how far that benchmark has moved over the same time, and how far ahead of it the fund is.</p>' +
+    '<div class="tw"><table class="t tight bm"><thead><tr><th class="l">Benchmark</th><th>% move</th><th>Fund ahead by</th></tr></thead><tbody>';
   groups.forEach(function (g) {
     h += '<tr class="grp"><th colspan="3" class="l">' + esc(g) + '</th></tr>' + bms.filter(function (x) { return x.group === g; }).map(function (x) {
       var r = x.home === null ? x.own : x.home, lead = fundRet - r;
-      return '<tr><td class="name">' + esc(x.name) + '</td><td>' + pct(r, 1, true) + (x.ccy !== base ? '<small>' + (x.home === null ? 'in ' + esc(ccyPlain(x.ccy)) + ', not converted' : pct(x.own, 1, true) + ' in ' + esc(ccyPlain(x.ccy))) + '</small>' : '') + '</td><td class="' + pnlCls(lead) + '"><b>' + ptsTxt(lead) + '</b></td></tr>';
+      return '<tr><td class="name">' + esc(x.name) + '</td><td>' + pct(r, 1, true) + (x.ccy !== base ? '<small>' + (x.home === null ? 'in ' + esc(ccyPlain(x.ccy)) + ', not converted' : pct(x.own, 1, true) + ' in ' + esc(ccyPlain(x.ccy))) + '</small>' : '') + '</td><td class="' + retCls(lead) + '"><b>' + leadTxt(lead) + '</b></td></tr>';
     }).join('');
   });
-  return h + '</tbody></table></div><p class="note">A benchmark is a yardstick: an index or a fund you could have held instead. Returns are in ' + esc(ccyPlain(base)) + ', so one quoted in another currency includes the move in that currency, as the fund’s own foreign shares do. The risk-free lines are what cash earns for taking no risk. Dividends paid by the benchmarks are not counted.</p></section>';
+  return h + '</tbody></table></div><p class="note">A benchmark is a yardstick: an index or a fund you could have held instead. Fund ahead by is the fund’s % move less the benchmark’s. Moves are in ' + esc(ccyPlain(base)) + ', so one quoted in another currency includes the move in that currency, as the fund’s own foreign shares do. The risk-free lines are what cash earns for taking no risk. Dividends paid by the benchmarks are not counted.</p></section>';
 }
 function sectorFn(b) { // the sector of a position: what the desk recorded for the instrument, else the desk on its latest trade
   var inst = b.desk.state.inst, bare = {};
@@ -3868,9 +3926,9 @@ function vFund() {
   var fundRet = put > 0 ? b.pnl / put : 0, bms = benchRows(), main = bms.filter(function (x) { return x.id === cfg.benchTicker && x.home !== null; })[0], sectorOf = sectorFn(b);
   var figsList = [
     { k: 'Fund value', v: fm(b.nav), s: 'started with ' + fm(b.capital) + (b.paidIn ? ', ' + fm(b.paidIn, true) + ' paid in since' : '') },
-    { k: 'P&amp;L', v: fm(b.pnl, true), s: pct(fundRet, 2, true) + ' since the start' }];
-  if (main) figsList.push({ k: 'vs ' + esc(main.name), v: ptsTxt(fundRet - main.home), s: esc(main.name) + ' ' + pct(main.home, 1, true) + ' over the same time' });
-  else if (ser && ser.bench) figsList.push({ k: 'vs ' + esc(cfg.bench || 'benchmark'), v: ptsTxt(ser.fundRet - ser.benchRet), s: esc(cfg.bench || 'benchmark') + ' ' + pct(ser.benchRet, 1, true) + ' since ' + esc(fmtDate(new Date(ser.since).toISOString().slice(0, 10))) });
+    { k: 'P&amp;L', v: fm(b.pnl, true), c: pnlCls(b.pnl), s: pct(fundRet, 2, true) + ' since the start' }];
+  if (main) figsList.push({ k: 'vs ' + esc(main.name), v: leadTxt(fundRet - main.home), c: retCls(fundRet - main.home), s: esc(main.name) + ' ' + pct(main.home, 1, true) + ' over the same time' });
+  else if (ser && ser.bench) figsList.push({ k: 'vs ' + esc(cfg.bench || 'benchmark'), v: leadTxt(ser.fundRet - ser.benchRet), c: retCls(ser.fundRet - ser.benchRet), s: esc(cfg.bench || 'benchmark') + ' ' + pct(ser.benchRet, 1, true) + ' since ' + esc(fmtDate(new Date(ser.since).toISOString().slice(0, 10))) });
   figsList.push({ k: 'Cash', v: fm(b.cash), s: pct(b.nav > 0 ? b.cash / b.nav : 0, 1) + ' of the fund' },
     { k: 'Invested', v: fm(b.gross), s: b.short ? 'long ' + fm(b.long) + ', short ' + fm(b.short) : b.positions.length + (b.positions.length === 1 ? ' position' : ' positions') });
   h = '<section class="sec"><h2>' + esc(cfg.name) + '</h2><p class="lede">The society’s paper portfolio. Pretend money: nothing here sends an order anywhere.</p>' + socBanner(b) + figs(figsList) + '</section>';
@@ -3879,17 +3937,18 @@ function vFund() {
   h += '<section class="sec"><h2>What the fund holds</h2>';
   if (!b.positions.length) h += '<p class="note">Every position has been closed. The fund is all cash.</p>';
   else {
-    h += '<div class="tw"><table class="t tight"><thead><tr><th class="l">Position</th><th class="l">Sector</th><th class="l">Entered by</th><th>Quantity</th><th>Average cost</th><th>Price now</th><th>Value</th><th>Share of fund</th><th>P&amp;L</th><th></th></tr></thead><tbody>' +
+    var dayOf = function (p) { var q = p.meta.k === 'STK' && p.markSrc === 'live' ? PXF.rows[String(p.meta.id).toUpperCase()] : null; return q && q.day !== null ? q.day : null; }, anyDay = b.positions.some(function (p) { return dayOf(p) !== null; });
+    h += '<div class="tw"><table class="t tight"><thead><tr><th class="l">Position</th><th class="l">Sector</th><th class="l">Entered by</th><th>Quantity</th><th>Average cost</th><th>Price now</th>' + (anyDay ? '<th>Day</th>' : '') + '<th>Value</th><th>Share of fund</th><th>P&amp;L</th><th></th></tr></thead><tbody>' +
       b.positions.map(function (p, i) {
         var m = p.meta, oneSide = p.holders.every(function (x) { return (x.qty > 0) === (p.qty > 0); }), sec = sectorOf(p), opts = uniq(['Unassigned'].concat(cfg.desks, [sec]));
-        return '<tr><td class="name">' + esc(posName(m)) + '<small>' + esc(kinds[m.k] + (m.venue ? ' · ' + E.FUND_VENUES[m.venue] : '') + (m.k !== 'PM' && m.name && m.name.toUpperCase() !== m.id ? ' · ' + m.name : '')) + '</small></td>' +
+        return '<tr><td class="name">' + mkLink(m.id, posName(m)) + '<small>' + esc(kinds[m.k] + (m.venue ? ' · ' + E.FUND_VENUES[m.venue] : '') + (m.k !== 'PM' && m.name && m.name.toUpperCase() !== m.id ? ' · ' + m.name : '')) + '</small></td>' +
           '<td class="txt l sectorsel">' + (can ? '<select data-sector="' + esc(m.id) + '" aria-label="Sector of ' + esc(m.id) + '">' + opts.map(function (o) { return '<option' + (o === sec ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>' : esc(sec)) + '</td>' +
           '<td class="txt l">' + esc(p.holders.map(function (x) { return x.who + (p.holders.length > 1 ? ' ' + fqty(x.qty) : ''); }).join(', ')) + '</td><td>' + fqty(p.qty) + '</td>' +
           '<td>' + (oneSide && p.avgPx !== null ? fpx(m, p.avgPx) : DASH) + '</td>' +
-          '<td' + tip([srcLabelF(p), p.markAt ? 'Set ' + when(p.markAt) : 'Read just now']) + '>' + fpx(m, p.mark) + '<small>' + esc(srcLabelF(p)) + '</small></td><td>' + fm(m.k === 'FUT' ? p.exposure : p.value) + (m.k === 'FUT' ? '<small>exposure</small>' : '') + '</td>' +
+          '<td' + tip([srcLabelF(p), p.markAt ? 'Set ' + when(p.markAt) : 'Read just now']) + '>' + fpx(m, p.mark) + '<small>' + esc(srcLabelF(p)) + '</small></td>' + (anyDay ? (dayOf(p) === null ? '<td>' + DASH + '</td>' : '<td class="' + retCls(dayOf(p), 2) + '">' + pct(dayOf(p), 2, true) + '</td>') : '') + '<td>' + fm(m.k === 'FUT' ? p.exposure : p.value) + (m.k === 'FUT' ? '<small>exposure</small>' : '') + '</td>' +
           '<td>' + pct(b.nav > 0 ? Math.abs(p.exposure) / b.nav : 0, 1) + meter(b.nav > 0 ? Math.abs(p.exposure) / b.nav : 0) + '</td><td class="' + pnlCls(p.unreal) + '">' + fm(p.unreal, true) + '</td>' +
           '<td><button class="btn sm" data-act="fund-close" data-id="' + i + '">Trade</button></td></tr>';
-      }).join('') + '</tbody></table></div><p class="note">Under each price is where it came from. A price that is not live is the last one recorded.</p>';
+      }).join('') + '</tbody></table></div><p class="note">Under each price is where it came from. A price that is not live is the last one recorded.' + (anyDay ? ' Day is the move since the previous close. Click a name to open its chart.' : '') + '</p>';
     var stale = b.positions.filter(function (p) { return p.markSrc !== 'live'; }), fxs = uniq(b.positions.map(function (p) { return p.meta.ccy; })).filter(function (c) { return c !== cfg.base; });
     if (stale.length && (can || shared())) h += '<h3>Record today’s prices</h3><div class="controls">' + stale.slice(0, 40).map(function (p, i) { var m = p.meta; return '<label class="field"><span>' + esc(m.k === 'PM' ? (m.name || m.id).slice(0, 28) : m.id) + (m.ccy !== cfg.base ? ', ' + m.ccy : '') + '</span><input type="number" step="any" min="0" id="fm-' + i + '" data-fmark="' + esc(p.key) + '" placeholder="' + esc(String(+p.mark.toFixed(4))) + '"></label>'; }).join('') +
       (shared() ? '' : fxs.map(function (c, i) { var f = fxBest(c, b); return '<label class="field"><span>' + esc(c) + ' per 1 ' + esc(cfg.base) + '</span><input type="number" step="any" min="0" id="ffx-' + i + '" data-ffx="' + esc(c) + '" placeholder="' + (f ? esc(String(+(1 / f).toPrecision(6))) : '') + '"></label>'; }).join('') +
@@ -4150,7 +4209,7 @@ function vResearch() {
         if (i.cat) text.push('<p><b>Catalysts.</b> ' + esc(i.cat) + '</p>');
         if (i.risk) text.push('<p><b>Risks and what to watch.</b> ' + esc(i.risk) + '</p>');
         if (i.note) text.push('<p><b>Comment.</b> ' + esc(i.note) + '</p>');
-        return '<tr><td class="name">' + esc(i.name || i.id) + '<small>' + esc(i.id) + '</small></td><td class="txt l who">' + (i.lead ? '<b>' + esc(i.lead) + '</b>' : '<span class="muted">No lead yet</span>') + (i.team ? '<br>' + esc(i.team) : '') + '</td>' +
+        return '<tr><td class="name">' + mkLink(i.id, i.name || i.id) + '<small>' + esc(i.id) + '</small></td><td class="txt l who">' + (i.lead ? '<b>' + esc(i.lead) + '</b>' : '<span class="muted">No lead yet</span>') + (i.team ? '<br>' + esc(i.team) : '') + '</td>' +
           '<td>' + (now !== null ? px(now) : DASH) + (lv ? '<small>live</small>' : (now !== null && !own ? '<small>fund’s price</small>' : '')) + '</td><td>' + esc(i.entry || DASH) + '</td><td>' + esc(i.exit || DASH) + '</td><td class="' + (up === null ? '' : pnlCls(up)) + '">' + (up === null ? DASH : pct(up, 1, true)) + '</td>' +
           '<td>' + (p ? pct(b.nav > 0 ? Math.abs(p.exposure) / b.nav : 0, 1) + '<small class="' + pnlCls(p.unreal) + '">' + fm(p.unreal, true) + '</small>' : DASH) + '</td>' +
           '<td class="txt case">' + (text.length ? '<details><summary>' + (i.cat ? 'Catalysts' : '') + (i.cat && i.risk ? ', risks' : (i.risk ? 'Risks' : '')) + (i.note ? ((i.cat || i.risk) ? ', comment' : 'Comment') : '') + '</summary>' + text.join('') + '</details>' : '<span class="muted">Not written yet</span>') + (i.memo ? '<a href="' + esc(i.memo) + '" target="_blank" rel="noopener">Memo</a>' : '') + '<small>updated ' + esc(when(x.at)) + ' by ' + esc(x.who) + '</small></td>' +
@@ -4342,9 +4401,94 @@ function lockSave() { // a locked copy of the desk as a file, for the society's 
   }, function (e) { say(e && e.say ? e.say : 'The copy could not be locked.', true); });
 }
 
+/* ---------- markets: live quotes, and a chart for any ticker on the price sheet ---------- */
+var MK_RANGES = { '1M': 31, '3M': 92, '6M': 183, '1Y': 366 }, MK_SPAN = { '1M': 'the last month', '3M': 'the last 3 months', '6M': 'the last 6 months', '1Y': 'the last year' }, MK_SHORT = { '1M': '1 month', '3M': '3 months', '6M': '6 months', '1Y': '1 year' };
+function mkFeedId(id) { // the price sheet's row for a ticker, matched with or without its exchange
+  id = String(id || '').toUpperCase(); if (PXF.rows[id]) return id;
+  var bare = bareTicker(id), hit = '';
+  PXF.order.some(function (k) { if (!PXF.rows[k].group && !/^CURRENCY:/.test(k) && bareTicker(k) === bare) { hit = k; return true; } return false; });
+  return hit;
+}
+function mkLink(id, label) { var k = mkFeedId(id); return k ? '<button class="lnk" data-act="mk-open" data-id="' + esc(k) + '" title="Open its chart">' + esc(label) + '</button>' : esc(label); }
+function mkOpen(id) {
+  S.fund.mk = String(id || '').toUpperCase();
+  if (S.view !== 'markets') location.hash = 'markets'; else fundRepaint();
+  setTimeout(function () { var el = $('mk-panel'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); }, 80);
+}
+function qpx(v, fx) { if (!fin(v)) return DASH; var a = Math.abs(v); return a >= 10 ? px(v) : (a >= 1 ? v.toFixed(fx ? 4 : 2) : (a > 0 ? v.toPrecision(4) : '0')); } // a quoted price: exchange rates and penny prices keep their small digits
+function ccyShort(c) { return c === 'GBX' ? 'pence' : (c || ''); }
+function bigNum(v) { return v >= 1e9 ? (v / 1e9).toFixed(1) + 'B' : (v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : (v >= 1e3 ? Math.round(v / 1e3) + 'K' : String(Math.round(v)))); }
+function mkSeries(id, range) { // the days and prices to draw: the sheet's daily closes, ending on the live price
+  var hst = PXH.data[id], r = PXF.rows[id]; if (!hst) return null;
+  var dates = hst.dates.slice(), vals = hst.vals.slice(), n = dates.length, today = new Date().toISOString().slice(0, 10);
+  if (r && r.px > 0) { if (dates[n - 1] === today) vals[n - 1] = r.px; else if (dates[n - 1] < today && Math.abs(r.px / vals[n - 1] - 1) > 1e-9) { dates.push(today); vals.push(r.px); } }
+  var from = new Date(Date.now() - (MK_RANGES[range] || 183) * 86400000).toISOString().slice(0, 10), i = 0;
+  while (i < dates.length - 2 && dates[i] < from) i++;
+  return { dates: dates.slice(i), vals: vals.slice(i) };
+}
+function mkPanel(b, id, names, heldBy) {
+  var r = PXF.rows[id], bare = bareTicker(id), isFx = /^CURRENCY:/.test(id), nm = r.name || names[bare] || '', ccy = ccyShort(r.ccy), range = MK_RANGES[S.fund.mr] ? S.fund.mr : '6M', p = heldBy[bare] || null;
+  histLoad(id);
+  var ser = mkSeries(id, range), fmtP = function (v) { return qpx(v, isFx); }, ch = ser ? ser.vals[ser.vals.length - 1] / ser.vals[0] - 1 : null;
+  var list = [{ k: 'Price' + (ccy ? ', ' + esc(ccy) : ''), v: fmtP(r.px), s: r.prev ? 'previous close ' + fmtP(r.prev) : (PXF.at ? 'read ' + esc(when(PXF.at)) : '') }];
+  if (r.day !== null) list.push({ k: 'Day', v: pct(r.day, 2, true), c: retCls(r.day, 2), s: r.prev ? (r.px - r.prev >= 0 ? '+' : MINUS) + fmtP(Math.abs(r.px - r.prev)) + ' since the previous close' : 'since the previous close' });
+  if (ch !== null) list.push({ k: MK_SHORT[range], v: pct(ch, 1, true), c: retCls(ch), s: 'from ' + fmtP(ser.vals[0]) + ' on ' + esc(fmtDate(ser.dates[0])) });
+  if (r.start) list.push({ k: 'Since fund start', v: pct(r.px / r.start - 1, 1, true), c: retCls(r.px / r.start - 1), s: 'from ' + fmtP(r.start) });
+  if (r.hi && r.lo && r.hi > r.lo) list.push({ k: '52-week high', v: fmtP(r.hi), s: 'low ' + fmtP(r.lo) + (r.px >= r.hi ? ', price is at the high' : ', price is ' + pct(1 - r.px / r.hi, 1) + ' below the high') });
+  if (r.pe) list.push({ k: 'P/E', v: r.pe.toFixed(1), s: 'price divided by a year’s profit per share' });
+  var h = '<section class="sec" id="mk-panel"><h2>' + esc(nm || id) + (nm ? ' <small class="tkr">' + esc(id) + '</small>' : '') + '</h2>' + figs(list).replace('<div class="figs">', '<div class="figs mkf">');
+  if (p) h += '<p class="lede">The fund holds ' + fqty(p.qty) + ', worth ' + fm(p.value) + ', with P&amp;L of <span class="' + pnlCls(p.unreal) + '">' + fm(p.unreal, true) + '</span>' + (p.avgPx !== null ? ' on an average cost of ' + fpx(p.meta, p.avgPx) : '') + '.</p>';
+  h += '<div class="rangebar" role="group" aria-label="How far back the chart goes">' + Object.keys(MK_RANGES).map(function (k) { return '<button class="btn sm' + (k === range ? ' on' : '') + '" data-act="mk-range" data-id="' + k + '" aria-pressed="' + (k === range) + '">' + k + '</button>'; }).join('') + '</div>';
+  if (ser) {
+    var lines = [{ name: nm || id, vals: ser.vals, cls: 'l1' }], lo = Math.min.apply(null, ser.vals), hi = Math.max.apply(null, ser.vals), cost = p && p.avgPx !== null && p.avgPx > lo * 0.6 && p.avgPx < hi * 1.4 ? p.avgPx : null;
+    if (cost !== null) lines.unshift({ name: 'Fund’s average cost', vals: ser.vals.map(function () { return cost; }), cls: 'lref' });
+    h += (cost !== null ? '<div class="legend"><span><i class="ln"></i>' + esc(nm || id) + '</span><span><i class="ln ref"></i>The fund’s average cost</span></div>' : '') +
+      tsChart('mkt', ser.dates, lines, { h: 320, label: 'Price of ' + (nm || id) + ' over ' + MK_SPAN[range], fmt: fmtP, daily: range !== '1Y' }) +
+      '<p class="note">One closing price a day' + (ccy ? ', in ' + esc(ccy) : '') + ', ending on the latest price. Point at the chart to read a day.</p>';
+  } else h += '<p class="note">' + (PXH.busy[id] ? 'Reading a year of prices…' : 'The price sheet has no daily prices for this ticker yet.') + '</p>';
+  return h + '</section>';
+}
+function vMarkets() {
+  fundConfig(); fundStale();
+  if (socWaiting()) return socWaitPage('Markets');
+  var gate = siteGate('Markets'); if (gate) return gate;
+  pxLoad(false);
+  var b = fundData(), cfg = FUND.cfg, h = '<section class="sec"><h2>Markets</h2><p class="lede">Live quotes for what the fund holds, what the society is researching and the benchmarks it measures itself against. Click a name to open its chart.</p>' + socBanner(b);
+  if (!online || !cfg.feed || !PXF.order.length) return h + '<p class="note">' + (!online ? 'Live quotes and charts come from the society’s price sheet, which this page can only reach on the society’s website.' : (!cfg.feed ? 'This desk has no price sheet yet, so there are no live quotes to show.' : (PXF.err ? 'Quotes will appear here once the price sheet can be read.' : 'Reading the quotes…'))) + '</p></section>';
+  h += '</section>';
+  var names = {}, heldBy = {}, watch = {}, seen = {}, groups = [], byKey = {};
+  b.positions.forEach(function (p) { if (p.meta.k === 'STK' && Math.abs(p.qty) > 1e-9) { heldBy[bareTicker(p.meta.id)] = p; if (p.meta.name && p.meta.name.toUpperCase() !== p.meta.id) names[bareTicker(p.meta.id)] = p.meta.name; } });
+  b.desk.state.ideas.forEach(function (x) { var k = bareTicker(x.idea.id); watch[k] = 1; if (x.idea.name) names[k] = x.idea.name; });
+  function put(title, id) { if (!byKey[title]) { byKey[title] = { title: title, ids: [] }; groups.push(byKey[title]); } byKey[title].ids.push(id); }
+  ['The fund’s holdings', 'Research watchlist'].forEach(function (t) { byKey[t] = { title: t, ids: [] }; groups.push(byKey[t]); });
+  var later = [];
+  PXF.order.forEach(function (id) {
+    var r = PXF.rows[id], bare = bareTicker(id);
+    if (r.group) return put(r.group, id);
+    if (/^CURRENCY:/.test(id)) return later.push(['Exchange rates', id]);
+    if (seen[bare]) return; seen[bare] = 1; // a share listed twice, with and without its exchange, is shown once
+    if (heldBy[bare]) put('The fund’s holdings', id); else if (watch[bare]) put('Research watchlist', id); else later.push(['Other shares on the price sheet', id]);
+  });
+  later.sort(function (x, y) { return x[0] === y[0] ? 0 : (x[0] < y[0] ? 1 : -1); }).forEach(function (x) { put(x[0], x[1]); });
+  groups = groups.filter(function (g) { return g.ids.length; });
+  var sel = PXF.rows[S.fund.mk] ? S.fund.mk : (byKey['The fund’s holdings'].ids[0] || (PXF.rows[cfg.benchTicker] ? cfg.benchTicker : PXF.order[0]));
+  h += mkPanel(b, sel, names, heldBy);
+  var anyStart = PXF.order.some(function (id) { return PXF.rows[id].start; });
+  h += '<section class="sec"><h2>Quotes</h2><div class="tw"><table class="t tight mk"><thead><tr><th class="l">Name</th><th>Price</th><th>Day</th>' + (anyStart ? '<th>Since fund start</th>' : '') + '<th>52-week range</th></tr></thead><tbody>' + groups.map(function (g) {
+    return '<tr class="grp"><th colspan="' + (anyStart ? 5 : 4) + '" class="l">' + esc(g.title) + '</th></tr>' + g.ids.map(function (id) {
+      var r = PXF.rows[id], bare = bareTicker(id), isFx = /^CURRENCY:/.test(id), nm = r.name || names[bare] || '', since = r.start ? r.px / r.start - 1 : null, span = r.hi && r.lo && r.hi > r.lo ? Math.max(0, Math.min(1, (r.px - r.lo) / (r.hi - r.lo))) : null;
+      return '<tr' + (id === sel ? ' class="on"' : '') + '><td class="name"><button class="lnk" data-act="mk-open" data-id="' + esc(id) + '" title="Open its chart">' + esc(nm || id) + '</button><small>' + esc((nm ? id : '') + (nm && r.ccy ? ' · ' : '') + ccyShort(r.ccy)) + '</small></td>' +
+        '<td>' + qpx(r.px, isFx) + '</td><td class="' + retCls(r.day, 2) + '">' + (r.day === null ? DASH : pct(r.day, 2, true)) + '</td>' +
+        (anyStart ? '<td class="' + retCls(since) + '">' + (since === null ? DASH : pct(since, 1, true)) + '</td>' : '') +
+        '<td>' + (span === null ? DASH : '<span class="rng">' + qpx(r.lo, isFx) + ' ' + DASH + ' ' + qpx(r.hi, isFx) + '</span>' + meter(span)) + '</td></tr>';
+    }).join('');
+  }).join('') + '</tbody></table></div><p class="note">Day is the move since the previous close. The bar shows where today’s price sits between the lowest and highest of the last 52 weeks. Prices are in each line’s own currency and about 20 minutes behind the market; they are read again every minute while this page is open. To follow another share, add its ticker to the price sheet.</p></section>';
+  return h;
+}
+
 /* ---------- shared view pieces ---------- */
 function argmax(a) { var b = 0; for (var i = 1; i < a.length; i++) if (a[i] > a[b]) b = i; return b; }
-function figs(items) { return '<div class="figs">' + items.map(function (f) { return '<div class="fig"><div class="k">' + f.k + '</div><div class="v">' + f.v + '</div><div class="s">' + (f.s || '') + '</div></div>'; }).join('') + '</div>'; }
+function figs(items) { return '<div class="figs">' + items.map(function (f) { return '<div class="fig"><div class="k">' + f.k + '</div><div class="v' + (f.c ? ' ' + f.c : '') + '">' + f.v + '</div><div class="s">' + (f.s || '') + '</div></div>'; }).join('') + '</div>'; }
 function emptyMsg() { return '<section class="sec"><p class="lede">There is nothing to measure yet. Add holdings on the <a href="#book">Book</a> page.</p></section>'; }
 function modelLine() { return FIT ? 'Risk model fitted to ' + FIT.nObs + ' trading days of prices, ' + fmtDate(FIT.from) + ' to ' + fmtDate(FIT.asOf) + '.' : 'Risk model uses the built-in estimates' + (linked() ? ' until prices are loaded.' : '.'); }
 function syncErrorText(e) {
@@ -4704,7 +4848,7 @@ function vGloss() {
 }
 
 /* ---------- render ---------- */
-var VIEWS = { book: vBook, risk: vRisk, sizing: vSizing, performance: vPerf, currency: vCcy, scenarios: vScen, optimizer: vOpt, platform: vPlatform, strategies: vStrats, desk: vDesk, fund: vFund, trade: vTrade, research: vResearch, tasks: vTasks, factors: vFactors, glossary: vGloss };
+var VIEWS = { book: vBook, risk: vRisk, sizing: vSizing, performance: vPerf, currency: vCcy, scenarios: vScen, optimizer: vOpt, platform: vPlatform, strategies: vStrats, desk: vDesk, fund: vFund, markets: vMarkets, trade: vTrade, research: vResearch, tasks: vTasks, factors: vFactors, glossary: vGloss };
 function renderStatus() {
   var who = S.src === 'ibkr' ? 'Interactive Brokers' : (S.src === 'manual' ? 'Your own book' : 'Sample book');
   $('status').innerHTML = '<strong>' + who + '</strong>' + (S.src === 'ibkr' && S.syncedAt ? ' · positions ' + esc(fmtTime(S.syncedAt)) : '') + '<br>' + (FIT ? 'Model fitted to prices to ' + esc(fmtDate(FIT.asOf)) : 'Built-in model estimates') + (SYNC.busy ? ' · syncing' : '');
@@ -4902,6 +5046,8 @@ document.addEventListener('click', function (ev) {
   }
   else if (act === 'fund-rm') { if (!shared()) socRemove(id, t.getAttribute('data-by')); }
   else if (act === 'cash-save') cashSave();
+  else if (act === 'mk-open') mkOpen(id);
+  else if (act === 'mk-range') { if (MK_RANGES[id]) { S.fund.mr = id; fundRepaint(); } }
   else if (act === 'calc-ticket') {
     var cr = calcRows(fundData()).rows[+id];
     if (cr) { var cm = cr.p.meta, k5 = S.fund.tk = tkDefaults(); k5.k = cm.k; k5.id = cm.id; k5.name = cm.name || ''; k5.venue = cm.venue || 'poly'; k5.out = cm.out || 'Yes'; k5.ccy = cm.ccy; k5.mult = cm.k === 'OPT' ? String(cm.mult) : ''; k5.px = String(+cr.p.mark.toFixed(6)); k5.by = 'amt'; k5.amt = String(+cr.buy.toFixed(2)); k5.note = 'New money, bought in proportion'; FUND.msg = null; save(); fundRepaint(); window.scrollTo(0, 0); }
