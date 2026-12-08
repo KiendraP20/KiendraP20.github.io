@@ -886,7 +886,7 @@ D.GLOSSARY.push({ g: 'Portfolio theory', items: [
 
 /* How the model works, in order. */
 D.METHOD = [
-  ['Read the book', 'Positions come from Interactive Brokers, from rows you add and edit on the Book page, from text you paste, or from the sample. Any book can be edited; an edited copy of the account stops following it.'],
+  ['Read the book', 'Positions come from rows you add and edit on the Book page, from text you paste, or from the sample. The page never reads a brokerage account. Inside Claude it can ask Interactive Brokers for market prices, to fit the risk model and to price options.'],
   ['Price history', 'Two years of daily closes are loaded for every underlying and for the sixteen funds that define the factors. Without live prices the page uses the hard-coded estimates in its data file.'],
   ['Build the factors', 'Each factor is a fund or a spread between two funds. Every non-market factor is regressed on the market and only the leftover is kept.'],
   ['Fit each holding', 'Each holding\'s daily returns are regressed on the factor returns with a ridge penalty. The coefficients are its loadings and the unexplained part gives its specific volatility. Holdings with under 60 days of history get a market-only fit; under 20 days, a generic template.'],
@@ -2615,7 +2615,7 @@ function load() {
   try {
     var o = JSON.parse(localStorage.getItem(LS) || 'null');
     if (o && o.v === 1) {
-      if (o.src === 'manual' || o.src === 'ibkr') { s.src = o.src; s.positions = cleanPositions(o.positions); s.cash = fin(o.cash) ? o.cash : 0; s.navReported = fin(o.navReported) ? o.navReported : null; s.syncedAt = fin(o.syncedAt) ? o.syncedAt : null; s.spots = {}; s.origin = o.origin === 'ibkr' ? 'ibkr' : null; }
+      if (o.src === 'manual' && o.origin !== 'ibkr') { s.src = o.src; s.positions = cleanPositions(o.positions); /* a book once loaded from a brokerage account, or a copy of one, is no longer kept */ s.cash = fin(o.cash) ? o.cash : 0; s.navReported = fin(o.navReported) ? o.navReported : null; s.syncedAt = fin(o.syncedAt) ? o.syncedAt : null; s.spots = {}; s.origin = null; }
       ['spots', 'premia', 'views', 'conids'].forEach(function (k) { if (o[k] && typeof o[k] === 'object') Object.keys(o[k]).forEach(function (n) { if (fin(o[k][n])) s[k][E.cleanSym(n)] = o[k][n]; }); });
       if (o.settings) { if (o.settings.r >= 0 && o.settings.r < 0.25) s.settings.r = o.settings.r; if ([1, 5, 10, 21].indexOf(o.settings.horizon) >= 0) s.settings.horizon = o.settings.horizon; s.settings.fat = o.settings.fat !== false; }
       if (o.opt) {
@@ -5369,20 +5369,19 @@ function emptyMsg() { return '<section class="sec"><p class="lede">There is noth
 function modelLine() { return FIT ? 'Risk model fitted to ' + FIT.nObs + ' trading days of prices, ' + fmtDate(FIT.from) + ' to ' + fmtDate(FIT.asOf) + '.' : 'Risk model uses the built-in estimates' + (linked() ? ' until prices are loaded.' : '.'); }
 function syncErrorText(e) {
   switch (e.code) {
-    case 'no_mcp': case 'not_granted': case 'capability_disabled': case 'capability_removed': return 'Live sync is not available in this view. Open the page in Claude with the Interactive Brokers connector turned on, or type your holdings in below.';
+    case 'no_mcp': case 'not_granted': case 'capability_disabled': case 'capability_removed': return 'Live prices are not available in this view. Open the page in Claude with the Interactive Brokers connector turned on. The page uses it for market prices only.';
     case 'needs_reauth': return 'Interactive Brokers needs reconnecting. Reconnect "' + SERVER + '" in claude.ai Settings, Connectors, then try again.';
     case 'server_not_connected': case 'server_not_found': case 'selection_required': return 'No "' + SERVER + '" connector was found for you. Add it in claude.ai Settings, Connectors, then try again.';
-    case 'not_in_manifest': case 'approval_required': case 'consent_required': case 'blocked_by_policy': return 'This page was not allowed to read the account. Choose Allow when asked and try again, or type your holdings in below.';
+    case 'not_in_manifest': case 'approval_required': case 'consent_required': case 'blocked_by_policy': return 'This page was not allowed to read prices. Choose Allow when asked and try again.';
     case 'server_unavailable': case 'rate_limited': return 'Interactive Brokers did not answer. Wait a minute and try again.';
     case 'tool_error': return 'Interactive Brokers reported a problem: ' + String(e.message || 'no detail given').slice(0, 160);
-    case 'empty': return 'The account returned no open positions.';
-    default: return 'The sync did not complete (' + e.code + '). Try again in a minute.';
+    default: return 'The prices did not load (' + e.code + '). Try again in a minute.';
   }
 }
 /* Whether this viewer has the broker link. null until Claude answers; false for visitors without it. */
 var LINK = null;
 function hosted() { return !!(window.claude && typeof window.claude.use === 'function'); }
-function linked() { return hosted() && (LINK === true || (LINK === null && (S.src === 'ibkr' || S.origin === 'ibkr' || !!SERIES.SPY))); }
+function linked() { return hosted() && (LINK === true || (LINK === null && !!SERIES.SPY)); }
 function sourcePanel() {
   var h = '<section class="source" aria-label="Where the book comes from">';
   if (SYNC.busy) {
@@ -5391,17 +5390,15 @@ function sourcePanel() {
   }
   var host = hosted();   // the page is running inside Claude
   var inside = linked(); // and Claude has given this viewer the broker link
-  if (S.src === 'sample') h += '<p><b>This is a sample book.</b> Change any row under Positions' + (inside ? ', start from an empty book, or load your account' : ' or start from an empty book') + ', and every number on these pages follows. Nothing you enter or load is written into this page: it stays in your browser, so sharing the page does not share your holdings.</p>';
-  else if (S.src === 'ibkr') h += '<p><b>Your Interactive Brokers account</b>, positions as of ' + esc(fmtTime(S.syncedAt)) + '. ' + modelLine() + ' Change any row under Positions and this becomes your own book, free of the account.</p>';
-  else h += '<p><b>Your own book.</b> ' + (S.origin === 'ibkr' ? 'It started as a copy of your Interactive Brokers account and no longer follows it. ' : '') + modelLine() + '</p>';
+  if (S.src === 'sample') h += '<p><b>This is a sample book.</b> Change any row under Positions' + ' or start from an empty book' + ', and every number on these pages follows. Nothing you enter or load is written into this page: it stays in your browser, so sharing the page does not share your holdings.</p>';
+  else h += '<p><b>Your own book.</b> ' + modelLine() + '</p>';
   if (SYNC.error) h += '<p class="err">' + esc(syncErrorText(SYNC.error)) + '</p>';
   if (SYNC.failed.length) h += '<p class="note">No price history came back for ' + esc(SYNC.failed.join(', ')) + '. Built-in estimates are used for ' + (SYNC.failed.length > 1 ? 'them' : 'it') + '.</p>';
   function lab(act, text) { return CONFIRM === act ? (act === 'empty' ? 'Click again to clear your book' : 'Click again to replace your book') : text; }
   if (!host) h += '<p class="note">This copy is running on its own, outside Claude, so it cannot reach a broker or load share prices. It uses the built-in estimates and the day\u2019s exchange rates. Add or paste your holdings below.</p>';
   else if (LINK === false) h += '<p class="note">This view has no broker connection or price feed, so it runs on the built-in estimates and the stored exchange rates. Add or paste your holdings below.</p>';
-  h += '<div class="row">' + (inside ? '<button class="btn pri" data-act="sync">' + lab('sync', S.src === 'ibkr' ? 'Refresh from Interactive Brokers' : 'Load my Interactive Brokers account') + '</button>' : '') +
+  h += '<div class="row">' + (inside ? '<button class="btn pri" data-act="prices">Fit the model to live prices</button>' : '') +
     '<button class="btn' + (inside ? '' : ' pri') + '" data-act="edit">' + (S.editing ? 'Close the text editor' : 'Edit as text') + '</button>' +
-    (inside && S.src !== 'ibkr' ? '<button class="btn" data-act="prices">Fit the model to live prices</button>' : '') +
     '<button class="btn" data-act="empty">' + lab('empty', 'Start an empty book') + '</button>' +
     (S.src !== 'sample' ? '<button class="btn" data-act="sample">' + lab('sample', 'Back to the sample') + '</button>' : '') + '</div>';
   if (S.editing) {
@@ -5726,8 +5723,8 @@ function vGloss() {
 /* ---------- render ---------- */
 var VIEWS = { book: vBook, risk: vRisk, sizing: vSizing, performance: vPerf, currency: vCcy, scenarios: vScen, optimizer: vOpt, platform: vPlatform, strategies: vStrats, desk: vDesk, fund: vFund, markets: vMarkets, frisk: vFrisk, hedge: vHedge, options: vOptions, trade: vTrade, research: vResearch, tasks: vTasks, factors: vFactors, glossary: vGloss };
 function renderStatus() {
-  var who = S.src === 'ibkr' ? 'Interactive Brokers' : (S.src === 'manual' ? 'Your own book' : 'Sample book');
-  $('status').innerHTML = '<strong>' + who + '</strong>' + (S.src === 'ibkr' && S.syncedAt ? ' · positions ' + esc(fmtTime(S.syncedAt)) : '') + '<br>' + (FIT ? 'Model fitted to prices to ' + esc(fmtDate(FIT.asOf)) : 'Built-in model estimates') + (SYNC.busy ? ' · syncing' : '');
+  var who = S.src === 'manual' ? 'Your own book' : 'Sample book';
+  $('status').innerHTML = '<strong>' + who + '</strong><br>' + (FIT ? 'Model fitted to prices to ' + esc(fmtDate(FIT.asOf)) : 'Built-in model estimates') + (SYNC.busy ? ' · syncing' : '');
 }
 var PENDING = false, CONFIRM = null, MISSED = {}, SEQ = 0;
 function typing() { var a = document.activeElement; return !!(a && $('view').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); }
@@ -5842,18 +5839,6 @@ async function sync(quiet, pricesOnly, missingOnly) {
   try {
     var mcp = await getMcp();
     if (!mcp) throw { code: 'no_mcp' };
-    if (!pricesOnly) {
-      SYNC.msg = 'Reading positions'; paintSource();
-      var positions = cleanPositions(E.parseIbkrPositions(await ib(mcp, 'get_account_positions', {}, false)));
-      if (!positions.length) throw { code: 'empty' };
-      var summ = null;
-      try { summ = await ib(mcp, 'get_account_summary', {}, false); } catch (e2) { if (FATAL[normErr(e2).code]) throw e2; }
-      S.positions = positions; S.src = 'ibkr'; S.origin = null; S.syncedAt = Date.now(); S.spots = {}; S.opt.off = {}; S.editing = false;
-      var acct = (summ && usdPer(cleanCcy(summ.currency))) || 1; // account figures arrive in the account's own currency
-      S.navReported = summ && fin(+summ.net_liquidation) ? +summ.net_liquidation * acct : null;
-      S.cash = summ && fin(+summ.total_cash_value) ? +summ.total_cash_value * acct : 0;
-      save(); compute(); render();
-    }
     SYNC.failed = await loadPrices(mcp, missingOnly);
     SYNC.busy = false; compute(); if (missingOnly) { paintSource(); renderIdle(); } else render();
   } catch (err) {
@@ -5883,7 +5868,6 @@ document.addEventListener('click', function (ev) {
   var act = t.getAttribute('data-act'), id = t.getAttribute('data-id');
   if (CONFIRM && act !== CONFIRM) { CONFIRM = null; if (act !== 'edit') paintSource(); }
   if (act === 'pop-x') closePop();
-  else if (act === 'sync') { if (!guard('sync')) sync(false, false); }
   else if (act === 'empty') { if (!guard('empty')) { S.positions = []; S.cash = 0; S.src = 'manual'; S.origin = null; S.navReported = null; S.syncedAt = null; S.spots = {}; S.opt.off = {}; S.editing = false; SYNC.error = null; SYNC.failed = []; changed(); } }
   else if (act === 'prices') sync(false, true);
   else if (act === 'edit') { S.editing = !S.editing; paintSource(); }
@@ -6090,7 +6074,7 @@ getMcp().then(function (m) {
   if (SYNC.busy || S.editing) return; // the next redraw picks it up
   if (S.view === 'book') paintSource(); else if (S.view === 'performance') render();
 });
-if (S.src === 'ibkr') sync(true, false);
+/* the page never reads a brokerage account: Interactive Brokers is asked for market prices only */
 })();
 
 </script>
