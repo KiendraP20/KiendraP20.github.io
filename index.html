@@ -468,6 +468,55 @@ input[type="time"] { font: 500 13px var(--f-mono); }
 @media print { #cal-toast { display: none; } }
 .t.cal td.name details p.by { color: var(--muted); font-size: 12.5px; }
 
+/* ---- the calendar grid ---- */
+.calbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 12px 0 4px; }
+.calbar .calnav { display: flex; gap: 6px; } .calbar .calnav .btn { min-width: 34px; font-size: 15px; line-height: 1.2; } .calbar .calnav #cal-today { font-size: 13px; }
+.sec h3.caltitle { font: 600 21px/1.2 var(--f-display); color: var(--ink); margin: 0; letter-spacing: 0; flex: 1 1 auto; }
+.calbar .calviews { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; } .calbar .calviews .chips { margin: 0; }
+.calwrap { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start; margin-top: 12px; }
+@media (max-width: 1100px) { .calwrap { grid-template-columns: minmax(0, 1fr); } }
+.calgrid { width: 100%; table-layout: fixed; border-collapse: collapse; border: 1px solid var(--rule); }
+.calgrid th { font: 600 11.5px var(--f-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 7px 8px; text-align: left; border-bottom: 1px solid var(--rule); background: var(--panel); }
+.calgrid td { vertical-align: top; height: 118px; padding: 4px 4px 5px; border: 1px solid var(--rule-2); overflow: hidden; }
+.calgrid td.we { background: color-mix(in srgb, var(--panel) 55%, transparent); }
+.calgrid td.out { background: var(--panel); } .calgrid td.out .dn { color: var(--muted); font-weight: 500; }
+.calgrid td.sel { box-shadow: inset 0 0 0 2px var(--brass); }
+.calgrid .dn { appearance: none; border: 0; background: none; display: inline-block; width: 26px; height: 26px; padding: 0; margin: 0 0 2px; border-radius: 50%; font: 600 13px/26px var(--f-ui); color: var(--ink); text-align: center; cursor: pointer; }
+.calgrid .dn:hover { background: var(--well); }
+.calgrid td.today .dn { background: var(--brass); color: var(--on-ink); }
+.calgrid .wd { font: 500 12px var(--f-ui); color: var(--muted); margin-left: 4px; }
+.calgrid .ev { appearance: none; border: 0; background: none; display: flex; align-items: center; gap: 5px; width: 100%; min-width: 0; padding: 2px 4px; margin: 0 0 1px; border-radius: 3px; font: 500 12px/1.35 var(--f-ui); color: var(--ink); text-align: left; cursor: pointer; }
+.calgrid .ev i, .prow i { flex: none; display: block; width: 8px; height: 8px; border-radius: 50%; background: var(--k); }
+.calgrid .ev.hollow i, .prow.hollow i { background: var(--bg); box-shadow: inset 0 0 0 2px var(--k); }
+.calgrid .ev .tm { flex: none; font: 500 11px var(--f-mono); color: var(--ink-2); display: none; } .calgrid.week .ev .tm { display: inline; }
+.calgrid .ev .tx { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calgrid .ev.held { background: color-mix(in srgb, var(--k) 20%, transparent); font-weight: 600; }
+.calgrid .ev:hover { background: var(--well); } .calgrid .ev.held:hover { background: color-mix(in srgb, var(--k) 32%, transparent); }
+.calgrid .ev.on { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.calgrid td.past .ev { opacity: 0.55; }
+.calgrid .more { appearance: none; border: 0; background: none; padding: 1px 4px; font: 500 11.5px var(--f-ui); color: var(--ink-2); cursor: pointer; } .calgrid .more:hover { color: var(--ink); text-decoration: underline; }
+.calgrid.week td { height: 260px; } .calgrid.week .ev { align-items: flex-start; flex-wrap: wrap; } .calgrid.week .ev i { margin-top: 4px; } .calgrid.week .ev .tx { white-space: normal; flex: 1 1 100%; }
+.calside { border: 1px solid var(--rule); background: var(--panel); border-radius: 2px; padding: 14px 16px 16px; max-height: 760px; overflow: auto; }
+.sec .calside h3 { font: 600 17px/1.25 var(--f-display); color: var(--ink); margin: 0 0 6px; letter-spacing: 0; }
+.calside .cnt { font-size: 13px; color: var(--muted); margin: 0 0 8px; } .calside .cnt b { color: var(--ink); font-family: var(--f-mono); }
+.calside .row { margin-top: 10px; gap: 8px; }
+.prow { appearance: none; border: 0; border-top: 1px solid var(--rule-2); background: none; display: grid; grid-template-columns: 52px 40px 8px minmax(0, 1fr); gap: 8px; align-items: baseline; width: 100%; padding: 6px 2px; font: 400 13px/1.35 var(--f-ui); color: var(--ink); text-align: left; cursor: pointer; }
+.prow:hover { background: var(--well); } .prow .d { font-weight: 600; white-space: nowrap; } .prow .tm { font: 500 11.5px var(--f-mono); color: var(--ink-2); } .prow i { align-self: center; } .prow.held .tx { font-weight: 600; } .prow.past { opacity: 0.55; }
+.pev { border-top: 1px solid var(--rule); padding: 10px 0 12px; } .pev.on { box-shadow: inset 3px 0 0 var(--brass); padding-left: 12px; }
+.pev .ph { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; } .pev .ph .tm { font: 600 13px var(--f-mono); } .pev .ph .cd2 { font-size: 13px; color: var(--muted); margin-left: auto; }
+.pev p { margin: 6px 0 0; } .pev .pt { font-size: 15px; line-height: 1.35; } .pev .pn { font-size: 13.5px; line-height: 1.5; color: var(--ink-2); } .pev .pf { display: flex; flex-wrap: wrap; gap: 5px; }
+@media (max-width: 700px) {
+  .calgrid th { padding: 6px 2px; text-align: center; letter-spacing: 0.02em; }
+  .calgrid td, .calgrid.week td { height: 62px; padding: 3px 1px; text-align: center; }
+  .calgrid .dn { display: block; margin: 0 auto 3px; }
+  .calgrid .wd { display: none; }
+  .calgrid .ev, .calgrid.week .ev { display: inline-flex; width: auto; padding: 2px 1px; margin: 0; background: none; }
+  .calgrid .ev.held { background: none; } .calgrid .ev.held i { width: 10px; height: 10px; }
+  .calgrid .ev .tm, .calgrid .ev .tx, .calgrid .more .tx { display: none; }
+  .calgrid .more { padding: 0 1px; font-size: 10.5px; }
+  .calbar .caltitle { order: -1; flex-basis: 100%; }
+}
+
 </style>
 </head>
 <body>
@@ -5492,10 +5541,11 @@ var CAL_REG = { US: 'United States', UK: 'United Kingdom', EU: 'Euro area' };
 var CAL_DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], CAL_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 var CAL_MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 var CAL_SPANS = [['30', 'Next 30 days', 30], ['90', 'Next 3 months', 92], ['365', 'Next 12 months', 366], ['past', 'Past 3 months', 0]];
+var CAL_DAYNAME = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 var CAL_GRACE = 1800000; // a date still counts as "coming up" for half an hour after it starts
 
 function calDraft() { return { id: '', title: '', kind: 'rates', date: '', time: '', region: '', ticker: '', period: '', note: '', src: '', url: '', tbc: false, day: false }; }
-function calFilters() { return { kind: 'all', region: 'all', span: '90', held: false, q: '', open: '' }; }
+function calFilters() { return { kind: 'all', region: 'all', span: '90', held: false, q: '', open: '', view: 'month', anchor: '', day: '' }; } // anchor: a day inside the month or week on show; day: the day picked
 function cal2(n) { return (n < 10 ? '0' : '') + n; }
 function calSay(where, text, bad) { CALMSG = text ? { where: where, text: text, err: !!bad } : null; }
 function calNote(where) { var m = CALMSG && CALMSG.where === where ? CALMSG : null; return '<p class="' + (m && m.err ? 'err' : 'note') + '" id="cal-msg-' + where + '" role="status">' + (m ? esc(m.text) : '') + '</p>'; }
@@ -5546,6 +5596,7 @@ function calData(b) { // the desk's dates, joined to what the fund holds and wha
   });
   b.positions.forEach(function (p) { if (p.meta.k === 'STK' && Math.abs(p.qty) > 1e-9) D.held[bareTicker(p.meta.id)] = p; });
   b.desk.state.ideas.forEach(function (x) { var k = bareTicker(x.idea.id); if (!D.held[k]) D.watch[k] = x.idea; });
+  D.nav = b.nav;
   return D;
 }
 function calIsHeld(D, c) { return !!(c.ticker && D.held[bareTicker(c.ticker)]); }
@@ -5620,6 +5671,83 @@ function calFilter() { // hide the lines that do not match what is typed, withou
 }
 function calChips(key, opts, cur) { return opts.map(function (o) { return '<button class="chip' + (String(cur) === String(o[0]) ? ' on' : '') + '" data-act="nw-set" data-k="' + key + '" data-id="' + esc(o[0]) + '" aria-pressed="' + (String(cur) === String(o[0])) + '">' + esc(o[1]) + '</button>'; }).join(''); }
 
+/* ---------- a calendar you can page through: a month or a week of days, each holding its dates ---------- */
+function calYmd(d) { return d.getFullYear() + '-' + cal2(d.getMonth() + 1) + '-' + cal2(d.getDate()); }
+function calDayOf(c) { return calYmd(calD(c)); }
+function calParseDay(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+function calRange(f, now) { // the days on show, starting on a Monday
+  var a = calParseDay(f.anchor) || new Date(now), y = a.getFullYear(), m = a.getMonth(), start, days, title, from, to;
+  if (f.view === 'week') {
+    start = new Date(y, m, a.getDate() - ((a.getDay() + 6) % 7)); days = 7; var end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+    title = start.getDate() + (start.getMonth() !== end.getMonth() ? ' ' + CAL_MON[start.getMonth()] : '') + (start.getFullYear() !== end.getFullYear() ? ' ' + start.getFullYear() : '') + ' – ' + end.getDate() + ' ' + CAL_MON[end.getMonth()] + ' ' + end.getFullYear();
+    from = start.getTime(); to = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 7).getTime();
+    return { week: true, start: start, days: 7, title: title, from: from, to: to, month: -1 };
+  }
+  var first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7, dim = new Date(y, m + 1, 0).getDate();
+  return { week: false, start: new Date(y, m, 1 - lead), days: Math.ceil((lead + dim) / 7) * 7, title: CAL_MONTH[m] + ' ' + y, from: first.getTime(), to: new Date(y, m + 1, 1).getTime(), month: m, y: y };
+}
+function calPick(D, f) { return D.evs.filter(function (c) { return (f.kind === 'all' || c.kind === f.kind) && (f.region === 'all' || c.region === f.region) && (!f.held || calIsHeld(D, c)); }); } // the type, place and holdings filters, with no limit on time
+var CAL_SHORT = [[/^Fed interest-rate decision/i, 'Fed decision'], [/^Bank of England rate decision/i, 'BoE decision'], [/^European Central Bank rate decision/i, 'ECB decision'], [/^US inflation \(CPI\)/i, 'US CPI'], [/^US jobs report/i, 'US jobs'],
+  [/^US spending and inflation \(PCE\)/i, 'US PCE'], [/^US GDP/i, 'US GDP'], [/^UK inflation \(CPI\)/i, 'UK CPI'], [/^Eurozone inflation/i, 'Euro CPI']];
+function calLabel(c) { // short enough for a day's box; the full name is in the pointer's note and beside the grid
+  if (c.kind === 'earn' && c.ticker) return bareTicker(c.ticker) + ' results';
+  for (var i = 0; i < CAL_SHORT.length; i++) if (CAL_SHORT[i][0].test(c.title)) return CAL_SHORT[i][1];
+  return c.title.split(',')[0];
+}
+function calChip(D, c, open) {
+  var kc = E.CAL_KINDS[c.kind] ? c.kind : 'other', held = calIsHeld(D, c);
+  return '<button class="ev k-' + kc + (held ? ' held' : (c.kind === 'earn' ? ' hollow' : '')) + (open ? ' on' : '') + '" id="evb-' + esc(c.id) + '" data-act="nw-ev" data-id="' + esc(c.id) + '" aria-label="' + esc(c.title + ', ' + calDate(c) + (c.day ? '' : ' ' + calTime(c))) + '" data-tip="' + esc([c.title.replace(/\|/g, '/'), calLine(c, D.now) + (held ? ' · fund holds it' : '')].join('|')) + '"><i></i>' +
+    (c.day ? '' : '<span class="tm">' + calTime(c) + '</span>') + '<span class="tx">' + esc(calLabel(c)) + '</span></button>';
+}
+function calMonth(D, f, R, byDay) {
+  var today = calYmd(new Date(D.now)), h = '<table class="calgrid' + (R.week ? ' week' : '') + '"><thead><tr>' + ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(function (d) { return '<th scope="col">' + d + '</th>'; }).join('') + '</tr></thead><tbody>';
+  for (var i = 0; i < R.days; i++) {
+    var d = new Date(R.start.getFullYear(), R.start.getMonth(), R.start.getDate() + i), key = calYmd(d), list = byDay[key] || [], shown = list, more = 0;
+    if (!R.week && list.length > 4) { // room for three: holdings' results first, then by time
+      var pick = list.filter(function (c) { return calIsHeld(D, c); }).concat(list.filter(function (c) { return !calIsHeld(D, c); })).slice(0, 3);
+      shown = list.filter(function (c) { return pick.indexOf(c) >= 0; }); more = list.length - shown.length;
+    }
+    if (i % 7 === 0) h += '<tr>';
+    h += '<td class="cd' + (!R.week && d.getMonth() !== R.month ? ' out' : '') + (key === today ? ' today' : '') + (key < today ? ' past' : '') + (key === f.day ? ' sel' : '') + (i % 7 > 4 ? ' we' : '') + '">' +
+      '<button class="dn" id="dn-' + key + '" data-act="nw-day" data-id="' + key + '" aria-label="' + esc(CAL_DAYNAME[d.getDay()] + ' ' + d.getDate() + ' ' + CAL_MONTH[d.getMonth()] + ', ' + (list.length ? list.length + (list.length === 1 ? ' date' : ' dates') : 'nothing')) + '"' + (key === f.day ? ' aria-pressed="true"' : '') + '>' + d.getDate() + '</button>' +
+      (R.week ? '<span class="wd">' + CAL_MON[d.getMonth()] + '</span>' : '') + shown.map(function (c) { return calChip(D, c, f.open === c.id); }).join('') +
+      (more ? '<button class="more" data-act="nw-day" data-id="' + key + '">+' + more + '<span class="tx"> more</span></button>' : '') + '</td>';
+    if (i % 7 === 6) h += '</tr>';
+  }
+  return h + '</tbody></table>';
+}
+function calBlock(c, D, can, open) { // one date in full, for the side panel
+  var k = c.ticker ? bareTicker(c.ticker) : '', held = k && D.held[k], watch = k && !held && D.watch[k];
+  var src = c.url ? '<a href="' + esc(c.url) + '" target="_blank" rel="noopener noreferrer">' + esc(c.src || 'Official page') + '</a>' : esc(c.src);
+  return '<div class="pev' + (open ? ' on' : '') + '" id="pev-' + esc(c.id) + '"><div class="ph"><span class="tm">' + calTime(c) + '</span>' + calKind(c.kind) + '<span class="cd2" data-cd="' + c.at + '|' + (c.day ? 1 : 0) + '">' + esc(calWhen(c, D.now)) + '</span></div>' +
+    '<p class="pt"><b>' + esc(c.title) + '</b>' + (k ? ' ' + mkLink(c.ticker, k) : '') + '</p>' +
+    ((held || watch || c.tbc || c.region) ? '<p class="pf">' + (held ? '<span class="tag held">Fund holds it' + (D.nav > 0 ? ' · ' + pct(Math.abs(held.exposure) / D.nav, 1) : '') + '</span> ' : (watch ? '<span class="tag">Watchlist</span> ' : '')) + (c.tbc ? '<span class="tag ok">Provisional</span> ' : '') + (c.region ? '<span class="tag ok">' + esc(CAL_REG[c.region] || c.region) + '</span>' : '') + '</p>' : '') +
+    (c.note ? '<p class="pn">' + esc(c.note) + '</p>' : '') + (src ? '<p class="pn"><b>Source.</b> ' + src + '</p>' : '') +
+    '<div class="row"><button class="btn sm" data-act="nw-ics" data-id="' + esc(c.id) + '">Add to my own calendar</button>' + (can ? '<button class="btn sm" data-act="nw-edit" data-id="' + esc(c.id) + '">Edit</button>' : '') + '</div></div>';
+}
+function calSide(D, f, R, evs, byDay, can) { // beside the grid: the day picked, or else everything on show
+  var sel = calParseDay(f.day), h;
+  if (sel) {
+    var list = byDay[f.day] || [], narrowed = f.kind !== 'all' || f.region !== 'all' || f.held;
+    h = '<h3>' + CAL_DAYNAME[sel.getDay()] + ' ' + sel.getDate() + ' ' + CAL_MONTH[sel.getMonth()] + (sel.getFullYear() !== new Date(D.now).getFullYear() ? ' ' + sel.getFullYear() : '') + '</h3>' +
+      (list.length ? list.map(function (c) { return calBlock(c, D, can, f.open === c.id); }).join('') : '<p class="note">Nothing on this day' + (narrowed ? ' with these filters' : '') + '.</p>') +
+      '<div class="row">' + (can ? '<button class="btn sm" data-act="nw-addon" data-id="' + esc(f.day) + '">Add a date on this day</button>' : '') + '<button class="btn sm" data-act="nw-day" data-id="">Show the whole ' + (R.week ? 'week' : 'month') + '</button></div>';
+  } else {
+    var inr = evs.filter(function (c) { var t = calMidnight(calD(c)); return t >= R.from && t < R.to; });
+    h = '<h3>' + esc(R.title) + '</h3><p class="cnt"><b id="cal-n">' + inr.length + '</b> ' + (inr.length === 1 ? 'date' : 'dates') + (f.held ? ' for what the fund holds' : '') + '. Pick a day or a date for the detail.</p>' +
+      (inr.length ? inr.map(function (c) {
+        var d = calD(c), kc = E.CAL_KINDS[c.kind] ? c.kind : 'other', held = calIsHeld(D, c);
+        return '<button class="prow k-' + kc + (held ? ' held' : (c.kind === 'earn' ? ' hollow' : '')) + (c.at < D.now - CAL_GRACE ? ' past' : '') + '" data-act="nw-ev" data-id="' + esc(c.id) + '"><span class="d">' + CAL_DOW[d.getDay()] + ' ' + d.getDate() + '</span><span class="tm">' + (c.day ? '' : calTime(c)) + '</span><i></i><span class="tx">' + esc(c.title) + '</span></button>';
+      }).join('') : '<p class="note">Nothing here' + ((f.kind !== 'all' || f.region !== 'all' || f.held) ? ' with these filters' : '') + '.</p>');
+  }
+  return '<aside class="calside" id="cal-side" aria-label="Dates in detail">' + h + '</aside>';
+}
+function calBar(f, R) {
+  var unit = f.view === 'week' ? 'week' : 'month', grid = f.view !== 'list';
+  return '<div class="calbar">' + (grid ? '<div class="calnav"><button class="btn sm" id="cal-prev" data-act="nw-nav" data-id="-1" aria-label="Previous ' + unit + '">‹</button><button class="btn sm" id="cal-today" data-act="nw-nav" data-id="0">Today</button><button class="btn sm" id="cal-next" data-act="nw-nav" data-id="1" aria-label="Next ' + unit + '">›</button></div><h3 class="caltitle" id="cal-title" aria-live="polite">' + esc(R.title) + '</h3>' : '<h3 class="caltitle" id="cal-title">Every date in a list</h3>') +
+    '<div class="calviews">' + (grid ? '<button class="btn sm" id="cal-nextres" data-act="nw-next">Next results day ›</button>' : '') + '<span class="chips" role="group" aria-label="View">' + calChips('view', [['month', 'Month'], ['week', 'Week'], ['list', 'List']], f.view === 'week' || f.view === 'list' ? f.view : 'month') + '</span></div></div>';
+}
+
 /* Every share the fund holds, with its next results day, or a flag where none is on file. */
 function calResults(D, b, can) {
   var names = deskNames(b), keys = Object.keys(D.held);
@@ -5657,12 +5785,12 @@ function calAlerts(nShown) {
   else if (sys === 'denied') st = '<b>Alerts are on, on the page only.</b> Notifications from this site are blocked in this browser. Allow them in the browser’s site settings to see alerts outside the page.';
   else if (sys === 'default') st = '<b>Alerts are on, on the page only.</b> The browser has not been asked, or was not answered. Press the button again to be asked.';
   else st = '<b>Alerts are on, on the page only.</b> This browser or app does not let a page send notifications.';
-  return '<section class="sec" id="nw-alerts"><h2>Alerts and your own calendar</h2><p class="lede">Two ways to be told. <b>Alerts</b> come from this page, so they only arrive while it is open on this device. The <b>calendar file</b> puts every date into the calendar on your phone or laptop, with reminders that arrive whether or not this page is open.</p>' +
+  return '<section class="sec" id="nw-alerts"><h2>Alerts and your own calendar</h2><p class="lede">Two ways to be told. <b>Alerts</b> come from this page, so they only arrive while it is open on this device. The <b>calendar file</b> is optional: it copies the dates into the calendar on your phone or laptop, with reminders that arrive whether or not this page is open.</p>' +
     '<div class="source"><p>' + st + '</p><div class="row"><button class="btn' + (P.on ? '' : ' pri') + '" data-act="nw-alerts">' + (P.on ? (sys === 'default' ? 'Ask the browser again' : 'Turn alerts off') : 'Turn on alerts in this browser') + '</button>' + (P.on && sys === 'default' ? '<button class="btn" data-act="nw-alerts-off">Turn alerts off</button>' : '') +
     (P.on ? '<button class="btn" data-act="nw-test">Send a test alert</button>' : '') + '</div></div>' +
     '<div class="controls"><div class="field fit"><span>Remind me</span><span class="leadset">' + CAL_LEADS.map(function (l) { return '<label class="chk"><input type="checkbox" id="lead-' + l[0] + '" data-lead="' + l[0] + '"' + (P.leads.indexOf(l[0]) >= 0 ? ' checked' : '') + '> ' + esc(l[1]) + '</label>'; }).join('') + '</span></div>' +
     '<label class="field"><span>About</span><select id="nw-scope" data-calscope="1"><option value="all"' + (P.scope === 'all' ? ' selected' : '') + '>Every date on the calendar</option><option value="held"' + (P.scope === 'held' ? ' selected' : '') + '>Only results for shares the fund holds</option></select></label></div>' +
-    '<div class="row"><button class="btn pri" data-act="nw-ics" data-id="">Download the calendar file</button><span class="note inline">' + nShown + (nShown === 1 ? ' date' : ' dates') + ' in the view above, each with the reminders ticked here.</span></div>' +
+    '<div class="row"><button class="btn pri" data-act="nw-ics" data-id="">Download the calendar file</button><span class="note inline">' + nShown + (nShown === 1 ? ' date' : ' dates') + ' still to come that match the calendar’s filters, each with the reminders ticked here.</span></div>' +
     '<p class="note">The calendar file ends in <code>.ics</code> and opens in Apple, Google and Outlook calendars. It is a copy made now: if a date moves on the desk later, download it again. On a phone, alerts from a web page are unreliable, so use the calendar file there.</p>' + calNote('alerts') + '</section>';
 }
 function calForm(D) {
@@ -5695,16 +5823,22 @@ function vNews() {
     ]).replace('class="figs"', 'class="figs mkf"') + '</section>';
   if (!D.evs.length) h += '<section class="sec"><h2>No dates yet</h2><p class="lede">' + (can ? 'Add the first one below.' : 'Nothing has been added to the calendar.') + '</p></section>';
   else {
-    h += '<section class="sec" id="nw-time"><h2>Timeline</h2><div class="mkbar"><label class="field"><span>Find a date</span><input type="text" id="nw-q" value="' + esc(f.q) + '" placeholder="CPI, Fed, Netflix, March…" autocomplete="off" spellcheck="false"></label><p class="stat"><b id="nw-count">' + (String(f.q || '').trim() ? list.filter(function (c) { return calQ(c).indexOf(String(f.q).trim().toLowerCase()) >= 0; }).length + ' of ' + list.length : list.length) + '</b> ' + (list.length === 1 ? 'date' : 'dates') + ' · ' + esc(w.name.toLowerCase()) + '</p></div>' +
-      '<div class="chips" role="group" aria-label="Period">' + calChips('span', CAL_SPANS, f.span) + '</div>' +
+    var grid = f.view !== 'list', R0 = calRange(f, D.now), picked = calPick(D, f), byDay = {};
+    picked.forEach(function (c) { var k = calDayOf(c); (byDay[k] = byDay[k] || []).push(c); });
+    h += '<section class="sec" id="nw-time"><h2>Calendar</h2>' + calBar(f, R0) +
       '<div class="chips" role="group" aria-label="Type">' + calChips('kind', [['all', 'Everything']].concat(CAL_ORDER.filter(function (k) { return k !== 'other' || D.evs.some(function (c) { return c.kind === 'other'; }); }).map(function (k) { return [k, E.CAL_KINDS[k]]; })), f.kind) + '</div>' +
-      '<div class="chips" role="group" aria-label="Where">' + calChips('region', [['all', 'Anywhere'], ['US', 'United States'], ['UK', 'United Kingdom'], ['EU', 'Euro area']], f.region) + '<button class="chip' + (f.held ? ' on' : '') + '" data-act="nw-set" data-k="held" data-id="' + (f.held ? '' : '1') + '" aria-pressed="' + !!f.held + '">Only what the fund holds</button></div>' +
-      (list.length ? calStrip(list, D, w) + '<p class="note">Each mark is one date; point at it for the detail or click it to jump to its line. In the results lanes a filled mark is a share the fund holds and a ring is one it does not.</p>' + calAgenda(list, D, can, f) : '<p class="note">Nothing matches in this window. Widen the period or clear a filter.</p>') + '</section>';
-    h += '<section class="sec" id="nw-res"><h2>Results calendar</h2><p class="lede">Results are a company’s quarterly figures, and the day they come out is often its biggest move of the quarter. Every share the fund holds is listed here, dated or not, so nothing reports without the desk knowing.</p>' +
+      '<div class="chips" role="group" aria-label="Where">' + calChips('region', [['all', 'Anywhere'], ['US', 'United States'], ['UK', 'United Kingdom'], ['EU', 'Euro area']], f.region) + '<button class="chip' + (f.held ? ' on' : '') + '" data-act="nw-set" data-k="held" data-id="' + (f.held ? '' : '1') + '" aria-pressed="' + !!f.held + '">Only what the fund holds</button></div>';
+    if (grid) h += '<div class="calwrap">' + calMonth(D, f, R0, byDay) + calSide(D, f, R0, picked, byDay, can) + '</div>' +
+      '<p class="note">Each line is one date, in the order it happens on your own clock; its time and full name are beside the grid and in the Week view. A shaded line is the results day of a share the fund holds; a ring is a share it only watches. Press a date for the detail, or a day’s number for everything on that day.</p>' + calNote('cal');
+    else h += '<div class="mkbar"><label class="field"><span>Find a date</span><input type="text" id="nw-q" value="' + esc(f.q) + '" placeholder="CPI, Fed, Netflix, March…" autocomplete="off" spellcheck="false"></label><p class="stat"><b id="nw-count">' + (String(f.q || '').trim() ? list.filter(function (c) { return calQ(c).indexOf(String(f.q).trim().toLowerCase()) >= 0; }).length + ' of ' + list.length : list.length) + '</b> ' + (list.length === 1 ? 'date' : 'dates') + ' · ' + esc(w.name.toLowerCase()) + '</p></div>' +
+      '<div class="chips" role="group" aria-label="Period">' + calChips('span', CAL_SPANS, f.span) + '</div>' +
+      (list.length ? calStrip(list, D, w) + '<p class="note">Each mark is one date; point at it for the detail or click it to jump to its line. In the results lanes a filled mark is a share the fund holds and a ring is one it does not.</p>' + calAgenda(list, D, can, f) : '<p class="note">Nothing matches in this window. Widen the period or clear a filter.</p>');
+    h += '</section>';
+    h += '<section class="sec" id="nw-res"><h2>Every holding’s results day</h2><p class="lede">Results are a company’s quarterly figures, and the day they come out is often its biggest move of the quarter. Every share the fund holds is listed here, dated or not, so nothing reports without the desk knowing. The same days are on the calendar above.</p>' +
       '<ul class="calsum"><li><b>' + R.dated + '</b> ' + (R.dated === 1 ? 'company' : 'companies') + ' dated</li><li' + (R.missing ? ' class="bad"' : '') + '><b>' + (R.missing ? '▲ ' : '') + R.missing + '</b> with no date on file</li><li><b>' + R.funds + '</b> ' + (R.funds === 1 ? 'fund' : 'funds') + ', no results day</li></ul>' + R.html +
       '<p class="note">The time shown is the call with investors; the figures themselves usually come out shortly before it. A provisional date is the expected one and can move until the company confirms it.</p>' + calNote('res') + '</section>';
   }
-  h += calAlerts(list.length);
+  h += calAlerts(calPick(D, f).filter(function (c) { return c.at > D.now - CAL_GRACE; }).length);
   if (can) h += calForm(D);
   h += '<section class="sec"><h2>Where the dates come from</h2><p class="note">Release and meeting dates were taken from each publisher’s own calendar: the US Federal Reserve, the US Bureau of Labor Statistics and Bureau of Economic Analysis, the Bank of England, the UK Office for National Statistics, the European Central Bank and Eurostat. Results days come from Quartr, a service that tracks company events. Publishers and companies do move dates, so check the source link before relying on one' + (can ? ', and correct it here when it changes' : '') + '. This page does not carry headlines or the figures themselves.</p></section>';
   return h;
@@ -5713,11 +5847,34 @@ function vNews() {
 /* ---------- actions ---------- */
 function calSet(k, v) {
   var f = S.fund.nw;
-  if (k === 'held') f.held = v === '1'; else if (k === 'span' || k === 'kind' || k === 'region') f[k] = String(v);
-  f.open = ''; fundRepaint();
+  if (k === 'held') f.held = v === '1'; else if (k === 'span' || k === 'kind' || k === 'region') f[k] = String(v); else if (k === 'view') f.view = v === 'week' || v === 'list' ? v : 'month';
+  f.open = ''; calSay(null); fundRepaint();
+}
+function calSideShow() { var s = $('cal-side'); if (!s || !s.scrollIntoView) return; var r = s.getBoundingClientRect(); if (r.top > window.innerHeight - 120 || r.bottom < 60) s.scrollIntoView({ block: 'nearest' }); } // on a narrow screen the detail sits under the grid
+function calNav(dir) { // the month or week before or after, or back to today
+  var f = S.fund.nw, R = calRange(f, Date.now());
+  if (!dir) f.anchor = ''; else f.anchor = calYmd(R.week ? new Date(R.start.getFullYear(), R.start.getMonth(), R.start.getDate() + 7 * dir) : new Date(R.y, R.month + dir, 1));
+  f.day = ''; f.open = ''; calSay(null); fundRepaint();
+}
+function calDay(key) { var f = S.fund.nw; f.day = calParseDay(key) ? key : ''; if (f.day) f.anchor = f.day; f.open = ''; calSay(null); fundRepaint(); if (f.day) calSideShow(); }
+function calEv(id) { // a date pressed on the grid or in the side list: pick its day and open it
+  var c = (socAll().state.cal || []).map(function (x) { return x.cal; }).filter(function (y) { return y.id === id && !y.none; })[0]; if (!c) return;
+  var f = S.fund.nw; f.day = calDayOf(c); f.anchor = f.day; f.open = c.id; calSay(null); fundRepaint(); calSideShow();
+}
+function calNextRes() { // jump to the next results day of something the fund holds
+  var D = calData(fundData()), c = D.evs.filter(function (y) { return y.kind === 'earn' && calIsHeld(D, y) && y.at > D.now - CAL_GRACE; })[0];
+  if (!c) { calSay('cal', 'No coming results day is on file for a share the fund holds.', true); fundRepaint(); return; }
+  if (S.fund.nw.kind !== 'all' && S.fund.nw.kind !== 'earn') S.fund.nw.kind = 'all';
+  S.fund.nw.region = 'all'; calEv(c.id);
+}
+function calAddOn(day) { // start a new date on the day picked
+  var d = calDraft(); d.date = calParseDay(day) ? day : ''; d.kind = 'other';
+  S.fund.cal = d; calSay(null); fundRepaint();
+  var fm = $('cal-form'); if (fm && fm.scrollIntoView) fm.scrollIntoView({ block: 'start' });
+  var t = $('dc-title'); if (t && t.focus) t.focus();
 }
 function calJump(id) {
-  S.fund.nw.open = String(id || ''); S.fund.nw.q = ''; fundRepaint();
+  S.fund.nw.open = String(id || ''); S.fund.nw.q = ''; S.fund.nw.view = 'list'; fundRepaint();
   var r = $('ev-' + id); if (r && r.scrollIntoView) r.scrollIntoView({ block: 'center' });
 }
 function calEdit(id) {
@@ -5748,7 +5905,7 @@ function calSave(gone) {
   var c = E.calClean(raw);
   if (!c) return no('That date is outside what the calendar can hold.');
   socWrite([{ cal: c }], function (err) {
-    if (err) calSay('form', err, true); else { calSay('form', gone ? 'Date removed.' : 'Saved: ' + c.title + ', ' + calDate(c, true) + '.'); S.fund.cal = calDraft(); S.fund.nw.open = gone ? '' : c.id; }
+    if (err) calSay('form', err, true); else { calSay('form', gone ? 'Date removed.' : 'Saved: ' + c.title + ', ' + calDate(c, true) + '.'); S.fund.cal = calDraft(); S.fund.nw.open = gone ? '' : c.id; if (!gone && S.fund.nw.view !== 'list') { S.fund.nw.day = calDayOf(c); S.fund.nw.anchor = S.fund.nw.day; } }
     fundRepaint(); calTick();
   });
 }
@@ -5770,8 +5927,8 @@ function calFile(name, text, okText) {
   }, plain);
 }
 function calIcs(id) { // one date, or every date in the view, as a calendar file with reminders
-  var D = calData(fundData()), P = calPrefs(), list = id ? D.evs.filter(function (c) { return c.id === id; }) : calShown(D, S.fund.nw).filter(function (c) { return c.at > D.now - CAL_GRACE; });
-  if (!list.length) { calSay('alerts', id ? 'That date is no longer on the calendar.' : 'There are no coming dates in the view above. Pick a period that looks ahead.', true); fundRepaint(); var s = $('nw-alerts'); if (s && s.scrollIntoView) s.scrollIntoView({ block: 'nearest' }); return; }
+  var D = calData(fundData()), P = calPrefs(), list = id ? D.evs.filter(function (c) { return c.id === id; }) : calPick(D, S.fund.nw).filter(function (c) { return c.at > D.now - CAL_GRACE; });
+  if (!list.length) { calSay('alerts', id ? 'That date is no longer on the calendar.' : 'No coming dates match the filters on the calendar above.', true); fundRepaint(); var s = $('nw-alerts'); if (s && s.scrollIntoView) s.scrollIntoView({ block: 'nearest' }); return; }
   var name = id ? 'claudia-' + list[0].id + '.ics' : 'claudia-calendar.ics';
   calFile(name, E.calIcs(list, { leads: P.leads, now: D.now, name: 'Claudia Securities desk' }), 'Saved ' + name + ' with ' + list.length + (list.length === 1 ? ' date' : ' dates') + '. Open it to add ' + (list.length === 1 ? 'it' : 'them') + ' to your calendar.');
 }
@@ -6397,6 +6554,11 @@ document.addEventListener('click', function (ev) {
   else if (act === 'xs-quick') { S.fund.xq = String(id || ''); var xi = $('xs-q'); if (xi) xi.value = S.fund.xq; xsFilter(); }
   else if (act === 'nw-set') calSet(t.getAttribute('data-k'), id);
   else if (act === 'nw-jump') calJump(id);
+  else if (act === 'nw-nav') calNav(+id);
+  else if (act === 'nw-day') calDay(id);
+  else if (act === 'nw-ev') calEv(id);
+  else if (act === 'nw-next') calNextRes();
+  else if (act === 'nw-addon') calAddOn(id);
   else if (act === 'nw-ics') calIcs(id);
   else if (act === 'nw-edit') calEdit(id);
   else if (act === 'nw-add') calAdd(id);
