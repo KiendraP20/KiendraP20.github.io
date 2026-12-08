@@ -412,6 +412,9 @@ tr[hidden] { display: none; }
 .t.db td.name small { white-space: normal; }
 .t.db.hg td.name { min-width: 300px; max-width: 430px; }
 .t.rk td.name.l small { max-width: 52ch; }
+.t.chain td.warnc { color: var(--warn); font-weight: 600; white-space: nowrap; min-width: 0; }
+.t.chain td.txt { min-width: 0; font-size: 12.5px; }
+ul.plain { margin: 8px 0 4px 18px; max-width: 86ch; } ul.plain li { margin: 5px 0; }
 
 </style>
 </head>
@@ -2563,7 +2566,7 @@ function defaults() {
     cls: {}, lim: { pos: 0.2, grp: 0.4, tvol: 0.2 }, perf: { lev: 'mix' }, base: 'USD', fx: {}, fxAt: null, map: {},
     plat: { nav: D.PLATFORM.nav, cap: {}, off: {}, skill: D.PLATFORM.skill, crowd: D.PLATFORM.crowd, cut: D.PLATFORM.cut, stop: D.PLATFORM.stop, bad: D.PLATFORM.bad, payout: D.PLATFORM.payout, pass: D.PLATFORM.pass, fee: D.PLATFORM.fee, hedge: 'off', you: 'off', sel: 'tmt' },
     desk: { hit: 0.53, win: 0.12, loss: 0.08, n: 60, size: 0.03, pa: 'NVDA', pb: 'AMD' },
-    fund: { tk: tkDefaults(), local: [], who: '', board: 'poly', q: '', idea: ideaDraft(), task: taskDraft(), rf: { stage: '', who: '' }, tf: { show: 'open' }, calc: { amt: '', ccy: '' }, cash: { kind: 'div', amt: '', note: '' }, cfg: null, paste: '', mk: '', mr: '6M', mq: '', ms: { k: '', d: 0 }, rk: { use: {}, scale: {}, idio: {}, shock: {}, conf: '95', hz: '21', extra: '', add: { id: '', amt: '' } }, hg: { id: '', amt: '', hz: '3', mu: '', short: '', vol: '', r: '', cut: '50', sort: 'eff', pick: '' }, op: { id: '', exp: '', vol: '', r: '', mu: '', strat: 'pput' } } };
+    fund: { tk: tkDefaults(), local: [], who: '', board: 'poly', q: '', idea: ideaDraft(), task: taskDraft(), rf: { stage: '', who: '' }, tf: { show: 'open' }, calc: { amt: '', ccy: '' }, cash: { kind: 'div', amt: '', note: '' }, cfg: null, paste: '', mk: '', mr: '6M', mq: '', ms: { k: '', d: 0 }, rk: { use: {}, scale: {}, idio: {}, shock: {}, conf: '95', hz: '21', extra: '', add: { id: '', amt: '' } }, hg: { id: '', amt: '', hz: '3', mu: '', short: '', vol: '', r: '', cut: '50', sort: 'eff', pick: '' }, op: { id: '', exp: '', vol: '', r: '', mu: '', strat: 'pput', sym: '', xid: '' } } };
 }
 var KINDS = { STK: 1, OPT: 1, OTHER: 1, BOND: 1, FUT: 1, FX: 1, CUSTOM: 1 }, ISO = /^\d{4}-\d{2}-\d{2}$/;
 function cleanCcy(c) { c = String(c || 'USD').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3); return c.length === 3 ? c : 'USD'; }
@@ -5123,6 +5126,7 @@ function optExpiries() { // the third Friday of each of the next months, at leas
 function vOptions() {
   fundConfig(); fundStale();
   if (socWaiting()) return socWaitPage('Options');
+  if (window.claude) return vOptionsLive(); // inside Claude the price sheet is out of reach, but a broker's real quotes are not
   var gate = siteGate('Options'); if (gate) return gate;
   pxLoad(false);
   var b = fundData(), cfg = FUND.cfg, lede = 'Option prices for any share on the price sheet, worked out from how much the share has actually been moving, and the standard strategies built from them.';
@@ -5150,27 +5154,118 @@ function vOptions() {
       var c = E.bs(S0, k, T, rate, 0, sig, 'C'), p = E.bs(S0, k, T, rate, 0, sig, 'P'), z = (Math.log(k / S0) - (mu - 0.5 * sig * sig) * T) / (sig * Math.sqrt(T)), pc = 1 - E.normCdf(z);
       return '<tr class="' + (Math.abs(k - atm) < 1e-9 ? 'on' : '') + '"><td class="' + (k < S0 ? 'itm' : '') + '">' + opx(c.price) + '</td><td class="' + (k < S0 ? 'itm' : '') + '">' + f2(c.delta) + '</td><td class="' + (k < S0 ? 'itm' : '') + '">' + pct(pc, 0) + '</td><td class="' + (k < S0 ? 'itm' : '') + '">' + px(c.price * 100) + '</td><td class="c strike">' + qpx(k) + '</td><td class="' + (k > S0 ? 'itm' : '') + '">' + opx(p.price) + '</td><td class="' + (k > S0 ? 'itm' : '') + '">' + f2(p.delta) + '</td><td class="' + (k > S0 ? 'itm' : '') + '">' + pct(1 - pc, 0) + '</td><td class="' + (k > S0 ? 'itm' : '') + '">' + px(p.price * 100) + '</td></tr>';
     }).join('') + '</tbody></table></div><p class="note">These are formula prices (Black-Scholes), not quotes: what each option should cost if the share keeps moving as the volatility above says. They update with the share price. Delta is how much the option moves when the share moves 1. Chance it pays is the chance the share finishes beyond the strike, given the return you expect. One contract covers 100 shares. Shaded cells are options already worth exercising. Real quotes need a broker’s data feed: where one is connected, a market column and a mispricing check appear here.</p></section>';
-  // strategies
-  var rows = OPT_STRATS.map(function (st) { var legs = st.legs(atm, d), res = E.stratEval(legs, S0, sig, rate, mu, T); return res ? { st: st, legs: legs, res: res } : null; }).filter(Boolean);
+  return h + optStratSec({ S0: S0, d: d, atm: atm, sig: sig, rate: rate, mu: mu, T: T, ccy: ccy, name: names.of(sel), quote: null });
+}
+
+function optStratSec(c) { // the standard strategies for one share and expiry; c.quote(kind, strike) gives a market price where there is one
+  var S0 = c.S0, op = S.fund.op, quoted = 0;
+  var rows = OPT_STRATS.map(function (st) {
+    var legs = st.legs(c.atm, c.d).map(function (l) { var q = c.quote && l.kind !== 'S' ? c.quote(l.kind, l.k) : null; if (q !== null && q !== undefined) quoted++; return { kind: l.kind, k: l.k, n: l.n, px: q === null || q === undefined ? undefined : q }; });
+    var res = E.stratEval(legs, S0, c.sig, c.rate, c.mu, c.T); return res ? { st: st, legs: legs, res: res } : null;
+  }).filter(Boolean);
+  if (!rows.length) return '';
   var cur = rows.filter(function (x) { return x.st.id === op.strat; })[0] || rows.filter(function (x) { return x.st.id === 'pput'; })[0] || rows[0];
   function lim(v) { return v === null ? 'no limit' : px(v * 100); }
-  h += '<section class="sec"><h2>Strategies</h2><p class="lede">The standard option positions on ' + esc(names.of(sel)) + ' for this expiry, per contract of 100 shares. Click one to see what it pays.</p><div class="tw"><table class="t tight db st"><thead><tr><th class="l">Strategy</th><th class="l">Built from</th><th>You pay</th><th>Most you make</th><th>Most you lose</th><th class="l">Breaks even at</th><th>Chance of profit</th><th>Expected result</th></tr></thead><tbody>' +
+  var h = '<section class="sec"><h2>Strategies</h2><p class="lede">The standard option positions on ' + esc(c.name) + ' for this expiry, per contract of 100 shares' + (quoted ? ', at the market’s mid prices' : '') + '. Click one to see what it pays.</p><div class="tw"><table class="t tight db st"><thead><tr><th class="l">Strategy</th><th class="l">Built from</th><th>You pay</th><th>Most you make</th><th>Most you lose</th><th class="l">Breaks even at</th><th>Chance of profit</th><th>Expected result</th></tr></thead><tbody>' +
     rows.map(function (x) {
       return '<tr class="' + (x === cur ? 'on' : '') + '" data-act="op-strat" data-id="' + x.st.id + '"><td class="name"><button class="lnk" data-act="op-strat" data-id="' + x.st.id + '">' + esc(x.st.name) + '</button></td><td class="txt l">' + esc(x.legs.map(function (l) { return (l.kind === 'S' ? (l.n > 0 ? 'own ' : 'short ') + '100 shares' : (l.n > 0 ? 'buy ' : 'sell ') + (Math.abs(l.n) > 1 ? Math.abs(l.n) + ' ' : '') + qpx(l.k) + (l.kind === 'C' ? ' call' : ' put') + (Math.abs(l.n) > 1 ? 's' : '')); }).join(', ')) + '</td>' +
         '<td>' + (x.res.cost >= 0 ? px(x.res.cost * 100) : 'receive ' + px(-x.res.cost * 100)) + '</td><td class="pos">' + lim(x.res.maxGain) + '</td><td class="neg">' + (x.res.maxLoss === null ? 'no limit' : px(-x.res.maxLoss * 100)) + '</td><td class="l">' + (x.res.breakevens.length ? x.res.breakevens.map(function (v) { return qpx(v); }).join(' and ') : DASH) + '</td><td>' + pct(x.res.pop, 0) + '</td><td class="' + pnlCls(x.res.ev * 100) + '">' + sgn(x.res.ev * 100, px) + '</td></tr>';
-    }).join('') + '</tbody></table></div></section>';
-  var lo = Math.max(S0 * 0.6, d), xs2 = [], ys = [], now2 = []; for (var i2 = 0; i2 <= 80; i2++) { var x2 = lo + (S0 * 1.4 - lo) * i2 / 80; xs2.push(x2); ys.push(cur.res.pnl(x2) * 100); }
-  h += '<section class="sec" id="op-panel"><h2>' + esc(cur.st.name) + '</h2><p class="lede">' + esc(cur.st.what) + ' <b>When:</b> ' + esc(cur.st.use) + '</p>' + figs([
-      { k: cur.res.cost >= 0 ? 'You pay' : 'You receive', v: px(Math.abs(cur.res.cost) * 100), s: 'per contract, ' + esc(ccyShort(ccy) || 'in the share’s currency') },
+    }).join('') + '</tbody></table></div>' + (quoted ? '<p class="note">Expected result and chance of profit use the volatility and return you set above, so a strategy that sells options the market prices above your volatility shows a positive expected result, and one that buys them a negative one.</p>' : '') + '</section>';
+  var lo = Math.max(S0 * 0.6, c.d), xs = [], ys = []; for (var i = 0; i <= 80; i++) { var x = lo + (S0 * 1.4 - lo) * i / 80; xs.push(x); ys.push(cur.res.pnl(x) * 100); }
+  return h + '<section class="sec" id="op-panel"><h2>' + esc(cur.st.name) + '</h2><p class="lede">' + esc(cur.st.what) + ' <b>When:</b> ' + esc(cur.st.use) + '</p>' + figs([
+      { k: cur.res.cost >= 0 ? 'You pay' : 'You receive', v: px(Math.abs(cur.res.cost) * 100), s: 'per contract, ' + esc(ccyShort(c.ccy) || 'in the share’s currency') },
       { k: 'Most you make', v: lim(cur.res.maxGain), c: 'pos', s: cur.res.maxGain === null ? 'the share can keep rising' : '' },
       { k: 'Most you lose', v: cur.res.maxLoss === null ? 'No limit' : px(-cur.res.maxLoss * 100), c: 'neg', s: cur.res.maxLoss === null ? 'a sold call with nothing behind it' : '' },
-      { k: 'Chance of profit', v: pct(cur.res.pop, 0), s: 'if it returns ' + pct(mu, 0) + ' a year with ' + pct(sig, 0) + ' volatility' },
+      { k: 'Chance of profit', v: pct(cur.res.pop, 0), s: 'if it returns ' + pct(c.mu, 0) + ' a year with ' + pct(c.sig, 0) + ' volatility' },
       { k: 'Expected result', v: sgn(cur.res.ev * 100, px), c: pnlCls(cur.res.ev * 100), s: 'the average over every outcome' },
       { k: 'Bad case', v: sgn(cur.res.q05 * 100, px), c: 'neg', s: '1 time in 20 it is worse' }]).replace('<div class="figs">', '<div class="figs mkf">') +
-    xyChart('oppay', xs2, [{ name: 'Profit or loss at expiry', vals: ys, cls: 'l1' }], { h: 300, label: 'Profit or loss of a ' + cur.st.name + ' at expiry for each closing price', fx: function (v) { return qpx(v); }, fy: function (v) { return sgn(v, px); }, xname: 'Closes at', marks: [{ x: S0, label: 'now' }] }) +
-    '<p class="note">Profit or loss at expiry for each price the share could close at, per contract. Selling an option you do not cover can lose far more than the premium taken in. These are teaching figures from a formula, on pretend money.</p></section>';
-  return h;
+    xyChart('oppay', xs, [{ name: 'Profit or loss at expiry', vals: ys, cls: 'l1' }], { h: 300, label: 'Profit or loss of a ' + cur.st.name + ' at expiry for each closing price', fx: function (v) { return qpx(v); }, fy: function (v) { return sgn(v, px); }, xname: 'Closes at', marks: [{ x: S0, label: 'now' }] }) +
+    '<p class="note">Profit or loss at expiry for each price the share could close at, per contract. Selling an option you do not cover can lose far more than the premium taken in. These are teaching figures on pretend money: nothing here places an order.</p></section>';
 }
+
+/* ---------- real option quotes: inside Claude, through the reader's own Interactive Brokers connection ---------- */
+var OPTQ = { key: '', busy: false, err: null, at: 0, tried: 0, sym: '', name: '', exps: [], xid: '', exp: '', spot: null, hv: null, ivU: null, status: '', rows: [], und: {} };
+function optSymOf(x) { return String(x || '').toUpperCase().replace(/^[A-Z]{2,8}:/, '').replace(/[^A-Z0-9.]/g, '').slice(0, 8); }
+function qv(x, hi) { return fin(x) && x >= 0 && x < (hi || 1e7) ? x : null; }
+async function optQuotes(force) {
+  var op = S.fund.op, sym = optSymOf(op.sym), want = sym + '|' + (op.xid || '');
+  if (!sym || OPTQ.busy || !window.claude) return;
+  if (!force && OPTQ.key === want && Date.now() - OPTQ.tried < 290000) return; // one chain is read again about every five minutes
+  OPTQ.busy = true; OPTQ.tried = Date.now(); OPTQ.key = want; OPTQ.err = null;
+  try {
+    var mcp = await getMcp(); if (!mcp) throw { code: 'no_mcp' };
+    var u = OPTQ.und[sym];
+    if (!u) {
+      var found = E.pickContract(await ib(mcp, 'search_contracts', { query: sym }, { staleTime: 168 * HOUR, gcTime: 168 * HOUR }), sym, null);
+      if (!found) throw { say: 'Interactive Brokers has no US-listed share with the ticker ' + sym + '.' };
+      var prm = await ib(mcp, 'get_option_parameters', { underlying_contract_id: found.conid }, { staleTime: 6 * HOUR, gcTime: 24 * HOUR });
+      var exps = (prm && Array.isArray(prm.expirations) ? prm.expirations : []).filter(function (x) { return x && typeof x.id === 'string' && x.id.length < 120 && /^\d{8}$/.test(String(x.date)) && x.regular === true; })
+        .map(function (x) { var dt = String(x.date); return { id: x.id, date: dt.slice(0, 4) + '-' + dt.slice(4, 6) + '-' + dt.slice(6, 8) }; }).filter(function (x) { return E.yearsTo(x.date, Date.now()) > 5 / 365; }).slice(0, 8);
+      if (!exps.length) throw { say: sym + ' has no listed options at Interactive Brokers.' };
+      u = OPTQ.und[sym] = { conid: found.conid, name: found.name, exps: exps };
+    }
+    var ex = u.exps.filter(function (x) { return x.id === op.xid; })[0] || u.exps[Math.min(1, u.exps.length - 1)];
+    var us = await ib(mcp, 'get_price_snapshot', { contract_id: u.conid, market_data_names: ['last', 'bid_ask', 'prior_close', 'historical_vol', 'implied_vol_underlying', 'top_status'] }, false) || {};
+    var ba = us['bid-ask'] || {}, last = us.last && qv(us.last.price), mid = qv(ba.bid) > 0 && qv(ba.ask) >= ba.bid && ba.ask / ba.bid < 1.02 ? 0.5 * (ba.bid + ba.ask) : null, spot = last > 0 ? last : mid;
+    if (!(spot > 0)) throw { say: 'Interactive Brokers sent no price for ' + sym + '. Your account may not have market data for it.' };
+    var chain = await ib(mcp, 'get_option_data', { expiration_id: ex.id, min_strike: +(spot * 0.8).toFixed(2), max_strike: +(spot * 1.2).toFixed(2) }, { staleTime: 6 * HOUR, gcTime: 24 * HOUR });
+    var idOk = /^\d{1,12}@[A-Z0-9.]{1,12}$/, cs = (chain && Array.isArray(chain.contracts) ? chain.contracts : []).map(function (x) { var k = parseFloat(x && x.strike); return x && k > 0 && k < 1e7 && idOk.test(String(x.call_contract_id_ex)) && idOk.test(String(x.put_contract_id_ex)) ? { k: k, c: x.call_contract_id_ex, p: x.put_contract_id_ex } : null; }).filter(Boolean);
+    cs = cs.sort(function (a, b2) { return Math.abs(a.k - spot) - Math.abs(b2.k - spot); }).slice(0, 25).sort(function (a, b2) { return a.k - b2.k; }); // 25 strikes, two prices each: the most one read allows
+    if (cs.length < 3) throw { say: 'Interactive Brokers sent no strikes near the price for ' + sym + '.' };
+    var snap = await ib(mcp, 'get_price_snapshot', { contract_id_exs: cs.map(function (x) { return x.c; }).concat(cs.map(function (x) { return x.p; })), market_data_names: ['bid_ask', 'option_midpoint_iv'] }, false) || {};
+    function q(id) { var o = snap[id] || {}, b3 = o['bid-ask'] || {}, iv = o['option-midpoint-iv'] || {}; return { b: qv(b3.bid), a: qv(b3.ask), iv: iv.isValid !== false && qv(iv.annualIv, 10) > 0 ? iv.annualIv : null }; }
+    OPTQ.rows = cs.map(function (x) { var c2 = q(x.c), p2 = q(x.p); return { k: x.k, cb: c2.b, ca: c2.a, civ: c2.iv, pb: p2.b, pa: p2.a, piv: p2.iv }; });
+    var hv = us['historical-vol'] || {}, iu = us['implied-vol-underlying'] || {}, st = us['top-status'] || {};
+    OPTQ.sym = sym; OPTQ.name = u.name; OPTQ.exps = u.exps; OPTQ.xid = ex.id; OPTQ.exp = ex.date; OPTQ.spot = spot; OPTQ.hv = qv(hv.annual_pct, 10) > 0 ? hv.annual_pct : null; OPTQ.ivU = iu.is_valid !== false && qv(iu.annual_iv, 10) > 0 ? iu.annual_iv : null;
+    OPTQ.status = typeof st.status === 'string' ? st.status.replace(/[^A-Z_]/g, '').slice(0, 20) : ''; OPTQ.at = Date.now();
+  } catch (e) { OPTQ.err = e && e.say ? e.say : syncErrorText(normErr(e)); }
+  OPTQ.busy = false; if (S.view === 'options') socRepaint();
+}
+function vOptionsLive() {
+  var b = fundData(), op = S.fund.op, picks = uniq(b.positions.filter(function (p) { return p.meta.k === 'STK' && p.meta.ccy === 'USD'; }).map(function (p) { return optSymOf(p.meta.id); }).concat(b.desk.state.ideas.map(function (x) { return /^(NASDAQ|NYSE|BATS|NYSEARCA):/.test(x.idea.id) ? optSymOf(x.idea.id) : ''; }))).slice(0, 40);
+  if (!op.sym && picks.length) op.sym = picks[0];
+  if (op.sym && !typing()) op.sym = optSymOf(op.sym); // an exchange prefix is dropped: options are looked up by the US ticker
+  var sym = optSymOf(op.sym), h = '<section class="sec"><h2>Options</h2><p class="lede">Real option quotes for a US-listed share, read through your own Interactive Brokers connection about every five minutes, with a check for prices that look out of line.</p>' + socBanner(b);
+  h += '<div class="controls"><label class="field"><span>Share, US ticker</span><input type="text" id="op-sym" data-set="fund.op.sym" value="' + esc(op.sym || '') + '" list="op-picks" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="META"><datalist id="op-picks">' + picks.map(function (s) { return '<option value="' + esc(s) + '">'; }).join('') + '</datalist></label>' +
+    (OPTQ.sym === sym && OPTQ.exps.length ? '<label class="field"><span>Expiry</span><select id="op-xid" data-set="fund.op.xid">' + OPTQ.exps.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === OPTQ.xid ? ' selected' : '') + '>' + esc(fmtDate(x.date)) + '</option>'; }).join('') + '</select></label>' : '') +
+    '<label class="field"><span>Volatility you expect, % a year</span><input type="number" step="1" min="1" id="op-vol" data-set="fund.op.vol" value="' + esc(op.vol) + '" placeholder="' + (OPTQ.sym === sym && OPTQ.hv ? Math.round(OPTQ.hv * 100) : '') + '"></label>' +
+    '<label class="field"><span>You expect it to return, % a year</span><input type="number" step="1" id="op-mu" data-set="fund.op.mu" value="' + esc(op.mu) + '" placeholder="8"></label>' +
+    '<label class="field"><span>Interest rate, %</span><input type="number" step="0.25" id="op-r" data-set="fund.op.r" value="' + esc(op.r) + '" placeholder="4"></label>' +
+    '<div class="field"><span>&nbsp;</span><button class="btn" data-act="op-read"' + (OPTQ.busy || !sym ? ' disabled' : '') + '>' + (OPTQ.busy ? 'Reading…' : 'Read again') + '</button></div></div>';
+  if (!sym) return h + '<p class="note">Type a US ticker, for example META, to read its option chain.</p></section>';
+  optQuotes(false);
+  if (OPTQ.err) h += '<p class="err">' + esc(OPTQ.err) + '</p>';
+  if (OPTQ.sym !== sym || !OPTQ.rows.length) return h + '<p class="note">' + (OPTQ.busy ? 'Reading the option chain for ' + esc(sym) + ' from Interactive Brokers…' : (OPTQ.err ? 'Nothing to show for ' + esc(sym) + ' yet.' : 'Waiting for Interactive Brokers.')) + ' Claude may ask you to allow this page to read option prices.</p></section>';
+  var S0 = OPTQ.spot, T = Math.max(E.yearsTo(OPTQ.exp, Date.now()), 1 / 365), rate = numOr(op.r, 4) / 100, mu = numOr(op.mu, 8) / 100, ref = OPTQ.hv, chk = E.chainCheck(OPTQ.rows, S0, rate, T, ref), withIv = chk.filter(function (o) { return o.iv !== null; });
+  var atmRow = withIv.slice().sort(function (x, y) { return Math.abs(x.k - S0) - Math.abs(y.k - S0); })[0], atmIv = atmRow ? atmRow.iv : OPTQ.ivU, view = numOr(op.vol, NaN) > 0 ? numOr(op.vol, NaN) / 100 : (ref || atmIv || 0.3), ratio = atmIv && ref ? atmIv / ref : null;
+  var odd = withIv.filter(function (o) { return fin(o.off) && Math.abs(o.off) >= 0.02; }).sort(function (x, y) { return Math.abs(y.off) - Math.abs(x.off); }), par = chk.filter(function (o) { return o.parity; });
+  h += figs([{ k: 'Price, USD', v: qpx(S0), s: esc(OPTQ.name || sym) },
+      { k: 'Options are pricing', v: atmIv ? pct(atmIv, 0) : DASH, s: 'volatility a year, from the options nearest the price' },
+      { k: 'It has been moving', v: ref ? pct(ref, 0) : DASH, s: 'a year, over the last 30 days' },
+      { k: 'So options look', v: ratio === null ? DASH : (ratio > 1.2 ? 'Dear' : (ratio < 0.85 ? 'Cheap' : 'In line')), c: ratio === null ? '' : (ratio > 1.2 ? 'neg' : (ratio < 0.85 ? 'pos' : '')), s: ratio === null ? 'not enough to say' : (ratio > 1 ? pct(ratio - 1, 0) + ' above' : pct(1 - ratio, 0) + ' below') + ' how the share has moved' },
+      { k: 'Expiry', v: Math.round(T * 365) + ' days', s: esc(fmtDate(OPTQ.exp)) },
+      { k: 'Read', v: esc(new Date(OPTQ.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })), s: /DELAYED/.test(OPTQ.status) ? 'delayed quotes' + (/FROZEN/.test(OPTQ.status) ? ', market shut' : '') : (/FROZEN/.test(OPTQ.status) ? 'last quotes, market shut' : 'live quotes') }]).replace('<div class="figs">', '<div class="figs mkf">') + '</section>';
+  // what looks out of line
+  h += '<section class="sec"><h2>What looks out of line</h2>';
+  var notes = [];
+  if (ratio !== null) notes.push(ratio > 1.2 ? 'Options are priced for ' + pct(atmIv, 0) + ' volatility while the share has been moving at ' + pct(ref, 0) + '. Buying protection is expensive; strategies that sell options are paid more than usual. This is normal before results or other news.' : (ratio < 0.85 ? 'Options are priced for ' + pct(atmIv, 0) + ' volatility while the share has been moving at ' + pct(ref, 0) + '. Protection is cheap by its own recent record.' : 'Options are priced close to how the share has actually been moving.'));
+  odd.slice(0, 5).forEach(function (o) { notes.push('The ' + qpx(o.k) + (o.k >= S0 ? ' call' : ' put') + ' is priced ' + (Math.abs(o.off) * 100).toFixed(1) + ' points of volatility ' + (o.off > 0 ? 'above' : 'below') + ' the curve through its neighbours: ' + (o.off > 0 ? 'dear' : 'cheap') + ' next to them.'); });
+  par.slice(0, 4).forEach(function (o) { notes.push('At ' + qpx(o.k) + ' the call and put disagree by ' + qpx(Math.abs(o.parity)) + ' more than their quotes allow. Usually one quote is stale, or a dividend is due, rather than free money.'); });
+  h += notes.length ? '<ul class="plain">' + notes.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') + '</ul>' : '<p class="note">Nothing stands out in this chain.</p>';
+  h += '<p class="note">Out of line means against the share’s own recent moves, against neighbouring strikes, or a call against its matching put. A wide gap between bid and ask, an early-exercise right or a dividend explains most small gaps; treat a flag as a place to look, not a sure profit.</p></section>';
+  // the chain
+  function flag(o, call) { var bits = []; if (fin(o.off) && Math.abs(o.off) >= 0.02 && ((o.k >= S0) === call)) bits.push(o.off > 0 ? 'dear' : 'cheap'); if (o.parity) bits.push('call and put disagree'); return bits.join(', '); }
+  h += '<section class="sec"><h2>The chain: ' + esc(fmtDate(OPTQ.exp)) + '</h2><div class="tw"><table class="t tight chain"><thead><tr><th colspan="5" class="c">Calls: the right to buy</th><th class="c">Strike</th><th colspan="5" class="c">Puts: the right to sell</th></tr><tr><th>Bid</th><th>Ask</th><th>Implied vol</th><th>Formula price</th><th class="l">Note</th><th class="c">USD</th><th>Bid</th><th>Ask</th><th>Implied vol</th><th>Formula price</th><th class="l">Note</th></tr></thead><tbody>' +
+    chk.map(function (o) {
+      var mc = E.bs(S0, o.k, T, rate, 0, view, 'C').price, mp = E.bs(S0, o.k, T, rate, 0, view, 'P').price, ci = o.k < S0 ? 'itm' : '', pi = o.k > S0 ? 'itm' : '', fc = flag(o, true), fp = flag(o, false);
+      return '<tr class="' + (atmRow && o.k === atmRow.k ? 'on' : '') + '"><td class="' + ci + '">' + (o.cb === null ? DASH : px(o.cb)) + '</td><td class="' + ci + '">' + (o.ca === null ? DASH : px(o.ca)) + '</td><td class="' + ci + '">' + (o.civ ? pct(o.civ, 1) : DASH) + '</td><td class="' + ci + '">' + opx(mc) + '</td><td class="l txt ' + ci + (fc ? ' warnc' : '') + '">' + esc(fc) + '</td><td class="c strike">' + qpx(o.k) + '</td>' +
+        '<td class="' + pi + '">' + (o.pb === null ? DASH : px(o.pb)) + '</td><td class="' + pi + '">' + (o.pa === null ? DASH : px(o.pa)) + '</td><td class="' + pi + '">' + (o.piv ? pct(o.piv, 1) : DASH) + '</td><td class="' + pi + '">' + opx(mp) + '</td><td class="l txt ' + pi + (fp ? ' warnc' : '') + '">' + esc(fp) + '</td></tr>';
+    }).join('') + '</tbody></table></div><p class="note">Bid is what buyers offer and ask is what sellers want, per share; a contract is 100 shares. Implied vol is the volatility that makes the formula match the middle of the two. Formula price is what the option would cost at the volatility you expect (' + pct(view, 0) + '): where the market is above it, the market expects more movement than you do. Shaded cells are options already worth exercising.</p></section>';
+  var ksAll = chk.map(function (o) { return o.k; }), gaps = []; for (var i = 1; i < ksAll.length; i++) gaps.push(+(ksAll[i] - ksAll[i - 1]).toFixed(4)); gaps.sort(function (a, c) { return a - c; });
+  var d = gaps.length ? gaps[Math.floor(gaps.length / 2)] : optStep(S0), byK = {}; chk.forEach(function (o) { byK[o.k.toFixed(4)] = o; });
+  return h + optStratSec({ S0: S0, d: d, atm: atmRow ? atmRow.k : S0, sig: view, rate: rate, mu: mu, T: T, ccy: 'USD', name: OPTQ.name || sym, quote: function (kind, k) { var o = byK[(+k).toFixed(4)]; return o ? (kind === 'C' ? o.cm : o.pm) : null; } });
+}
+setInterval(function () { if (window.claude && S.view === 'options' && !document.hidden && !typing()) optQuotes(false); }, 60000); // the chain on screen is read again about every five minutes
 
 /* ---------- shared view pieces ---------- */
 function argmax(a) { var b = 0; for (var i = 1; i < a.length; i++) if (a[i] > a[b]) b = i; return b; }
@@ -5736,6 +5831,7 @@ document.addEventListener('click', function (ev) {
   else if (act === 'hg-pick') { S.fund.hg.pick = id; fundRepaint(); }
   else if (act === 'hg-ticket') hgTicket(id, t.getAttribute('data-amt'));
   else if (act === 'op-strat') { S.fund.op.strat = id; fundRepaint(); }
+  else if (act === 'op-read') { optQuotes(true); fundRepaint(); }
   else if (act === 'mk-range') { if (MK_RANGES[id]) { S.fund.mr = id; fundRepaint(); } }
   else if (act === 'mk-sort') { var ms = S.fund.ms; if (ms.k !== id) S.fund.ms = { k: id, d: id === 'tkr' || id === 'name' ? 1 : -1 }; else if (ms.d === (id === 'tkr' || id === 'name' ? 1 : -1)) ms.d = -ms.d; else S.fund.ms = { k: '', d: 0 }; fundRepaint(); }
   else if (act === 'calc-ticket') {
