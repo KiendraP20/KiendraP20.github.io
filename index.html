@@ -573,6 +573,17 @@ input[type="time"] { font: 500 13px var(--f-mono); }
 .controls.ofbook { grid-template-columns: repeat(auto-fit, minmax(150px, 220px)); margin-top: 14px; }
 .t.chain.gk td { font-family: var(--f-mono); }
 
+/* the strategy builder: its legs, and profit and loss by price and date */
+.t.db.bl td, .t.db.bl th { padding: 6px 8px; vertical-align: middle; } .t.db.bl th.c, .t.db.bl td.c { text-align: center; white-space: nowrap; }
+.t.db.bl select { font: 500 13.5px var(--f-ui); padding: 4px 6px; max-width: 150px; } .t.db.bl input.n { width: 64px; text-align: right; font: 500 13.5px var(--f-mono); padding: 4px 6px; }
+.t.db.bl td small { display: block; font: 500 12px var(--f-ui); color: var(--ink-2); }
+.btn.sm.buy { border-color: var(--pos); color: var(--pos); font-weight: 700; min-width: 52px; } .btn.sm.sell { border-color: var(--neg); color: var(--neg); font-weight: 700; min-width: 52px; }
+.t.heat { border-collapse: separate; border-spacing: 1px; } .t.heat th, .t.heat td { padding: 5px 9px; text-align: right; font: 500 12.5px var(--f-mono); white-space: nowrap; border: 0; }
+.t.heat thead th { font: 700 11.5px var(--f-ui); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-2); } .t.heat thead th small { display: block; font-weight: 500; text-transform: none; letter-spacing: 0; }
+.t.heat tbody th { text-align: left; font-weight: 700; color: var(--ink); background: var(--well); } .t.heat td.mv { color: var(--ink-2); background: var(--well); }
+.t.heat tr.now th, .t.heat tr.now td.mv { background: var(--ink); color: var(--on-ink); }
+.t.heat td { color: var(--ink); }
+
 </style>
 </head>
 <body>
@@ -1203,7 +1214,7 @@ D.STRATS = [
     what: 'A convertible bond can be swapped for the issuer’s shares, so it contains an option that is often priced cheaply. The pod buys the bond and shorts the shares to remove the stock exposure. What is left is the cheap option and the bond’s yield.',
     edge: 'Companies sell convertibles to raise money quickly and accept a low price for the option inside them.',
     risk: 'Credit spreads widening, and financing. The positions are leveraged and cannot be sold quickly.',
-    breaks: 'Autumn 2008: lenders withdrew financing, bans on short selling stopped the hedges working and convertibles fell far more than their parts justified.',
+    breaks: 'Autumn 2008: lenders withdrew financing, bans on short saleing stopped the hedges working and convertibles fell far more than their parts justified.',
     desk: 'Credit exposure and the loss from a financing squeeze are limited directly. Volatility itself is not in this page’s factor model, so the figures understate this pod.',
     book: [['CVBOND', 0.62], ['CVVOL', 0.12], ['IDXVOL', -0.10], ['HYG', -0.16]] },
   { id: 'firv', n: 'Fixed-income relative value', fam: 'Relative value', lev: 16, sr: 1.4, cap: 0.20, fin: 0.0004, lim: { net: 0.05, v: 0.0125 },
@@ -1282,14 +1293,14 @@ D.GLOSSARY.push({ g: 'Hedge funds and multi-manager platforms', items: [
   ['slug', 'Win/loss ratio', 'The average gain on winning positions divided by the average loss on losing ones. Traders call it slugging. With a ratio of 2 a manager can be wrong most of the time and still make money.', 'break-even hit rate = 1 / (1 + win/loss ratio)'],
   ['pair', 'Pair trade', 'A long in one share against a short in a similar one. The aim is to keep the difference between the two companies and remove what they have in common.'],
   ['hratio', 'Hedge ratio', 'Dollars of hedge per dollar of position. Equal dollars is the simplest choice; matching betas removes the market; the lowest-variance ratio also uses how closely the two move together.', 'lowest-variance ratio = correlation x vol(position) / vol(hedge)'],
-  ['squeeze', 'Short squeeze', 'A rising price forces short sellers to buy back, which pushes the price higher and forces more of them to buy.'],
+  ['squeeze', 'Short squeeze', 'A rising price forces short saleers to buy back, which pushes the price higher and forces more of them to buy.'],
   ['capacity', 'Capacity', 'The amount of money a strategy can run before its own trading moves prices and erodes the edge.']
 ] });
 
 D.METHOD.push(['The platform page', 'Each sample pod is a list of positions with weights. Its factor exposure and volatility come from the same factor model as your own book. Pods are combined through their factor exposures, any names they share, and a crowding setting that makes their stock-specific results move together. The fee and drawdown figures are a simulation of 3,000 one-year paths in weekly steps.']);
 D.LIMITS.push('The platform is an illustration. The pods, their sample books, the assumed Sharpe ratios, the fee terms and the drawdown rules are hand-typed assumptions and do not describe any real fund. Financing squeezes, the risk that sinks relative-value pods, are not in the model.');
-D.METHOD.push(['The society desk', 'The desk is a list of records: trades, price updates, money paid in or out, research ideas and tasks. The page rebuilds everything from that list each time, so nothing is stored as a total that could drift. The fund is kept in one home currency; a trade in another currency is converted at the rate on the day and valued afterwards at the latest rate the desk knows. Each name runs a separate book inside the fund, kept at average cost, so a sale closes that person’s own position first. Positions are valued at a live price where a free public feed exists and otherwise at the last trade or the last price someone recorded. The comparison with an index asks what the fund would be worth had it moved exactly like the index from the same start, and leaves out money paid in or taken out. For an idea or a task, the newest record wins. Where the records live depends on where the page is opened: in a private store inside Claude that only invited members can read, or in the one browser being used.']);
-D.METHOD.push(['Log book and console', 'The Log book lists every trade the desk has booked, newest first, with the price and exchange rate recorded at the time, its value in the fund’s own currency, how much of that instrument the whole fund held afterwards, and on a sale the profit or loss against what that part of the holding cost. A second list holds dividends and money paid in or taken out, and a third holds every record of any kind with the name it was entered under. Nothing in it can be edited; an entry can only be removed by the person who made it or an editor. The Console books the same records from a typed line, such as “buy AAPL £300”, shows the trade back with its cost and the cash left, and books it only when the reader answers y. An amount of money or a share of the fund is turned into a quantity at the price given, or at the live price where the page has one. A share quoted in pence is kept at its quoted price, so one unit of it on the desk is 100 shares; the console does that sum. The fund is pretend money and no order is sent anywhere.']);
+D.METHOD.push(['The society desk', 'The desk is a list of records: trades, price updates, money paid in or out, research ideas and tasks. The page rebuilds everything from that list each time, so nothing is stored as a total that could drift. The fund is kept in one home currency; a trade in another currency is converted at the rate on the day and valued afterwards at the latest rate the desk knows. Each name runs a separate book inside the fund, kept at average cost, so a sell closes that person’s own position first. Positions are valued at a live price where a free public feed exists and otherwise at the last trade or the last price someone recorded. The comparison with an index asks what the fund would be worth had it moved exactly like the index from the same start, and leaves out money paid in or taken out. For an idea or a task, the newest record wins. Where the records live depends on where the page is opened: in a private store inside Claude that only invited members can read, or in the one browser being used.']);
+D.METHOD.push(['Log book and console', 'The Log book lists every trade the desk has booked, newest first, with the price and exchange rate recorded at the time, its value in the fund’s own currency, how much of that instrument the whole fund held afterwards, and on a sell the profit or loss against what that part of the holding cost. A second list holds dividends and money paid in or taken out, and a third holds every record of any kind with the name it was entered under. Nothing in it can be edited; an entry can only be removed by the person who made it or an editor. The Console books the same records from a typed line, such as “buy AAPL £300”, shows the trade back with its cost and the cash left, and books it only when the reader answers y. An amount of money or a share of the fund is turned into a quantity at the price given, or at the live price where the page has one. A share quoted in pence is kept at its quoted price, so one unit of it on the desk is 100 shares; the console does that sum. The fund is pretend money and no order is sent anywhere.']);
 D.METHOD.push(['Seeing the fund in another currency', 'The fund is kept in its own currency. The buttons on each desk page show every amount in pounds, euros or dollars instead, by multiplying by one exchange rate: the latest on the price sheet where the page can read it, otherwise the rate on the Currency page. It is a change of units at today’s rate, not a recalculation: returns and percentages stay as measured in the fund’s own currency, and past values are not converted at past rates.']);
 D.METHOD.push(['News and dates', 'The News page is the desk’s calendar. It holds the dates of central-bank interest-rate decisions and of the main inflation, jobs and growth figures in the United States, the United Kingdom and the euro area, taken from each publisher’s own release calendar, and the results day of each share the fund holds, taken from Quartr, a service that tracks company events. Each date is stored as one moment and shown in the reader’s own time zone. A date marked provisional has not been confirmed and can move. A data release or a rate decision can carry its figures: what forecasters expected, the previous figure, and the figure itself once it is out, each written as quoted. Where the expected and actual figures are both numbers in the same unit the page says whether the result came in above, below or in line; it does not say whether that is good or bad, since a higher inflation figure and a higher jobs figure mean different things. Alerts are sent by the page itself, so they arrive only while it is open; the calendar file carries the same dates into a phone or laptop calendar with reminders. The page holds dates only: it does not carry headlines or the figures themselves.']);
 D.METHOD.push(['Live quotes and charts', 'On the society’s website the Markets page reads a price sheet the society keeps. For each ticker the sheet holds the latest price, the move since the previous close, the highest and lowest price of the last 52 weeks, and a year of daily closing prices, all supplied by Google Finance. Google supplies prices from the New York, Nasdaq, London and Frankfurt exchanges without a delay, prices from Paris, Amsterdam, Xetra and Toronto 15 minutes late, and exchange rates about 3 minutes late; the sheet and this page then add a minute or two, because the page reads the sheet again once a minute while a desk page is open. Measured once on 8 December 2026, a US share on the page was between one and two minutes behind a broker’s live price. A chart draws those daily closes and ends on the latest price. Inside Claude the page cannot reach the sheet, so live quotes and charts appear on the website only.']);
@@ -3029,7 +3040,7 @@ function defaults() {
     cls: {}, lim: { pos: 0.2, grp: 0.4, tvol: 0.2 }, perf: { lev: 'mix' }, base: 'USD', fx: {}, fxAt: null, map: {},
     plat: { nav: D.PLATFORM.nav, cap: {}, off: {}, skill: D.PLATFORM.skill, crowd: D.PLATFORM.crowd, cut: D.PLATFORM.cut, stop: D.PLATFORM.stop, bad: D.PLATFORM.bad, payout: D.PLATFORM.payout, pass: D.PLATFORM.pass, fee: D.PLATFORM.fee, hedge: 'off', you: 'off', sel: 'tmt' },
     desk: { hit: 0.53, win: 0.12, loss: 0.08, n: 60, size: 0.03, pa: 'NVDA', pb: 'AMD' },
-    fund: { tk: tkDefaults(), local: [], who: '', board: 'poly', q: '', idea: ideaDraft(), task: taskDraft(), rf: { stage: '', who: '' }, tf: { show: 'open' }, calc: { amt: '', ccy: '' }, cash: { kind: 'div', amt: '', note: '' }, cfg: null, paste: '', mk: '', mr: '6M', mq: '', ms: { k: '', d: 0 }, rk: { use: {}, scale: {}, idio: {}, shock: {}, conf: '95', hz: '21', extra: '', add: { id: '', amt: '' } }, hg: { id: '', amt: '', hz: '3', mu: '', short: '', vol: '', r: '', cut: '50', sort: 'eff', pick: '', tgt: '', all: '' }, op: { id: '', exp: '', vol: '', r: '', mu: '', strat: 'pput', sym: '', xid: '', gk: '', fg: 'open', fv: 'up', ft: '', fb: '', fmp: '33', fr: 'ev', fn: false, fm: false, fpk: '', fbk: '', fq: '' }, cmp: null, cpx: '', cpy: '', xq: '', nw: calFilters(), cal: calDraft(), view: '', lg: logFilters(), con: conState() } };
+    fund: { tk: tkDefaults(), local: [], who: '', board: 'poly', q: '', idea: ideaDraft(), task: taskDraft(), rf: { stage: '', who: '' }, tf: { show: 'open' }, calc: { amt: '', ccy: '' }, cash: { kind: 'div', amt: '', note: '' }, cfg: null, paste: '', mk: '', mr: '6M', mq: '', ms: { k: '', d: 0 }, rk: { use: {}, scale: {}, idio: {}, shock: {}, conf: '95', hz: '21', extra: '', add: { id: '', amt: '' } }, hg: { id: '', amt: '', hz: '3', mu: '', short: '', vol: '', r: '', cut: '50', sort: 'eff', pick: '', tgt: '', all: '' }, op: { id: '', exp: '', vol: '', r: '', mu: '', strat: 'pput', sym: '', xid: '', gk: '', fg: 'open', fv: 'up', ft: '', fb: '', fmp: '33', fr: 'ev', fn: false, fm: false, fpk: '', fbk: '', fq: '', cn: '', cp: '', bl: null }, cmp: null, cpx: '', cpy: '', xq: '', nw: calFilters(), cal: calDraft(), view: '', lg: logFilters(), con: conState() } };
 }
 var KINDS = { STK: 1, OPT: 1, OTHER: 1, BOND: 1, FUT: 1, FX: 1, CUSTOM: 1 }, ISO = /^\d{4}-\d{2}-\d{2}$/;
 function cleanCcy(c) { c = String(c || 'USD').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3); return c.length === 3 ? c : 'USD'; }
@@ -4878,9 +4889,9 @@ function vFund() {
     '<div class="pielg">' + parts.map(function (x) { return '<i class="sw ' + x.cls + '"></i><span class="nm"' + tip(x.tip) + '>' + esc(x.name) + '</span><span class="val">' + pct(x.v, 1) + '</span>'; }).join('') + (b.cash < 0 ? '<i class="sw cx"></i><span class="nm">Cash, overdrawn</span><span class="val">' + pct(share(b.cash), 1) + '</span>' : '') + '</div></div>' +
     '<p class="note">Each sector’s share of the fund’s value. ' + (can ? 'Set a holding’s sector in the table above.' : 'Point at a slice to see what is in it.') + '</p></div><div class="col"><h2>Fund value over time</h2>' + socChart(b, ser) + '</div></section>' + benchSec(b, bms, fundRet) + xsSec(b, sectorOf);
   // leaderboard
-  h += '<section class="sec"><h2>P&amp;L by person</h2><div class="tw"><table class="t tight"><thead><tr><th class="l">Entered by</th><th>Trades</th><th>Traded</th>' + (b.pooled ? '' : '<th>Open positions</th>') + '<th>' + (b.pooled ? 'P&amp;L on sales' : 'P&amp;L') + '</th></tr></thead><tbody>' +
+  h += '<section class="sec"><h2>P&amp;L by person</h2><div class="tw"><table class="t tight"><thead><tr><th class="l">Entered by</th><th>Trades</th><th>Traded</th>' + (b.pooled ? '' : '<th>Open positions</th>') + '<th>' + (b.pooled ? 'P&amp;L on sells' : 'P&amp;L') + '</th></tr></thead><tbody>' +
     b.traders.map(function (t, i) { return '<tr><td class="name">' + (i + 1) + '. ' + esc(t.who) + '</td><td>' + t.trades + '</td><td>' + fm(t.volume) + '</td>' + (b.pooled ? '' : '<td>' + t.open + '</td>') + '<td class="' + pnlCls(t.pnl) + '"><b>' + fm(t.pnl, true) + '</b></td></tr>'; }).join('') +
-    '</tbody></table></div><p class="note">' + (b.pooled ? 'The fund is one shared book: whoever enters a sale, it comes off the fund’s holding. The profit or loss on a sale is counted under the name that entered it; what the fund still holds belongs to nobody in particular, so it is not in this table.' : 'P&amp;L is profit and loss: closed trades plus open positions at today’s prices. Each name has its own book, so a sale closes that person’s own position first.') + '</p></section>';
+    '</tbody></table></div><p class="note">' + (b.pooled ? 'The fund is one shared book: whoever enters a sell, it comes off the fund’s holding. The profit or loss on a sell is counted under the name that entered it; what the fund still holds belongs to nobody in particular, so it is not in this table.' : 'P&amp;L is profit and loss: closed trades plus open positions at today’s prices. Each name has its own book, so a sell closes that person’s own position first.') + '</p></section>';
   // ledger
   h += '<section class="sec"><h2>The ledger</h2><div class="tw"><table class="t tight"><thead><tr><th class="l">When</th><th class="l">Entered by</th><th class="l">Trade</th><th>Quantity</th><th>Price</th><th>Value</th><th>P&amp;L</th><th class="l">Desk and thesis</th><th class="l">Record</th></tr></thead><tbody>' +
     b.rows.slice(0, 80).map(function (r) {
@@ -5659,18 +5670,22 @@ function vOptions() {
   var b = fundData(), cfg = FUND.cfg, lede = 'Option prices for any share on the price sheet, worked out from how much the share has actually been moving, and the standard strategies built from them.';
   histAll();
   var wait = deskGate('Options', lede, b); if (wait) return wait;
-  var op = S.fund.op, names = deskNames(b), ids = shareIds(), sel = PXH.data[op.id] && PXF.rows[op.id] ? op.id : (PXH.data[S.fund.hg.id] && PXF.rows[S.fund.hg.id] && !/^CURRENCY:/.test(S.fund.hg.id) ? S.fund.hg.id : (ids.filter(function (id) { return names.held[bareTicker(id)]; })[0] || ids[0]));
+  var op = S.fund.op, names = deskNames(b), ids = shareIds(), own = op.id === '~', sel = own ? '~' : PXH.data[op.id] && PXF.rows[op.id] ? op.id : (PXH.data[S.fund.hg.id] && PXF.rows[S.fund.hg.id] && !/^CURRENCY:/.test(S.fund.hg.id) ? S.fund.hg.id : (ids.filter(function (id) { return names.held[bareTicker(id)]; })[0] || ids[0]));
   var h = '<section class="sec"><h2>Options</h2><p class="lede">' + lede + '</p>' + socBanner(b);
   if (!sel) return h + '<p class="note">Nothing on the price sheet has a price history yet.</p></section>';
-  var r = PXF.rows[sel], S0 = r.px, ccy = r.ccy, exps = optExpiries(), exp = exps.indexOf(op.exp) >= 0 ? op.exp : exps[1] || exps[0], T = Math.max(E.yearsTo(exp, Date.now()), 1 / 365), daysTo = Math.round(T * 365);
+  var ownName = clip(String(op.cn || ''), 20) || 'Your own share', r = own ? { px: numOr(op.cp, NaN), ccy: 'USD', name: ownName } : PXF.rows[sel], S0 = r.px, ccy = r.ccy, exps = optExpiries(), nameOf = own ? ownName : names.of(sel), exp = exps.indexOf(op.exp) >= 0 ? op.exp : exps[1] || exps[0], T = Math.max(E.yearsTo(exp, Date.now()), 1 / 365), daysTo = Math.round(T * 365);
   var v20 = E.histVol(PXH.data[sel], 20), v60 = E.histVol(PXH.data[sel], 60), v250 = E.histVol(PXH.data[sel], 250), sig = numOr(op.vol, NaN) > 0 ? numOr(op.vol, NaN) / 100 : (v60 || v250 || 0.3), rate = numOr(op.r, 4) / 100, mu = numOr(op.mu, 8) / 100, d = optStep(S0), atm = Math.round(S0 / d) * d;
-  h += '<div class="controls"><label class="field wide"><span>Share</span><select id="op-id" data-set="fund.op.id">' + ids.map(function (id) { return '<option value="' + esc(id) + '"' + (id === sel ? ' selected' : '') + '>' + esc(id + ' ' + (names.of(id) !== id ? names.of(id) : '')) + '</option>'; }).join('') + '</select></label>' +
+  h += '<div class="controls"><label class="field"><span>Find a share</span><input type="text" id="op-find" list="op-all" maxlength="60" autocomplete="off" spellcheck="false" placeholder="Type a ticker or a name"><datalist id="op-all">' + ids.map(function (id) { return '<option value="' + esc(bareTicker(id)) + '">' + esc(names.of(id)) + '</option>'; }).join('') + '</datalist></label>' +
+    '<label class="field wide"><span>Share</span><select id="op-id" data-set="fund.op.id">' + ids.map(function (id) { return '<option value="' + esc(id) + '"' + (id === sel ? ' selected' : '') + '>' + esc(id + ' ' + (names.of(id) !== id ? names.of(id) : '')) + '</option>'; }).join('') + '<option value="~"' + (own ? ' selected' : '') + '>Any other share: type its ticker and price…</option></select></label>' +
+    (own ? '<label class="field"><span>Its ticker</span><input type="text" id="op-cn" data-set="fund.op.cn" maxlength="20" autocapitalize="characters" autocomplete="off" spellcheck="false" value="' + esc(op.cn || '') + '" placeholder="NVDA"></label><label class="field"><span>Its price now</span><input type="number" step="any" min="0" id="op-cp" data-set="fund.op.cp" value="' + esc(op.cp || '') + '" placeholder="0.00"></label>' : '') +
     '<label class="field"><span>Expiry</span><select id="op-exp" data-set="fund.op.exp">' + exps.map(function (x) { return '<option value="' + x + '"' + (x === exp ? ' selected' : '') + '>' + esc(fmtDate(x)) + '</option>'; }).join('') + '</select></label>' +
     '<label class="field"><span>Volatility, % a year</span><input type="number" step="1" min="1" id="op-vol" data-set="fund.op.vol" value="' + esc(op.vol) + '" placeholder="' + Math.round((v60 || v250 || 0.3) * 100) + '"></label>' +
     '<label class="field"><span>Interest rate, %</span><input type="number" step="0.25" id="op-r" data-set="fund.op.r" value="' + esc(op.r) + '" placeholder="4"></label>' +
-    '<label class="field"><span>You expect it to return, % a year</span><input type="number" step="1" id="op-mu" data-set="fund.op.mu" value="' + esc(op.mu) + '" placeholder="8"></label></div>' +
-    figs([{ k: 'Price' + (ccy ? ', ' + esc(ccyShort(ccy)) : ''), v: qpx(S0), s: esc(names.of(sel)) },
-      { k: 'Volatility used', v: pct(sig, 0), s: numOr(op.vol, NaN) > 0 ? 'your figure' : 'its last 60 trading days' },
+    '<label class="field"><span>You expect it to return, % a year</span><input type="number" step="1" id="op-mu" data-set="fund.op.mu" value="' + esc(op.mu) + '" placeholder="8"></label></div>';
+  if (own && !(S0 > 0)) return h + '<p class="note" id="op-own-note">' + esc(ownName === 'Your own share' ? 'Type the share’s ticker and its price now.' : ownName + ' is not on the price sheet, so the page has no price for it. Type its price now and, if you know it, its volatility; the chain, the finder and the builder then work as for any other share.') + ' For real quotes on any US share with options, use the Options page on the copy of this site inside Claude.</p></section>';
+  h += (own ? '<p class="note" id="op-own-note">' + esc(ownName) + ' is not on the price sheet: the price is the one you typed and will not update, and the volatility is ' + (numOr(op.vol, NaN) > 0 ? 'your figure' : 'a placeholder of 30% until you type one') + '.</p>' : '') +
+    figs([{ k: 'Price' + (ccy ? ', ' + esc(ccyShort(ccy)) : ''), v: qpx(S0), s: esc(nameOf) },
+      { k: 'Volatility used', v: pct(sig, 0), s: numOr(op.vol, NaN) > 0 ? 'your figure' : (own ? 'a placeholder: type its own' : 'its last 60 trading days') },
       { k: 'It has been moving', v: (v20 ? pct(v20, 0) : DASH) + ' / ' + (v60 ? pct(v60, 0) : DASH) + ' / ' + (v250 ? pct(v250, 0) : DASH), s: 'a year, measured over 20 / 60 / 250 days' },
       { k: 'Expiry', v: daysTo + ' days', s: esc(fmtDate(exp)) + ', the third Friday' },
       { k: 'A typical move by then', v: PLUSMINUS + pct(sig * Math.sqrt(T), 0), s: PLUSMINUS + qpx(S0 * sig * Math.sqrt(T)) + ' either way, two times in three' }]).replace('<div class="figs">', '<div class="figs mkf">') + '</section>';
@@ -5682,8 +5697,9 @@ function vOptions() {
       return '<tr class="' + (Math.abs(k - atm) < 1e-9 ? 'on' : '') + '"><td class="' + (k < S0 ? 'itm' : '') + '">' + opx(c.price) + '</td><td class="' + (k < S0 ? 'itm' : '') + '">' + f2(c.delta) + '</td><td class="' + (k < S0 ? 'itm' : '') + '">' + pct(pc, 0) + '</td><td class="' + (k < S0 ? 'itm' : '') + '">' + px(c.price * 100) + '</td><td class="c strike">' + qpx(k) + '</td><td class="' + (k > S0 ? 'itm' : '') + '">' + opx(p.price) + '</td><td class="' + (k > S0 ? 'itm' : '') + '">' + f2(p.delta) + '</td><td class="' + (k > S0 ? 'itm' : '') + '">' + pct(1 - pc, 0) + '</td><td class="' + (k > S0 ? 'itm' : '') + '">' + px(p.price * 100) + '</td></tr>';
     }).join('') + '</tbody></table></div><p class="note">These are formula prices (Black-Scholes), not quotes: what each option should cost if the share keeps moving as the volatility above says. They update with the share price. Delta is how much the option moves when the share moves 1. Chance it pays is the chance the share finishes beyond the strike, given the return you expect. One contract covers 100 shares. Shaded cells are options already worth exercising. Real quotes need a broker’s data feed: where one is connected, a market column and a mispricing check appear here.</p></section>';
   h += optChainWrap(chainSec, op.gk === '1', function () { return optGreekSec(ks, S0, T, rate, function () { return sig; }, atm, ccy, exp, false); });
-  var ctx = { S0: S0, d: d, atm: atm, sig: sig, sigPx: sig, rate: rate, mu: mu, T: T, ccy: ccy, name: names.of(sel), quote: null, strikes: ks, sym: bareTicker(sel), exp: exp, live: false };
-  return h + optTermSec(ctx, exps) + optFinderSec(ctx) + optStratSec(ctx);
+  var ctx = { S0: S0, d: d, atm: atm, sig: sig, sigPx: sig, rate: rate, mu: mu, T: T, ccy: ccy, name: nameOf, quote: null, strikes: ks, sym: own ? (ownName.replace(/[^A-Z0-9.]/g, '') || 'OWN') : bareTicker(sel), exp: exp, exps: exps, live: false };
+  blStep(ctx);
+  return h + optTermSec(ctx, exps) + optBuilderSec(ctx) + optFinderSec(ctx) + optStratSec(ctx);
 }
 
 function optStratSec(c) { // the standard strategies for one share and expiry; c.quote(kind, strike) gives a market price where there is one
@@ -5766,7 +5782,7 @@ function vOptionsLive() {
   if (!op.sym && picks.length) op.sym = picks[0];
   if (op.sym && !typing()) op.sym = optSymOf(op.sym); // an exchange prefix is dropped: options are looked up by the US ticker
   var sym = optSymOf(op.sym), h = '<section class="sec"><h2>Options</h2><p class="lede">Real option quotes for a US-listed share, read through the Interactive Brokers connector on your own Claude account about every five minutes, with a check for prices that look out of line. Nothing needs setting up here: the first time, Claude asks you to allow it.</p>' + socBanner(b);
-  h += '<div class="controls"><label class="field"><span>Share, US ticker</span><input type="text" id="op-sym" data-set="fund.op.sym" value="' + esc(op.sym || '') + '" list="op-picks" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="META"><datalist id="op-picks">' + picks.map(function (s) { return '<option value="' + esc(s) + '">'; }).join('') + '</datalist></label>' +
+  h += '<div class="controls"><label class="field"><span>Share: type any US ticker</span><input type="text" id="op-sym" data-set="fund.op.sym" value="' + esc(op.sym || '') + '" list="op-picks" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="META"><datalist id="op-picks">' + picks.map(function (s) { return '<option value="' + esc(s) + '">'; }).join('') + '</datalist></label>' +
     (OPTQ.sym === sym && OPTQ.exps.length ? '<label class="field"><span>Expiry</span><select id="op-xid" data-set="fund.op.xid">' + OPTQ.exps.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === OPTQ.xid ? ' selected' : '') + '>' + esc(fmtDate(x.date)) + '</option>'; }).join('') + '</select></label>' : '') +
     '<label class="field"><span>Volatility you expect, % a year</span><input type="number" step="1" min="1" id="op-vol" data-set="fund.op.vol" value="' + esc(op.vol) + '" placeholder="' + (OPTQ.sym === sym && OPTQ.hv ? Math.round(OPTQ.hv * 100) : '') + '"></label>' +
     '<label class="field"><span>You expect it to return, % a year</span><input type="number" step="1" id="op-mu" data-set="fund.op.mu" value="' + esc(op.mu) + '" placeholder="8"></label>' +
@@ -5805,8 +5821,9 @@ function vOptionsLive() {
   h += optChainWrap(chainLive, op.gk === '1', function () { return optGreekSec(chk.map(function (o) { return o.k; }), S0, T, rate, function (k) { var o = chk.filter(function (q) { return q.k === k; })[0]; return o && o.iv ? o.iv : (atmIv || view); }, atmRow ? atmRow.k : S0, 'USD', OPTQ.exp, true); });
   var ksAll = chk.map(function (o) { return o.k; }), gaps = []; for (var i = 1; i < ksAll.length; i++) gaps.push(+(ksAll[i] - ksAll[i - 1]).toFixed(4)); gaps.sort(function (a, c) { return a - c; });
   var d = gaps.length ? gaps[Math.floor(gaps.length / 2)] : optStep(S0), byK = {}; chk.forEach(function (o) { byK[o.k.toFixed(4)] = o; });
-  var ctxL = { S0: S0, d: d, atm: atmRow ? atmRow.k : S0, sig: view, sigPx: atmIv || view, rate: rate, mu: mu, T: T, ccy: 'USD', name: OPTQ.name || sym, quote: function (kind, k, side) { var o = byK[(+k).toFixed(4)]; if (!o) return null; if (side === 'buy') return kind === 'C' ? o.ca : o.pa; if (side === 'sell') return kind === 'C' ? o.cb : o.pb; return kind === 'C' ? o.cm : o.pm; }, strikes: ksAll, sym: sym, exp: OPTQ.exp, live: true };
-  return h + optFinderSec(ctxL) + optStratSec(ctxL);
+  var ctxL = { S0: S0, d: d, atm: atmRow ? atmRow.k : S0, sig: view, sigPx: atmIv || view, rate: rate, mu: mu, T: T, ccy: 'USD', name: OPTQ.name || sym, quote: function (kind, k, side) { var o = byK[(+k).toFixed(4)]; if (!o) return null; if (side === 'buy') return kind === 'C' ? o.ca : o.pa; if (side === 'sell') return kind === 'C' ? o.cb : o.pb; return kind === 'C' ? o.cm : o.pm; }, strikes: ksAll, sym: sym, exp: OPTQ.exp, exps: OPTQ.exps.map(function (x) { return x.date; }), live: true };
+  blStep(ctxL);
+  return h + optBuilderSec(ctxL) + optFinderSec(ctxL) + optStratSec(ctxL);
 }
 setInterval(function () { if (window.claude && S.view === 'options' && !document.hidden && !typing()) optQuotes(false); }, 60000); // the chain on screen is read again about every five minutes
 /* ---------- the society desk: news and dates ----------
@@ -6394,9 +6411,9 @@ function vLog() {
   var last = all[0], tab = f.tab === 'cash' || f.tab === 'all' ? f.tab : 'trades';
   var h = '<section class="sec"><h2>Log book</h2><p class="lede">The fund’s record. Every trade with what it cost and the holding it left behind, every dividend and payment in or out, and everything else anyone has changed on the desk. Nothing here can be edited: a mistake is put right by removing the entry or booking the opposite trade.</p>' + socBanner(b) +
     figs([
-      { k: 'Trades', v: String(s.n), s: s.buys + (s.buys === 1 ? ' buy' : ' buys') + ', ' + s.sells + (s.sells === 1 ? ' sale' : ' sales') + (list.length !== all.length ? ' · of ' + all.length + ' in all' : '') },
+      { k: 'Trades', v: String(s.n), s: s.buys + (s.buys === 1 ? ' buy' : ' buys') + ', ' + s.sells + (s.sells === 1 ? ' sell' : ' sells') + (list.length !== all.length ? ' · of ' + all.length + ' in all' : '') },
       { k: 'Turnover', v: fm(s.bought + s.sold), s: 'bought ' + fm(s.bought) + ' · sold ' + fm(s.sold) },
-      { k: 'Realised P&L', v: fm(s.realised, true), c: pnlCls(s.realised), s: s.closed ? s.wins + ' of ' + s.closed + ' sales made money' : 'nothing has been sold yet' },
+      { k: 'Realised P&L', v: fm(s.realised, true), c: pnlCls(s.realised), s: s.closed ? s.wins + ' of ' + s.closed + ' sells made money' : 'nothing has been sold yet' },
       { k: 'Latest trade', v: last ? (last.t.side === 'B' ? 'Buy ' : 'Sell ') + esc(bareTicker(last.t.id)) : DASH, s: last ? esc(when(last.ev.at)) + ' · ' + esc(last.ev.who || '') : 'no trades yet' }
     ]).replace('class="figs"', 'class="figs mkf"') + '</section>';
   h += '<section class="sec" id="lg-main"><div class="chips" role="group" aria-label="Which log">' + logChips('tab', [['trades', 'Trades'], ['cash', 'Cash'], ['all', 'Everything']], tab) + '</div>';
@@ -6404,7 +6421,7 @@ function vLog() {
     h += '<div class="mkbar"><label class="field"><span>Find</span><input type="text" id="lg-q" value="' + esc(f.q) + '" placeholder="ticker, person, desk, note…" autocomplete="off" spellcheck="false"></label>' +
       '<label class="field"><span>Entered by</span><select id="lg-who" data-set="fund.lg.who"><option value="all">Everyone</option>' + whos.map(function (w) { return '<option value="' + esc(w) + '"' + (f.who === w ? ' selected' : '') + '>' + esc(w) + '</option>'; }).join('') + '</select></label>' +
       '<p class="stat"><b id="lg-count">' + list.length + '</b> of ' + all.length + ' trades</p></div>' +
-      '<div class="chips" role="group" aria-label="Side">' + logChips('side', [['all', 'Buys and sales'], ['B', 'Buys'], ['S', 'Sales']], f.side) + '</div>' +
+      '<div class="chips" role="group" aria-label="Side">' + logChips('side', [['all', 'Buys and sells'], ['B', 'Buys'], ['S', 'Sells']], f.side) + '</div>' +
       '<div class="chips" role="group" aria-label="Period">' + logChips('span', LOG_SPANS, f.span) + '</div>';
     if (!all.length) h += '<p class="note">No trades have been booked yet. Book one on the <a href="#console">Console</a> or the <a href="#trade">Trade</a> page.</p>';
     else if (!list.length) h += '<p class="note">No trade matches. Clear a filter to see more.</p>';
@@ -6418,7 +6435,7 @@ function vLog() {
           '<td class="l acts">' + (socMine(ev.by) && !shared() ? '<button class="btn sm" data-act="fund-rm" data-id="' + esc(ev.rid || '') + '" data-by="' + esc(ev.by || '') + '">Remove</button>' : '') + '</td></tr>';
       }).join('') + '</tbody><tfoot><tr><th class="l" colspan="6">' + (list.length > 500 ? 'The first 500 of ' : '') + list.length + (list.length === 1 ? ' trade' : ' trades') + ' shown</th><td>' + fm(s.bought + s.sold) + '</td><td></td><td class="' + pnlCls(s.realised) + '">' + fm(s.realised, true) + '</td><td colspan="2"></td></tr></tfoot></table></div>';
     h += '<div class="row"><button class="btn" data-act="lg-csv"' + (list.length ? '' : ' disabled') + '>Download these trades as a spreadsheet file</button></div>' +
-      '<p class="note">“Holding after” is how much of that instrument the whole fund held once the trade was done. P&amp;L appears on a sale: what was received less what that part of the holding cost, in ' + esc(base) + '. Value is the price times the quantity, turned into ' + esc(base) + ' at the rate recorded with the trade. The file ends in <code>.csv</code> and opens in Excel or Google Sheets.</p>' +
+      '<p class="note">“Holding after” is how much of that instrument the whole fund held once the trade was done. P&amp;L appears on a sell: what was received less what that part of the holding cost, in ' + esc(base) + '. Value is the price times the quantity, turned into ' + esc(base) + ' at the rate recorded with the trade. The file ends in <code>.csv</code> and opens in Excel or Google Sheets.</p>' +
       '<p class="note" id="lg-msg" role="status"></p>';
   } else if (tab === 'cash') {
     var cr = b.cashRows, tin = 0, tout = 0, tdiv = 0; cr.forEach(function (r) { if (r.kind === 'div') tdiv += r.amt; else if (r.amt < 0) tout -= r.amt; else tin += r.amt; });
@@ -6549,7 +6566,7 @@ function conRun(line) {
   else if (p.cmd === 'undo') {
     var mine = b.rows.filter(function (x) { return socMine(x.ev.by) && x.ev.rid; })[0];
     if (!can) viewOnly(); else if (!mine) conPut('out', 'There is no trade of yours to take back.');
-    else { var what = (mine.ev.t.side === 'B' ? 'buy ' : 'sale of ') + fqty(mine.ev.t.qty) + ' ' + bareTicker(mine.ev.t.id) + ' from ' + when(mine.ev.at); ask({ undo: { rid: mine.ev.rid, by: mine.ev.by, what: what }, text: 'Take back your ' + what + '?' }); }
+    else { var what = (mine.ev.t.side === 'B' ? 'buy of ' : 'sell of ') + fqty(mine.ev.t.qty) + ' ' + bareTicker(mine.ev.t.id) + ' from ' + when(mine.ev.at); ask({ undo: { rid: mine.ev.rid, by: mine.ev.by, what: what }, text: 'Take back your ' + what + '?' }); }
   }
   else if (p.cmd === 'pos') {
     var ps2 = b.positions.filter(function (x) { return Math.abs(x.qty) > 1e-9; });
@@ -6639,7 +6656,7 @@ var HEDGE_OPTS = [ // hedges built on the share itself; strikes as a fraction of
   { id: 'pscollar', s: 'Put-spread collar', g: 'col', name: 'Put-spread collar: buy the 5%-below put, sell the 20%-below put and a call that pays for the rest', put: 0.95, low: 0.80, what: 'Free like a collar, but the call sits higher so more of the gain is kept. Exposed again below the lower put.' },
   { id: 'call', s: 'Sell a call 5% above', g: 'inc', name: 'Sell a call 5% above the price', f: [{ kind: 'C', k: 1.05, n: -1 }], what: 'Takes in premium, which cushions a small fall. No protection against a large one, and gains are capped.' },
   { id: 'call110', s: 'Sell a call 10% above', g: 'inc', name: 'Sell a call 10% above the price', f: [{ kind: 'C', k: 1.10, n: -1 }], what: 'A smaller premium for more room to rise. Even less protection.' },
-  { id: 'repl', s: 'Swap shares for a call', g: 'less', name: 'Swap the shares for a call at today’s price', f: [{ kind: 'S', n: -1 }, { kind: 'C', k: 1, n: 1 }], what: 'Sell the shares and buy a call instead. The upside stays; the most you can lose is the premium, and the money from the sale is free for something else.' },
+  { id: 'repl', s: 'Swap shares for a call', g: 'less', name: 'Swap the shares for a call at today’s price', f: [{ kind: 'S', n: -1 }, { kind: 'C', k: 1, n: 1 }], what: 'Sell the shares and buy a call instead. The upside stays; the most you can lose is the premium, and the money from the sell is free for something else.' },
   { id: 'trim25', s: 'Sell a quarter', g: 'less', name: 'Sell a quarter of the position', f: [{ kind: 'S', n: -0.25 }], what: 'A quarter less risk and a quarter less gain.' },
   { id: 'trim50', s: 'Sell half', g: 'less', name: 'Sell half the position', f: [{ kind: 'S', n: -0.5 }], what: 'Half the risk, half the gain, no cost. The yardstick: a hedge that does no better than this is not worth its trouble.' }];
 var HG_STOPS = [{ id: 'stop10', s: 'Stop-loss 10% below', stop: 0.10, name: 'Stop-loss order 10% below the price' }, { id: 'stop15', s: 'Stop-loss 15% below', stop: 0.15, name: 'Stop-loss order 15% below the price' }];
@@ -6876,7 +6893,8 @@ function optFinderSec(c) { // c: what optStratSec takes, plus strikes, sigPx (vo
       { k: 'Chance of profit', v: pct(res.pop, 0), s: 'on your forecast' },
       { k: 'Average result', v: sgn(res.ev * 100, px), c: pnlCls(res.ev * 100), s: 'bad case ' + sgn(res.q05 * 100, px) + ', good case ' + sgn(res.q95 * 100, px) }]).replace('<div class="figs">', '<div class="figs mkf">') +
     xyChart('ofpay', xs, [{ name: 'Profit or loss at expiry', vals: ys, cls: 'l1' }], { h: 300, label: 'Profit or loss of this ' + FIND[x.type][0] + ' at expiry for each closing price', fx: function (v) { return qpx(v); }, fy: function (v) { return sgn(v, px); }, xname: 'Closes at', marks: marks });
-  OF.pending = null;
+  OF.pending = null; OF.cur = { legs: x.legs, exp: c.exp };
+  h += '<div class="row"><button class="btn" data-act="bl-from" id="of-open">Open it in the builder below</button></div>';
   if (can && x.type !== 'hold') {
     var nq = Math.max(1, Math.min(1000, Math.round(numOr(op.fq, 1)))), tr = ofTrades(cur, c, b, nq);
     h += '<div class="controls ofbook"><label class="field"><span>Contracts</span><input type="number" step="1" min="1" max="1000" id="of-qty" data-set="fund.op.fq" value="' + esc(op.fq || '') + '" placeholder="1"></label>';
@@ -6931,6 +6949,162 @@ function optImpliedSec(chk, S0, T, rate, ref, atmRow) { // what a real chain's p
       return '<tr><td class="name l">' + (dn ? 'more than ' + pct(1 - x.o.k / S0, 0) + ' lower' : 'more than ' + pct(x.o.k / S0 - 1, 0) + ' higher') + '</td><td>' + qpx(x.o.k) + '</td><td>' + pct(x.o.iv, 1) + '</td><td>' + pct(dn ? pm : 1 - pm, 0) + '</td><td>' + (pr === null ? DASH : pct(dn ? pr : 1 - pr, 0)) + '</td></tr>';
     }).join('') + '</tbody></table></div><p class="note">The chance the options are pricing uses each strike’s own implied volatility and no view on direction; the last column uses the share’s measured volatility over the last 30 days instead. Where the first is well above the second, that outcome is expensive to insure or bet on. These are rough: they ignore dividends and early exercise.</p>';
   return h + '</section>';
+}
+/* ---------- options: a builder for any position, leg by leg, with its profit and loss at every price and date ---------- */
+var BL_TPL = { // ready-made positions, by what you expect; legs(S: the strike nearest the price, d: the gap between strikes) with e: 1 for the next expiry after the chosen one
+  call: ['Long call', function (S, d) { return [['C', 1, S]]; }], put: ['Long put', function (S, d) { return [['P', 1, S]]; }],
+  bull: ['Bull call spread', function (S, d) { return [['C', 1, S], ['C', -1, S + 2 * d]]; }], bear: ['Bear put spread', function (S, d) { return [['P', 1, S], ['P', -1, S - 2 * d]]; }],
+  bullput: ['Bull put spread, for a credit', function (S, d) { return [['P', -1, S - d], ['P', 1, S - 3 * d]]; }], bearcall: ['Bear call spread, for a credit', function (S, d) { return [['C', -1, S + d], ['C', 1, S + 3 * d]]; }],
+  csp: ['Cash-secured put', function (S, d) { return [['P', -1, S - 2 * d]]; }], rr: ['Risk reversal', function (S, d) { return [['P', -1, S - 2 * d], ['C', 1, S + 2 * d]]; }],
+  synth: ['Synthetic long', function (S, d) { return [['C', 1, S], ['P', -1, S]]; }], cback: ['Call backspread', function (S, d) { return [['C', -1, S], ['C', 2, S + 2 * d]]; }], pback: ['Put backspread', function (S, d) { return [['P', -1, S], ['P', 2, S - 2 * d]]; }],
+  straddle: ['Long straddle', function (S, d) { return [['C', 1, S], ['P', 1, S]]; }], strangle: ['Long strangle', function (S, d) { return [['P', 1, S - 2 * d], ['C', 1, S + 2 * d]]; }],
+  condor: ['Iron condor', function (S, d) { return [['P', 1, S - 4 * d], ['P', -1, S - 2 * d], ['C', -1, S + 2 * d], ['C', 1, S + 4 * d]]; }], ifly: ['Iron butterfly', function (S, d) { return [['P', 1, S - 2 * d], ['P', -1, S], ['C', -1, S], ['C', 1, S + 2 * d]]; }],
+  fly: ['Butterfly', function (S, d) { return [['C', 1, S - 2 * d], ['C', -2, S], ['C', 1, S + 2 * d]]; }], sstrangle: ['Short strangle', function (S, d) { return [['P', -1, S - 3 * d], ['C', -1, S + 3 * d]]; }], sstraddle: ['Short straddle', function (S, d) { return [['C', -1, S], ['P', -1, S]]; }],
+  cal: ['Calendar spread', function (S, d) { return [['C', -1, S, 0], ['C', 1, S, 1]]; }], diag: ['Diagonal spread', function (S, d) { return [['C', -1, S + 2 * d, 0], ['C', 1, S, 1]]; }],
+  cc: ['Covered call', function (S, d) { return [['S', 1], ['C', -1, S + 2 * d]]; }], pput: ['Protective put', function (S, d) { return [['S', 1], ['P', 1, S - 2 * d]]; }], collar: ['Collar', function (S, d) { return [['S', 1], ['P', 1, S - 2 * d], ['C', -1, S + 2 * d]]; }] };
+var BL_GROUPS = [['You expect a rise', ['call', 'bull', 'bullput', 'csp', 'rr', 'cback', 'synth']], ['You expect a fall', ['put', 'bear', 'bearcall', 'pback']], ['You expect it to go nowhere', ['condor', 'ifly', 'fly', 'cal', 'diag', 'sstrangle', 'sstraddle']], ['You expect a big move, either way', ['straddle', 'strangle']], ['You hold the shares', ['cc', 'pput', 'collar']]];
+var BL = { msg: null, pending: null, key: '' };
+function blState() { var op = S.fund.op; if (!op.bl || typeof op.bl !== 'object' || !Array.isArray(op.bl.legs)) op.bl = { legs: [], tpl: '', view: 'table', rng: '15', iv: '0', q: '1', on: '' }; return op.bl; }
+function blNear(ks, k) { var best = ks[0]; ks.forEach(function (x) { if (Math.abs(x - k) < Math.abs(best - k)) best = x; }); return best; }
+function blTemplate(id, c) { // a ready-made position at the strikes on offer
+  var t = BL_TPL[id]; if (!t) return [];
+  var ei = Math.max(0, c.exps.indexOf(c.exp)), next = c.exps[Math.min(ei + 1, c.exps.length - 1)];
+  return t[1](c.atm, c.d).map(function (l) { return l[0] === 'S' ? { kind: 'S', n: l[1] } : { kind: l[0], n: l[1], k: blNear(c.strikes, l[2]), e: l[3] === 1 ? next : c.exp }; });
+}
+function blLegs(c) { // the legs on the table, kept valid for the share and expiries now on screen
+  var bl = blState(), key = c.sym + '|' + c.exps.join(',');
+  if (BL.key !== key) { BL.key = key; if (!BL_TPL[bl.tpl]) bl.tpl = 'bull'; bl.legs = blTemplate(bl.tpl, c); BL.msg = null; bl.on = ''; } // another share, or other expiries: start afresh from the ready-made position
+  else if (!bl.legs.length && BL_TPL[bl.tpl]) bl.legs = blTemplate(bl.tpl, c); // a ready-made position was just chosen
+  bl.legs = bl.legs.filter(function (l) { return l && (l.kind === 'S' || l.kind === 'C' || l.kind === 'P') && fin(+l.n) && +l.n !== 0; }).slice(0, 8).map(function (l) {
+    var n = Math.max(-99, Math.min(99, Math.round(+l.n))) || 1; if (l.kind === 'S') return { kind: 'S', n: n };
+    return { kind: l.kind, n: n, k: c.strikes.indexOf(+l.k) >= 0 ? +l.k : blNear(c.strikes, +l.k > 0 ? +l.k : c.atm), e: c.exps.indexOf(l.e) >= 0 ? l.e : c.exp };
+  });
+  return bl.legs;
+}
+function blPrice(l, c) { // what a leg costs to open now: the market's ask or bid where this expiry is quoted, the formula otherwise; and the volatility that price implies
+  if (l.kind === 'S') return { px: c.S0, quoted: true, T: 0, iv: 0 };
+  var T = Math.max(E.yearsTo(l.e, Date.now()), 1 / 365), q = c.quote && l.e === c.exp ? c.quote(l.kind, l.k, l.n > 0 ? 'buy' : 'sell') : null, ok = fin(q) && q >= 0;
+  var px = ok ? q : E.bs(c.S0, l.k, T, c.rate, 0, c.sigPx || c.sig, l.kind).price, iv = ok && px > 0 ? E.impliedVol(px, c.S0, l.k, T, c.rate, 0, l.kind) : null;
+  return { px: px, quoted: ok, T: T, iv: iv > 0.01 && iv < 5 ? iv : (c.sigPx || c.sig) };
+}
+function blEval(legs, c, ivAdj) { // the position as a whole: its cost, and a function for its profit or loss at any share price and any number of years from now
+  var P = legs.map(function (l) { return blPrice(l, c); }), opts = legs.filter(function (l) { return l.kind !== 'S'; }), Tend = opts.length ? Math.min.apply(null, P.filter(function (p, i) { return legs[i].kind !== 'S'; }).map(function (p) { return p.T; })) : 30 / 365, cost = 0, k = 1 + (ivAdj || 0);
+  legs.forEach(function (l, i) { if (l.kind !== 'S') cost += l.n * P[i].px; });
+  function pnl(x, t) { var s = 0; for (var i = 0; i < legs.length; i++) { var l = legs[i], p = P[i]; s += l.n * (l.kind === 'S' ? x - c.S0 : E.bs(x, l.k, Math.max(p.T - t, 0), c.rate, 0, Math.max(p.iv * k, 0.01), l.kind).price - p.px); } return s; }
+  // at the first expiry: the best and worst results, where it breaks even, and the chance of a profit if the share follows a bell curve
+  var hiX = c.S0 * 3, grid = [], i, x; for (i = 0; i <= 600; i++) grid.push(hiX * i / 600); opts.forEach(function (l) { grid.push(l.k); }); grid.sort(function (a, b2) { return a - b2; });
+  var vals = grid.map(function (g) { return pnl(Math.max(g, 1e-6), Tend); }), lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals), n = vals.length, up = vals[n - 1] - vals[n - 8], be = [];
+  for (i = 0; i + 1 < n; i++) if (vals[i] * vals[i + 1] < 0) be.push(grid[i] + (grid[i + 1] - grid[i]) * (0 - vals[i]) / (vals[i + 1] - vals[i]));
+  var sd = c.sig * Math.sqrt(Tend), dr = (c.mu - 0.5 * c.sig * c.sig) * Tend, ev = 0, pop = 0, ws = 0;
+  for (var z = -5; z <= 5.0001; z += 0.05) { var w = E.normPdf(z) * 0.05, pv = pnl(c.S0 * Math.exp(dr + sd * z), Tend); ev += pv * w; ws += w; if (pv > 1e-9) pop += w; }
+  return { P: P, cost: cost, Tend: Tend, pnl: pnl, maxGain: up > 1e-6 * c.S0 ? null : hi, maxLoss: up < -1e-6 * c.S0 ? null : lo, be: be.slice(0, 4), ev: ev / ws, pop: pop / ws, mixed: opts.some(function (l) { return l.e !== opts[0].e; }) };
+}
+function blLegText(l) { return l.kind === 'S' ? (l.n > 0 ? 'own ' : 'short ') + Math.abs(l.n) * 100 + ' shares' : (l.n > 0 ? 'buy ' : 'sell ') + Math.abs(l.n) + ' ' + qpx(l.k) + (l.kind === 'C' ? ' call' : ' put') + (Math.abs(l.n) > 1 ? 's' : '') + ' ' + fmtDate(l.e).replace(/ \d{4}$/, ''); }
+function blTrades(legs, R, c, b, q) { // the option legs as pretend-money trades
+  var ccy = c.ccy === 'GBX' ? 'GBP' : (c.ccy || 'USD'), fx = fxBest(ccy, b), out = [];
+  if (!fx) return { err: 'There is no exchange rate for ' + ccy + ' yet. Add it on the Currency page first.' };
+  legs.forEach(function (l, i) { if (l.kind === 'S') return; out.push({ t: { k: 'OPT', side: l.n > 0 ? 'B' : 'S', qty: Math.abs(l.n) * q, px: +R.P[i].px.toFixed(4), id: (c.sym + ' ' + fmtDate(l.e) + ' ' + String(+l.k.toFixed(4)) + ' ' + (l.kind === 'C' ? 'call' : 'put')).toUpperCase().slice(0, 40), ccy: ccy, fx: fx, mult: c.ccy === 'GBX' ? 1 : 100, name: clip(c.name + ' option', 140), desk: '', note: clip('Strategy builder' + (BL_TPL[blState().tpl] ? ': ' + BL_TPL[blState().tpl][0] : ''), 280), src: R.P[i].quoted ? 'market quote' : 'formula' } }); });
+  if (!out.length) return { err: 'There are no options in this position to book.' };
+  return { recs: out, lines: out.map(function (r) { return (r.t.side === 'B' ? 'Buy ' : 'Sell ') + r.t.qty + ' ' + r.t.id + ' at ' + qpx(r.t.px) + (c.ccy === 'GBX' ? ' pence' : ' ' + ccy) + (r.t.src === 'formula' ? ' (formula price)' : ''); }) };
+}
+function optBuilderSec(c) { // c: what the finder takes, plus exps: every expiry on offer, as dates
+  var bl = blState(), legs = blLegs(c), unit = esc(ccyShort(c.ccy) || 'the share’s currency'), q = Math.max(1, Math.min(1000, Math.round(numOr(bl.q, 1)))), ivAdj = Math.max(-0.9, Math.min(3, numOr(bl.iv, 0) / 100)), rng = ({ '5': 0.05, '10': 0.10, '15': 0.15, '25': 0.25, '40': 0.40 })[bl.rng] || 0.15, b = fundData(), can = socCanWrite() && !shared();
+  var h = '<section class="sec" id="bl-sec"><h2>Strategy builder</h2><p class="lede">Build any option position on ' + esc(c.name) + ' leg by leg, or start from a ready-made one, and see what it makes or loses at every share price on every date up to expiry. Change a strike, an expiry or a quantity and everything below follows.</p>' +
+    '<div class="controls flow"><label class="field"><span>Start from</span><select id="bl-tpl"><option value="">Choose a position…</option>' + BL_GROUPS.map(function (g) { return '<optgroup label="' + esc(g[0]) + '">' + g[1].map(function (id) { return '<option value="' + id + '"' + (bl.tpl === id ? ' selected' : '') + '>' + esc(BL_TPL[id][0]) + '</option>'; }).join('') + '</optgroup>'; }).join('') + '</select></label>' +
+    '<label class="field"><span>Contracts of each</span><input type="number" step="1" min="1" max="1000" id="bl-q" data-bl="q" value="' + esc(bl.q || '') + '" placeholder="1"></label>' +
+    '<div class="field"><span>Add a leg</span><span class="row"><button class="btn sm" data-act="bl-add" data-id="C">Call</button> <button class="btn sm" data-act="bl-add" data-id="P">Put</button> <button class="btn sm" data-act="bl-add" data-id="S">100 shares</button></span></div></div>';
+  if (!legs.length) return h + '<p class="note">No legs yet. Choose a position above, or add a call, a put or shares.</p></section>';
+  var R = blEval(legs, c, 0), Rv = ivAdj ? blEval(legs, c, ivAdj) : R, m = 100 * q;
+  h += '<div class="tw"><table class="t tight db bl"><thead><tr><th class="l">Leg</th><th class="l">Buy or sell</th><th>How many</th><th class="l">What</th><th class="c">Strike</th><th class="l">Expiry</th><th>Price each</th><th>Cost</th><th></th></tr></thead><tbody>' +
+    legs.map(function (l, i) {
+      var p = R.P[i], opt = l.kind !== 'S';
+      return '<tr><td class="l">' + (i + 1) + '</td><td class="l"><button class="btn sm ' + (l.n > 0 ? 'buy' : 'sell') + '" data-act="bl-flip" data-id="' + i + '" title="Switch between buying and selling">' + (l.n > 0 ? 'Buy' : 'Sell') + '</button></td>' +
+        '<td><input type="number" step="1" min="1" max="99" class="n" data-bl="' + i + '.n" id="bl-n' + i + '" value="' + Math.abs(l.n) + '" aria-label="How many of leg ' + (i + 1) + '"></td>' +
+        '<td class="l"><select data-bl="' + i + '.kind" id="bl-kind' + i + '" aria-label="Type of leg ' + (i + 1) + '"><option value="C"' + (l.kind === 'C' ? ' selected' : '') + '>Call</option><option value="P"' + (l.kind === 'P' ? ' selected' : '') + '>Put</option><option value="S"' + (l.kind === 'S' ? ' selected' : '') + '>100 shares</option></select></td>' +
+        '<td class="c">' + (opt ? '<button class="btn sm" data-act="bl-k" data-id="' + i + '" data-d="-1" aria-label="Lower strike">' + MINUS + '</button> <select data-bl="' + i + '.k" id="bl-k' + i + '" aria-label="Strike of leg ' + (i + 1) + '">' + c.strikes.map(function (k) { return '<option value="' + k + '"' + (k === l.k ? ' selected' : '') + '>' + qpx(k) + '</option>'; }).join('') + '</select> <button class="btn sm" data-act="bl-k" data-id="' + i + '" data-d="1" aria-label="Higher strike">+</button>' : DASH) + '</td>' +
+        '<td class="l">' + (opt ? '<select data-bl="' + i + '.e" id="bl-e' + i + '" aria-label="Expiry of leg ' + (i + 1) + '">' + c.exps.map(function (e) { return '<option value="' + e + '"' + (e === l.e ? ' selected' : '') + '>' + esc(fmtDate(e)) + '</option>'; }).join('') + '</select>' : DASH) + '</td>' +
+        '<td>' + (opt ? opx(p.px) + '<small>' + (p.quoted ? (l.n > 0 ? 'the ask' : 'the bid') : 'formula') + ' · ' + pct(p.iv, 0) + ' vol</small>' : qpx(c.S0)) + '</td><td class="' + (opt ? (l.n > 0 ? 'neg' : 'pos') : '') + '">' + (opt ? (l.n > 0 ? '' : 'receive ') + px(Math.abs(l.n) * p.px * m) : px(Math.abs(l.n) * c.S0 * m) + '<small>already held</small>') + '</td>' +
+        '<td><button class="btn sm" data-act="bl-rm" data-id="' + i + '" aria-label="Remove leg ' + (i + 1) + '">Remove</button></td></tr>';
+    }).join('') + '</tbody></table></div>';
+  var endDate = new Date(Date.now() + R.Tend * 31557600000).toISOString().slice(0, 10), days = Math.max(1, Math.round(R.Tend * 365));
+  h += figs([
+    { k: R.cost >= 0 ? 'You pay' : 'You receive', v: px(Math.abs(R.cost) * m), s: 'to open, ' + unit + (q > 1 ? ', ' + q + ' contracts of each' : '') },
+    { k: 'Most you make', v: R.maxGain === null ? 'No limit' : px(R.maxGain * m), c: 'pos', s: R.maxGain === null ? 'it grows with the share' : (R.maxLoss !== null && R.maxLoss < 0 ? (R.maxGain / -R.maxLoss).toFixed(2) + ' for each 1 at risk' : '') },
+    { k: 'Most you lose', v: R.maxLoss === null ? 'No limit' : px(-Math.min(R.maxLoss, 0) * m), c: 'neg', s: R.maxLoss === null ? 'a sold call with nothing behind it' : '' },
+    { k: 'Breaks even at', v: R.be.length ? R.be.map(function (v) { return qpx(v); }).join(' and ') : DASH, s: R.be.length ? R.be.map(function (v) { return pct(v / c.S0 - 1, 1, true); }).join(' and ') + ' from ' + qpx(c.S0) : '' },
+    { k: 'Chance of profit', v: pct(R.pop, 0), s: 'at ' + pct(c.sig, 0) + ' volatility, by ' + esc(fmtDate(endDate)) },
+    { k: 'Average result', v: sgn(R.ev * m, px), c: pnlCls(R.ev * m), s: 'over every outcome, if it returns ' + pct(c.mu, 0) + ' a year' }]).replace('<div class="figs">', '<div class="figs mkf">');
+  h += '<div class="controls flow"><div class="field"><span>Show it as</span>' + segBl('view', [['table', 'A table by price and date'], ['chart', 'A chart']], bl.view === 'chart' ? 'chart' : 'table') + '</div>' +
+    '<div class="field"><span>Share prices within</span>' + segBl('rng', [['5', '5%'], ['10', '10%'], ['15', '15%'], ['25', '25%'], ['40', '40%']], String(Math.round(rng * 100))) + '</div>' +
+    '<label class="field"><span>If volatility changes by, %</span><input type="number" step="5" min="-90" max="300" id="bl-iv" data-bl="iv" value="' + esc(bl.iv === '0' ? '' : (bl.iv || '')) + '" placeholder="0"></label></div>';
+  // the dates across the top: today to the first expiry
+  var steps = Math.min(days, 7), ts = [], i; for (i = 0; i <= steps; i++) { var dd = Math.round(days * i / steps); if (!ts.length || ts[ts.length - 1] !== dd) ts.push(dd); }
+  if (bl.view === 'chart') {
+    var lo = c.S0 * (1 - rng), hi = c.S0 * (1 + rng), xs = [], y0 = [], y1 = [], y2 = []; for (i = 0; i <= 80; i++) { var xv = lo + (hi - lo) * i / 80; xs.push(xv); y0.push(Rv.pnl(xv, 0) * m); y1.push(Rv.pnl(xv, R.Tend / 2) * m); y2.push(Rv.pnl(xv, R.Tend) * m); }
+    h += '<div class="legend"><span><i class="ln"></i>On ' + esc(fmtDate(endDate)) + (R.mixed ? ', when the first leg expires' : ', at expiry') + '</span><span><i class="ln k3"></i>Halfway there</span><span><i class="ln k2"></i>Today</span></div>' +
+      xyChart('blpay', xs, [{ name: 'Today', vals: y0, cls: 'lc2' }, { name: 'Halfway', vals: y1, cls: 'lc3' }, { name: 'At expiry', vals: y2, cls: 'l1' }], { h: 320, label: 'Profit or loss of this position for each share price, today, halfway and at expiry', fx: function (v) { return qpx(v); }, fy: function (v) { return sgn(v, px); }, xname: 'Share at', marks: [{ x: c.S0, label: 'now' }] });
+  } else {
+    var rows = 17, prices = [], top = 0; for (i = 0; i < rows; i++) prices.push(c.S0 * (1 + rng - 2 * rng * i / (rows - 1)));
+    var cells = prices.map(function (pv) { return ts.map(function (d) { var v = Rv.pnl(pv, Math.min(d / 365, R.Tend)) * m; if (Math.abs(v) > top) top = Math.abs(v); return v; }); });
+    h += '<div class="tw"><table class="t tight heat" id="bl-heat"><thead><tr><th class="l">Share at</th><th>Move</th>' + ts.map(function (d, j) { var dt = new Date(Date.now() + d * 86400000).toISOString().slice(0, 10); return '<th>' + (d === 0 ? 'Today' : esc(fmtDate(dt).replace(/ \d{4}$/, ''))) + (j === ts.length - 1 ? '<small>' + (R.mixed ? 'first expiry' : 'expiry') + '</small>' : '') + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      prices.map(function (pv, r) {
+        var mid = r === (rows - 1) / 2;
+        return '<tr class="' + (mid ? 'now' : '') + '"><th class="l">' + qpx(pv) + '</th><td class="mv">' + (mid ? 'now' : pct(pv / c.S0 - 1, 0, true)) + '</td>' + cells[r].map(function (v) { var a = top > 0 ? Math.round(Math.min(1, Math.abs(v) / top) * 62) : 0; return '<td style="background:color-mix(in srgb, var(' + (v >= 0 ? '--pos' : '--neg') + ') ' + a + '%, transparent)">' + (Math.abs(v) < 0.005 ? '0.00' : sgn(v, function (u) { return u >= 1000 ? Math.round(u).toLocaleString('en-US') : u.toFixed(u >= 100 ? 0 : 2); })) + '</td>'; }).join('') + '</tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  h += '<p class="note">Each figure is the profit or loss of the whole position, in ' + unit + ', if the share is at that price on that date' + (ivAdj ? ', with volatility ' + (ivAdj > 0 ? 'up ' : 'down ') + Math.abs(Math.round(ivAdj * 100)) + '%' : '') + '. Before expiry an option is still worth something for the time it has left, worked out with the Black-Scholes formula at the volatility its own price implies, so these are estimates: a jump in volatility, a dividend or early exercise will move them. ' + (c.live ? 'Legs on the expiry chosen above are priced at the market’s ask when bought and bid when sold; a leg on another expiry is priced by formula.' : 'On the website every price is from the formula: there are no option quotes here.') + (R.mixed ? ' The legs expire on different dates, so the table stops when the first one does; the later leg is valued for the time it still has.' : '') + '</p>';
+  BL.pending = null;
+  if (can) {
+    var tr = blTrades(legs, R, c, b, q);
+    if (!tr.err && bl.on === 'ask') { BL.pending = { recs: tr.recs, n: tr.recs.length };
+      h += '<div class="source pick" id="bl-confirm"><p><b>Book ' + tr.recs.length + (tr.recs.length === 1 ? ' pretend-money trade?' : ' pretend-money trades?') + '</b></p><ul class="plain">' + tr.lines.map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul><p>' + (legs.some(function (l) { return l.kind === 'S'; }) ? 'Shares are not booked here: use the Trade page or the Console for those. ' : '') + 'Nothing goes to a broker.</p><p><button class="btn" data-act="bl-yes">Book ' + (tr.recs.length === 1 ? 'it' : 'them') + '</button> <button class="btn" data-act="bl-no">Cancel</button></p></div>'; }
+    else h += '<div class="row">' + (tr.err ? '<span class="err">' + esc(tr.err) + '</span>' : '<button class="btn" data-act="bl-book" id="bl-book">Book it with pretend money…</button>') + '</div>';
+  }
+  if (BL.msg) h += '<p class="' + (BL.msg.err ? 'err' : 'note') + '" id="bl-msg">' + esc(BL.msg.text) + '</p>';
+  return h + '</section>';
+}
+function segBl(key, opts, cur) { return '<span class="seg" role="radiogroup">' + opts.map(function (o, i) { return '<label><input type="radio" name="bl' + key + '" id="bl' + key + '-' + i + '" data-bl="' + key + '" value="' + esc(o[0]) + '"' + (String(cur) === String(o[0]) ? ' checked' : '') + '><span>' + esc(o[1]) + '</span></label>'; }).join('') + '</span>'; }
+function blSet(path, value) { // a box or a list in the builder changed
+  var bl = blState(), m = /^(\d)\.(n|kind|k|e)$/.exec(path), v = String(value);
+  if (m) { var l = bl.legs[+m[1]]; if (!l) return;
+    if (m[2] === 'n') { var n = Math.round(parseFloat(v)); if (fin(n) && n >= 1 && n <= 99) l.n = (l.n < 0 ? -1 : 1) * n; }
+    else if (m[2] === 'kind') { if (v === 'S') bl.legs[+m[1]] = { kind: 'S', n: l.n < 0 ? -1 : 1 }; else if (v === 'C' || v === 'P') { l.kind = v; if (!(l.k > 0)) { l.k = 0; l.e = ''; } } }
+    else if (m[2] === 'k') { var k = parseFloat(v); if (k > 0) l.k = k; }
+    else if (/^\d{4}-\d{2}-\d{2}$/.test(v)) l.e = v;
+    bl.on = '';
+  } else if (path === 'q' || path === 'iv') bl[path] = clip(v, 8);
+  else if (path === 'view') bl.view = v === 'chart' ? 'chart' : 'table';
+  else if (path === 'rng') bl.rng = clip(v, 3);
+  BL.msg = null; save(); fundRepaint();
+}
+function blAct(act, id, d) { // a button in the builder
+  var bl = blState(), i = parseInt(id, 10), l = bl.legs[i];
+  if (act === 'bl-add') { if (bl.legs.length < 8) { bl.legs.push(id === 'S' ? { kind: 'S', n: 1 } : { kind: id === 'P' ? 'P' : 'C', n: 1, k: 0, e: '' }); if (bl.legs.length === 1) bl.tpl = ''; } }
+  else if (act === 'bl-rm') { if (l) bl.legs.splice(i, 1); if (!bl.legs.length) bl.tpl = ''; }
+  else if (act === 'bl-flip') { if (l) l.n = -l.n; }
+  else if (act === 'bl-k') { if (l && l.kind !== 'S') l.step = parseInt(d, 10) < 0 ? -1 : 1; }
+  else if (act === 'bl-book') { bl.on = 'ask'; BL.msg = null; fundRepaint(); return; }
+  else if (act === 'bl-no') { bl.on = ''; BL.pending = null; fundRepaint(); return; }
+  else if (act === 'bl-yes') { var p = BL.pending; bl.on = ''; BL.pending = null; if (!p) { fundRepaint(); return; } socWrite(p.recs, function (err) { BL.msg = err ? { err: true, text: err } : { text: 'Booked ' + p.n + (p.n === 1 ? ' trade' : ' trades') + '. ' + (p.n === 1 ? 'It is' : 'They are') + ' in the Log book and on the Fund page.' }; fundRepaint(); }); return; }
+  bl.on = ''; BL.msg = null; save(); fundRepaint();
+}
+function blStep(c) { // a press on a strike's plus or minus: move that leg to the next strike on offer
+  blState().legs.forEach(function (l) { if (!l.step || l.kind === 'S') { delete l.step; return; } var i = c.strikes.indexOf(+l.k); if (i < 0) i = c.strikes.indexOf(blNear(c.strikes, +l.k)); i = Math.max(0, Math.min(c.strikes.length - 1, i + l.step)); l.k = c.strikes[i]; delete l.step; });
+}
+function blLoad(id) { var bl = blState(); if (!BL_TPL[id]) return; bl.tpl = id; bl.legs = []; bl.on = ''; BL.msg = null; save(); fundRepaint(); }
+function blFromFinder() { var p = OF.cur; if (!p) return; var bl = blState(); bl.legs = p.legs.map(function (l) { return l.kind === 'S' ? { kind: 'S', n: l.n } : { kind: l.kind, n: l.n, k: l.k, e: p.exp }; }); bl.tpl = ''; bl.on = ''; BL.msg = null; save(); fundRepaint(); var s = $('bl-sec'); if (s && s.scrollIntoView) s.scrollIntoView({ block: 'start' }); }
+document.addEventListener('change', function (ev) {
+  var t = ev.target; if (!t || !t.getAttribute) return;
+  if (t.id === 'bl-tpl') { if (t.value) blLoad(t.value); return; }
+  if (t.hasAttribute('data-bl')) blSet(t.getAttribute('data-bl'), t.value);
+  if (t.id === 'op-find') optFind(t.value);
+});
+function optFind(text) { // a ticker or a name typed into the find box: the share on the price sheet that matches, or else a share of your own to fill in
+  var v = clip(String(text || ''), 60), up = v.toUpperCase(), op = S.fund.op; if (!v) return;
+  var ids = shareIds(), nm = deskNames(fundData()), name = function (id) { return String(nm.of(id) || '').toUpperCase(); };
+  var hit = ids.filter(function (id) { return id === up || bareTicker(id) === up; })[0] || ids.filter(function (id) { return name(id) === up || name(id).indexOf(up) === 0; })[0] || (up.length >= 3 ? ids.filter(function (id) { return name(id).indexOf(up) >= 0; })[0] : null);
+  if (hit) op.id = hit; else { op.id = '~'; op.cn = up.replace(/[^A-Z0-9.:\- ]/g, '').slice(0, 20); op.cp = ''; }
+  op.ft = ''; op.fpk = ''; op.fbk = ''; OF.msg = null; save(); fundRepaint();
 }
 
 /* ---------- shared view pieces ---------- */
@@ -7513,6 +7687,8 @@ document.addEventListener('click', function (ev) {
   else if (act === 'of-book') { S.fund.op.fpk = id; S.fund.op.fbk = id; OF.msg = null; fundRepaint(); }
   else if (act === 'of-yes') ofBook(true);
   else if (act === 'of-no') ofBook(false);
+  else if (act === 'bl-from') blFromFinder();
+  else if (/^bl-(add|rm|flip|k|book|yes|no)$/.test(act)) blAct(act, id, t.getAttribute('data-d'));
   else if (act === 'op-read') { optQuotes(true); fundRepaint(); }
   else if (act === 'mk-range') { if (MK_RANGES[id]) { S.fund.mr = id; fundRepaint(); } }
   else if (act === 'mk-sort') { var ms = S.fund.ms; if (ms.k !== id) S.fund.ms = { k: id, d: id === 'tkr' || id === 'name' ? 1 : -1 }; else if (ms.d === (id === 'tkr' || id === 'name' ? 1 : -1)) ms.d = -ms.d; else S.fund.ms = { k: '', d: 0 }; fundRepaint(); }
@@ -7608,6 +7784,7 @@ document.addEventListener('change', function (ev) {
     if (fpth === 'fund.board') S.fund.q = '';
     if (fpth === 'fund.hg.id') { S.fund.hg.tgt = ''; S.fund.hg.pick = ''; } // a target price belongs to one share
     if (fpth === 'fund.op.id' || fpth === 'fund.op.sym' || fpth === 'fund.op.exp' || fpth === 'fund.op.xid') { S.fund.op.ft = ''; S.fund.op.fpk = ''; S.fund.op.fbk = ''; OF.msg = null; }
+    if (fpth === 'fund.op.cn') S.fund.op.cn = String(S.fund.op.cn || '').toUpperCase().replace(/[^A-Z0-9.:\- ]/g, '').slice(0, 20);
     FUND.msg = null; save(); fundRepaint(); return;
   }
   if (t.hasAttribute('data-pnav')) { v = parseFloat(t.value); if (fin(v) && v >= 1 && v <= 1e7) { S.plat.nav = v * 1e6 * BASE.rate; changed(); } else render(); return; }
