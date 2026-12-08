@@ -30,6 +30,9 @@ paper portfolio. It is pretend money: no order is ever sent to a broker, Polymar
   crypto, sized by quantity, by amount or as a share of the fund, plus a calculator that spreads
   new money across the existing holdings.
 - **Research**: the idea pipeline by stage, with analysts, target prices, catalysts and risks.
+- **News**: a calendar of the dates that move markets (interest-rate decisions, inflation, jobs and
+  growth figures) and the results day of every share the fund holds, with alerts and a calendar file
+  with reminders. The dates are part of the desk, so they are in the locked copy, not in this page.
 - **Tasks**: projects and weekly jobs with owners, deadlines and status.
 
 **A society's desk is never stored here in a readable form.** On this public copy a desk is either

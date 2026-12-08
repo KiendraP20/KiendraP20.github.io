@@ -427,6 +427,47 @@ ul.plain { margin: 8px 0 4px 18px; max-width: 86ch; } ul.plain li { margin: 5px 
 .t.xs { max-width: 900px; }
 .t.db.xs td.name { min-width: 220px; }
 
+/* ---- news and dates ---- */
+.tabs a .nb { display: inline-block; min-width: 17px; margin-left: 5px; padding: 0 5px; border-radius: 9px; background: var(--brass); color: var(--on-ink); font: 700 11px/17px var(--f-ui); text-align: center; font-style: normal; vertical-align: 1px; }
+.tabs a .nb[hidden] { display: none; }
+.k-rates { --k: var(--c1); } .k-infl { --k: var(--c2); } .k-jobs { --k: var(--c3); } .k-growth { --k: var(--c4); } .k-earn { --k: var(--c5); } .k-other { --k: var(--muted); }
+.calstrip { display: block; width: 100%; min-width: 900px; max-width: 1040px; height: auto; margin: 12px 0 2px; }
+.calstrip .ln { stroke: var(--rule); stroke-width: 1; }
+.calstrip .tk { stroke: var(--rule); stroke-width: 1; stroke-dasharray: 2 4; }
+.calstrip text { font: 500 12px var(--f-ui); fill: var(--ink-2); }
+.calstrip text.lab { font-weight: 600; fill: var(--ink); }
+.calstrip .now { stroke: var(--ink); stroke-width: 1.5; }
+.calstrip .cm { fill: var(--k); stroke: var(--bg); stroke-width: 2; cursor: pointer; }
+.calstrip .cm.hollow { fill: var(--bg); stroke: var(--k); stroke-width: 2.5; }
+.calstrip .cm:hover { stroke: var(--ink); }
+.ktag { display: inline-flex; align-items: center; gap: 7px; font: 500 13px var(--f-ui); color: var(--ink); white-space: nowrap; }
+.ktag i { display: block; width: 9px; height: 9px; border-radius: 50%; background: var(--k); }
+.t.cal td.day, .t.res td.day { white-space: nowrap; font-weight: 600; }
+.t.cal td.name { min-width: 300px; max-width: 520px; font-weight: 400; }
+.t.cal td.name b { font-weight: 600; }
+.t.cal td.name details { margin: 3px 0 0; } .t.cal td.name summary { cursor: pointer; font-size: 13px; color: var(--ink-2); }
+.t.cal td.name details p { margin: 6px 0; font-size: 13.5px; line-height: 1.5; max-width: 62ch; }
+.t.cal tr.soon td:first-child, .t.res tr.soon td:first-child { box-shadow: inset 3px 0 0 var(--brass); }
+.t.res tr.flag td:first-child { box-shadow: inset 3px 0 0 var(--neg); }
+.t.res td small { display: inline; margin-left: 8px; }
+.tag.held { color: var(--brass); border-color: var(--brass); }
+.tag.res { margin-left: 6px; text-decoration: none; color: var(--ink-2); font-weight: 500; } .tag.res.soon { color: var(--brass); border-color: var(--brass); font-weight: 600; }
+.nextup { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--rule); font-size: 14px; }
+.calsum { display: flex; flex-wrap: wrap; gap: 6px 26px; list-style: none; padding: 0; margin: 10px 0 12px; font-size: 14px; color: var(--ink-2); }
+.calsum b { font: 600 15px var(--f-mono); color: var(--ink); margin-right: 5px; } .calsum .bad b { color: var(--neg); }
+.leadset { display: flex; flex-wrap: wrap; gap: 4px 20px; } .leadset .chk { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; color: var(--ink); padding: 6px 0; }
+.note.inline { display: inline; margin: 0; }
+.field > span.chk, .field > span.leadset { letter-spacing: 0; text-transform: none; font-size: 14px; color: var(--ink); }
+input[type="time"], input[type="url"] { background: var(--panel); border: 1px solid var(--rule); border-radius: 2px; padding: 5px 8px; min-width: 0; color: var(--ink); }
+input[type="time"] { font: 500 13px var(--f-mono); }
+.ticket input[type=url], .ticket input[type=date], .ticket input[type=time] { width: 100%; }
+#cal-toast { position: fixed; right: 16px; bottom: 16px; z-index: 40; display: flex; flex-direction: column; gap: 8px; width: min(340px, calc(100vw - 32px)); }
+#cal-toast .ct { position: relative; background: var(--ink); color: var(--on-ink); padding: 11px 34px 11px 13px; border-radius: 3px; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28); font-size: 13.5px; line-height: 1.4; }
+#cal-toast .ct b { display: block; font-weight: 700; } #cal-toast .ct span { display: block; } #cal-toast .ct a { color: inherit; font-weight: 600; }
+#cal-toast .ct .x { position: absolute; top: 4px; right: 6px; appearance: none; border: 0; background: none; color: inherit; font-size: 18px; line-height: 1; padding: 4px 6px; cursor: pointer; }
+@media print { #cal-toast { display: none; } }
+.t.cal td.name details p.by { color: var(--muted); font-size: 12.5px; }
+
 </style>
 </head>
 <body>
@@ -439,11 +480,12 @@ ul.plain { margin: 8px 0 4px 18px; max-width: 86ch; } ul.plain li { margin: 5px 
     <div class="status" id="status" aria-live="polite"></div>
   </header>
   <nav class="tabs" id="tabs" aria-label="Views">
-    <a href="#book">Book</a><a href="#risk">Risk</a><a href="#sizing">Sizing</a><a href="#performance">Performance</a><a href="#currency">Currency</a><a href="#scenarios">Scenarios</a><a href="#optimizer">Optimizer</a><span class="brk" aria-hidden="true"></span><a href="#fund">Fund</a><a href="#markets">Markets</a><a href="#frisk">Fund risk</a><a href="#hedge">Hedge</a><a href="#options">Options</a><a href="#trade">Trade</a><a href="#research">Research</a><a href="#tasks">Tasks</a><span class="brk" aria-hidden="true"></span><a href="#platform">Platform</a><a href="#strategies">Strategies</a><a href="#desk">PM desk</a><a href="#factors">Factors</a><a href="#glossary">Glossary</a></nav>
+    <a href="#book">Book</a><a href="#risk">Risk</a><a href="#sizing">Sizing</a><a href="#performance">Performance</a><a href="#currency">Currency</a><a href="#scenarios">Scenarios</a><a href="#optimizer">Optimizer</a><span class="brk" aria-hidden="true"></span><a href="#fund">Fund</a><a href="#markets">Markets</a><a href="#news">News<i class="nb" id="news-n" hidden></i></a><a href="#frisk">Fund risk</a><a href="#hedge">Hedge</a><a href="#options">Options</a><a href="#trade">Trade</a><a href="#research">Research</a><a href="#tasks">Tasks</a><span class="brk" aria-hidden="true"></span><a href="#platform">Platform</a><a href="#strategies">Strategies</a><a href="#desk">PM desk</a><a href="#factors">Factors</a><a href="#glossary">Glossary</a></nav>
   <main id="view"></main>
   <footer>Claudia Securities is the name of this calculator, not a registered firm. It runs a simplified factor model on assumptions you can edit. It is not investment advice, and its numbers are estimates that can be badly wrong in a crisis.</footer>
 </div>
 <div id="tip" role="tooltip" hidden></div>
+<div id="cal-toast" role="status" aria-live="polite"></div>
 <div id="pop" role="dialog" aria-label="Explanation" hidden></div>
 <script>
 /* Orrery data: every number in this file is hard-coded. Edit freely. */
@@ -1142,6 +1184,7 @@ D.GLOSSARY.push({ g: 'Hedge funds and multi-manager platforms', items: [
 D.METHOD.push(['The platform page', 'Each sample pod is a list of positions with weights. Its factor exposure and volatility come from the same factor model as your own book. Pods are combined through their factor exposures, any names they share, and a crowding setting that makes their stock-specific results move together. The fee and drawdown figures are a simulation of 3,000 one-year paths in weekly steps.']);
 D.LIMITS.push('The platform is an illustration. The pods, their sample books, the assumed Sharpe ratios, the fee terms and the drawdown rules are hand-typed assumptions and do not describe any real fund. Financing squeezes, the risk that sinks relative-value pods, are not in the model.');
 D.METHOD.push(['The society desk', 'The desk is a list of records: trades, price updates, money paid in or out, research ideas and tasks. The page rebuilds everything from that list each time, so nothing is stored as a total that could drift. The fund is kept in one home currency; a trade in another currency is converted at the rate on the day and valued afterwards at the latest rate the desk knows. Each name runs a separate book inside the fund, kept at average cost, so a sale closes that person’s own position first. Positions are valued at a live price where a free public feed exists and otherwise at the last trade or the last price someone recorded. The comparison with an index asks what the fund would be worth had it moved exactly like the index from the same start, and leaves out money paid in or taken out. For an idea or a task, the newest record wins. Where the records live depends on where the page is opened: in a private store inside Claude that only invited members can read, or in the one browser being used.']);
+D.METHOD.push(['News and dates', 'The News page is the desk’s calendar. It holds the dates of central-bank interest-rate decisions and of the main inflation, jobs and growth figures in the United States, the United Kingdom and the euro area, taken from each publisher’s own release calendar, and the results day of each share the fund holds, taken from Quartr, a service that tracks company events. Each date is stored as one moment and shown in the reader’s own time zone. A date marked provisional has not been confirmed and can move. Alerts are sent by the page itself, so they arrive only while it is open; the calendar file carries the same dates into a phone or laptop calendar with reminders. The page holds dates only: it does not carry headlines or the figures themselves.']);
 D.METHOD.push(['Live quotes and charts', 'On the society’s website the Markets page reads a price sheet the society keeps. For each ticker the sheet holds the latest price, the move since the previous close, the highest and lowest price of the last 52 weeks, and a year of daily closing prices, all supplied by Google Finance. Prices can be up to 20 minutes behind the market and are read again every minute while a desk page is open. A chart draws those daily closes and ends on the latest price. Inside Claude the page cannot reach the sheet, so live quotes and charts appear on the website only.']);
 D.METHOD.push(['Fund risk, hedges and option prices', 'These three pages work from a year of daily prices for every ticker on the price sheet. Fund risk follows Fama and French: each holding’s moves, in the fund’s currency, are regressed on a set of shared factors, and what is left over is the holding’s own, or idiosyncratic, risk. The official factor files cannot be read by a web page, so each factor is the return of a fund you can trade, or one fund less another: the S&P 500 for the market, small less large companies for size, value less growth shares, quality and momentum funds less the market, government bonds for interest rates, high-yield less government bonds for credit, an oil fund, and each foreign currency against the fund’s own. Moves are measured over two trading days so that markets which close at different hours line up. Fund risk is the factor part, from the fund’s loadings and how the factors move together, plus each holding’s own risk, assumed unrelated to the others. The bad-case figure assumes a bell curve. The hedge menu measures how each other ticker has moved with the position: the hedge ratio is the slope of one on the other, and the swings removed is their correlation squared. Option prices everywhere are from the Black-Scholes formula with the share’s measured volatility, no dividends, and a flat interest rate. They are not quotes and ignore the extra that markets charge for protection against falls. Expected results and chances of profit assume the share’s log return follows a bell curve around the return you type in.']);
 D.LIMITS.push('The society fund is pretend money and an honour system. Prices on trades are whatever the person typed, shares, bonds, options and futures have no automatic price feed, and bond interest, financing and trading costs are ignored. Dividends count only when someone records them. Options are held at the price typed, with no model behind them. No order is ever sent to a broker, Polymarket or Kalshi.');
@@ -2247,6 +2290,7 @@ E.deskRecord = function (x, base) {
   if (x.idea) { r.idea = E.ideaClean(x.idea); return r.idea ? r : null; }
   if (x.task) { r.task = E.taskClean(x.task); return r.task ? r : null; }
   if (x.cfg) { r.cfg = E.cfgClean(x.cfg); return r.cfg ? r : null; }
+  if (x.cal) { var cc = E.calClean(x.cal); if (!cc) return null; r.cal = cc; return r; }
   if (x.inst) { var iid = x.inst && typeof x.inst === 'object' ? (sym(x.inst.id) || txt(x.inst.id, 40).toUpperCase()) : ''; if (!iid) return null; r.inst = { id: iid, sector: txt(x.inst.sector, 40) }; return r; }
   if (x.cash) { var c = x.cash; if (!c || typeof c !== 'object' || !okNum(c.amt, -1e13, 1e13) || !c.amt) return null; r.cash = { kind: c.kind === 'div' ? 'div' : 'dep', amt: c.amt, note: txt(c.note, 140) }; return r; }
   if (Array.isArray(x.hist)) {
@@ -2270,24 +2314,84 @@ E.deskImport = function (obj, base) {
   return { records: out, base: b, dropped: list.length - out.length };
 };
 /* Everything that is not a trade, reduced to its current state: the newest record for each idea and task wins. */
+/* A dated event for the desk's calendar: a data release, a central-bank decision, a company's results. `at` is the moment in UTC milliseconds. */
+E.CAL_KINDS = { rates: 'Interest rates', infl: 'Inflation', jobs: 'Jobs', growth: 'Growth', earn: 'Results', other: 'Other' };
+E.calClean = function (o) {
+  if (!o || typeof o !== 'object') return null;
+  var title = txt(o.title, 90), at = o.none && !isFinite(Number(o.at)) ? Date.UTC(2026, 0, 1) : Number(o.at), kind = E.CAL_KINDS[o.kind] ? o.kind : 'other';
+  if (!title || !isFinite(at) || at < Date.UTC(2020, 0, 1) || at > Date.UTC(2040, 0, 1)) return null;
+  var id = String(o.id || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || (title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) + '-' + new Date(at).toISOString().slice(0, 10));
+  var out = { id: id, kind: kind, title: title, at: Math.round(at), region: txt(o.region, 12).toUpperCase().replace(/[^A-Z]/g, ''), ticker: o.ticker ? (sym(o.ticker) || '') : '', note: txt(o.note, 260), src: txt(o.src, 60), url: link(o.url), period: txt(o.period, 20), tbc: !!o.tbc, day: !!o.day };
+  if (o.none) out.none = true; // "this ticker has no results day": a fund, say
+  if (o.gone) out.gone = true;
+  return out;
+};
+/* Which alerts are due now. `leads` are minutes before the event (0 is the moment itself). One alert per event at most: the nearest warning
+   whose time has come. Anything already in `fired` (key -> time sent) is left alone, and so is an event that began over half an hour ago. */
+E.calDue = function (events, now, leads, fired) {
+  var ls = (leads || []).filter(function (x) { return typeof x === 'number' && x >= 0 && x <= 20160; }).sort(function (a, b) { return a - b; }), out = [];
+  if (!ls.length) return out;
+  events.forEach(function (c) {
+    if (!c || c.none || c.gone || !(c.at > now - 1800000)) return;
+    var hit = null;
+    for (var i = 0; i < ls.length; i++) if (now >= c.at - ls[i] * 60000) { hit = ls[i]; break; }
+    if (hit === null) return;
+    var key = c.id + '|' + c.at + '|' + hit;
+    if (fired && fired[key]) return;
+    out.push({ key: key, lead: hit, cal: c, covers: ls.filter(function (x) { return x >= hit; }).map(function (x) { return c.id + '|' + c.at + '|' + x; }) });
+  });
+  return out.sort(function (a, b) { return a.cal.at - b.cal.at; });
+};
+/* The events as a calendar file (iCalendar, RFC 5545) that Apple, Google and Outlook calendars open, with a reminder for each lead time. */
+E.calIcs = function (events, o) {
+  o = o || {};
+  var leads = (o.leads || []).filter(function (x) { return typeof x === 'number' && x >= 0 && x <= 20160; }), now = o.now || Date.now();
+  function p2(n) { return (n < 10 ? '0' : '') + n; }
+  function stamp(ms) { var d = new Date(ms); return d.getUTCFullYear() + p2(d.getUTCMonth() + 1) + p2(d.getUTCDate()) + 'T' + p2(d.getUTCHours()) + p2(d.getUTCMinutes()) + p2(d.getUTCSeconds()) + 'Z'; }
+  function day(ms) { var d = new Date(ms); return d.getUTCFullYear() + p2(d.getUTCMonth() + 1) + p2(d.getUTCDate()); }
+  function tx(s) { return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n'); }
+  function bytes(ch) { var c = ch.codePointAt(0); return c < 0x80 ? 1 : (c < 0x800 ? 2 : (c < 0x10000 ? 3 : 4)); }
+  function fold(line) { // no line longer than 75 bytes; a continuation starts with one space
+    var out = '', n = 0;
+    Array.from(line).forEach(function (ch) { var b = bytes(ch); if (n + b > 75) { out += '\r\n '; n = 1; } out += ch; n += b; });
+    return out;
+  }
+  function trig(m) { if (!m) return 'PT0M'; var d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60; return '-P' + (d ? d + 'D' : '') + (h || mm ? 'T' + (h ? h + 'H' : '') + (mm ? mm + 'M' : '') : ''); }
+  var L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Claudia Securities//Desk calendar//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:' + tx(o.name || 'Claudia Securities desk')];
+  events.forEach(function (c) {
+    if (!c || c.none || c.gone) return;
+    var desc = [c.note, c.tbc ? 'Provisional: the date can still move.' : '', c.src ? 'Source: ' + c.src : '', c.url || ''].filter(Boolean).join('\n');
+    L.push('BEGIN:VEVENT', 'UID:' + tx(c.id) + '@claudia-securities', 'DTSTAMP:' + stamp(now));
+    if (c.day) L.push('DTSTART;VALUE=DATE:' + day(c.at), 'DTEND;VALUE=DATE:' + day(c.at + 86400000));
+    else L.push('DTSTART:' + stamp(c.at), 'DTEND:' + stamp(c.at + 1800000));
+    L.push('SUMMARY:' + tx(c.title + (c.ticker ? ' (' + c.ticker.replace(/^[A-Z]{2,8}:/, '') + ')' : '')));
+    if (desc) L.push('DESCRIPTION:' + tx(desc));
+    L.push('CATEGORIES:' + tx(E.CAL_KINDS[c.kind] || 'Other'), 'STATUS:' + (c.tbc ? 'TENTATIVE' : 'CONFIRMED'), 'TRANSP:TRANSPARENT');
+    leads.forEach(function (m) { L.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + tx(c.title), 'TRIGGER:' + trig(m), 'END:VALARM'); });
+    L.push('END:VEVENT');
+  });
+  L.push('END:VCALENDAR');
+  return L.map(fold).join('\r\n') + '\r\n';
+};
 E.deskState = function (records) {
-  var ideas = {}, tasks = {}, cfg = {}, inst = {}, hist = null, rs = records.slice().sort(function (a, b) { return a.at - b.at; });
+  var ideas = {}, tasks = {}, cfg = {}, inst = {}, cal = {}, hist = null, rs = records.slice().sort(function (a, b) { return a.at - b.at; });
   rs.forEach(function (r) {
     if (r.idea) { var a = ideas[r.idea.id]; ideas[r.idea.id] = { idea: r.idea, who: r.who, at: r.at, by: r.by, n: a ? a.n + 1 : 1, first: a ? a.first : r.at }; }
     else if (r.task) { var b = tasks[r.task.key]; tasks[r.task.key] = { task: r.task, who: r.who, at: r.at, by: r.by, n: b ? b.n + 1 : 1, first: b ? b.first : r.at }; }
     else if (r.cfg) Object.keys(r.cfg).forEach(function (k) { cfg[k] = r.cfg[k]; });
     else if (r.inst) inst[r.inst.id] = { sector: r.inst.sector, who: r.who, at: r.at };
+    else if (r.cal) cal[r.cal.id] = { cal: r.cal, who: r.who, at: r.at };
     else if (r.hist) hist = r.hist;
   });
   function live(x) { return !(x.idea || x.task).gone; } // the newest record can also withdraw the idea or task
-  return { ideas: Object.keys(ideas).map(function (k) { return ideas[k]; }).filter(live), tasks: Object.keys(tasks).map(function (k) { return tasks[k]; }).filter(live), cfg: cfg, hist: hist, inst: inst };
+  return { ideas: Object.keys(ideas).map(function (k) { return ideas[k]; }).filter(live), tasks: Object.keys(tasks).map(function (k) { return tasks[k]; }).filter(live), cfg: cfg, hist: hist, inst: inst, cal: Object.keys(cal).map(function (k) { return cal[k]; }).filter(function (x) { return !x.cal.gone; }).sort(function (a, b) { return a.cal.at - b.cal.at; }) };
 };
 
 /* One writer's records with what they themselves superseded dropped: older versions of the same idea or task, older settings, an older daily record. Trades, prices and cash are never dropped. */
 E.deskCompact = function (recs) {
   var seen = {}, cfg = null, out = [];
   for (var i = recs.length - 1; i >= 0; i--) {
-    var r = recs[i], k = r.idea ? 'i:' + String(r.idea.id).toUpperCase() : (r.task ? 't:' + (r.task.key || r.task.title) : (r.inst ? 'n:' + String(r.inst.id).toUpperCase() : (r.hist ? 'h' : null)));
+    var r = recs[i], k = r.idea ? 'i:' + String(r.idea.id).toUpperCase() : (r.task ? 't:' + (r.task.key || r.task.title) : (r.inst ? 'n:' + String(r.inst.id).toUpperCase() : (r.cal ? 'c:' + r.cal.id : (r.hist ? 'h' : null))));
     if (r.cfg) { if (!cfg) { cfg = { rid: r.rid, at: r.at, who: r.who, cfg: {} }; out.push(cfg); } Object.keys(r.cfg).forEach(function (f) { if (cfg.cfg[f] === undefined) cfg.cfg[f] = r.cfg[f]; }); continue; }
     if (k) { if (seen[k]) continue; seen[k] = 1; }
     out.push(r);
@@ -2577,7 +2681,7 @@ function defaults() {
     cls: {}, lim: { pos: 0.2, grp: 0.4, tvol: 0.2 }, perf: { lev: 'mix' }, base: 'USD', fx: {}, fxAt: null, map: {},
     plat: { nav: D.PLATFORM.nav, cap: {}, off: {}, skill: D.PLATFORM.skill, crowd: D.PLATFORM.crowd, cut: D.PLATFORM.cut, stop: D.PLATFORM.stop, bad: D.PLATFORM.bad, payout: D.PLATFORM.payout, pass: D.PLATFORM.pass, fee: D.PLATFORM.fee, hedge: 'off', you: 'off', sel: 'tmt' },
     desk: { hit: 0.53, win: 0.12, loss: 0.08, n: 60, size: 0.03, pa: 'NVDA', pb: 'AMD' },
-    fund: { tk: tkDefaults(), local: [], who: '', board: 'poly', q: '', idea: ideaDraft(), task: taskDraft(), rf: { stage: '', who: '' }, tf: { show: 'open' }, calc: { amt: '', ccy: '' }, cash: { kind: 'div', amt: '', note: '' }, cfg: null, paste: '', mk: '', mr: '6M', mq: '', ms: { k: '', d: 0 }, rk: { use: {}, scale: {}, idio: {}, shock: {}, conf: '95', hz: '21', extra: '', add: { id: '', amt: '' } }, hg: { id: '', amt: '', hz: '3', mu: '', short: '', vol: '', r: '', cut: '50', sort: 'eff', pick: '' }, op: { id: '', exp: '', vol: '', r: '', mu: '', strat: 'pput', sym: '', xid: '' }, cmp: null, xq: '' } };
+    fund: { tk: tkDefaults(), local: [], who: '', board: 'poly', q: '', idea: ideaDraft(), task: taskDraft(), rf: { stage: '', who: '' }, tf: { show: 'open' }, calc: { amt: '', ccy: '' }, cash: { kind: 'div', amt: '', note: '' }, cfg: null, paste: '', mk: '', mr: '6M', mq: '', ms: { k: '', d: 0 }, rk: { use: {}, scale: {}, idio: {}, shock: {}, conf: '95', hz: '21', extra: '', add: { id: '', amt: '' } }, hg: { id: '', amt: '', hz: '3', mu: '', short: '', vol: '', r: '', cut: '50', sort: 'eff', pick: '' }, op: { id: '', exp: '', vol: '', r: '', mu: '', strat: 'pput', sym: '', xid: '' }, cmp: null, xq: '', nw: calFilters(), cal: calDraft() } };
 }
 var KINDS = { STK: 1, OPT: 1, OTHER: 1, BOND: 1, FUT: 1, FX: 1, CUSTOM: 1 }, ISO = /^\d{4}-\d{2}-\d{2}$/;
 function cleanCcy(c) { c = String(c || 'USD').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3); return c.length === 3 ? c : 'USD'; }
@@ -3721,7 +3825,7 @@ var GAMMA = 'https://gamma-api.polymarket.com', KALSHI = 'https://external-api.k
 var online = !window.claude; // inside Claude the page may not reach other sites
 function clip(x, n) { return typeof x === 'string' ? x.replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n) : ''; }
 function socRid() { var s = ''; while (s.length < 12) s += Math.random().toString(36).slice(2); return s.slice(0, 12); }
-function socView() { return S.view === 'fund' || S.view === 'markets' || S.view === 'frisk' || S.view === 'hedge' || S.view === 'options' || S.view === 'trade' || S.view === 'research' || S.view === 'tasks'; }
+function socView() { return S.view === 'fund' || S.view === 'markets' || S.view === 'news' || S.view === 'frisk' || S.view === 'hedge' || S.view === 'options' || S.view === 'trade' || S.view === 'research' || S.view === 'tasks'; }
 function fundRepo() {
   if (FUND.file.repo) return FUND.file.repo;
   var h = String(location.hostname || '');
@@ -4134,7 +4238,7 @@ function socBanner(b) {
   } else {
     h += '<p><b>Private desk in this browser.</b> ' + (window.claude ? 'This view has no shared store, so what' : 'What') + ' you enter here stays in this browser and nobody else sees it. Use <a href="#fund" data-act="soc-jump">Settings and data</a> on the Fund page to load a desk file or save one.' + (window.claude ? '' : ' The shared, members-only desk runs on the copy of this site inside Claude.') + '</p>';
   }
-  return h + '</div>';
+  return h + calNextUp(b) + '</div>';
 }
 function navChart(hist, capital) { // a step chart for a fund too young to have a daily record
   if (hist.length < 2) return '';
@@ -4320,7 +4424,7 @@ function vFund() {
     h += '<div class="tw"><table class="t tight"><thead><tr><th class="l">Position</th><th class="l">Sector</th><th class="l">Entered by</th><th>Quantity</th><th>Average cost</th><th>Price now</th>' + (anyDay ? '<th>Day</th>' : '') + '<th>Value</th><th>Share of fund</th><th>P&amp;L</th><th></th></tr></thead><tbody>' +
       b.positions.map(function (p, i) {
         var m = p.meta, oneSide = p.holders.every(function (x) { return (x.qty > 0) === (p.qty > 0); }), sec = sectorOf(p), opts = uniq(['Unassigned'].concat(cfg.desks, [sec]));
-        return '<tr><td class="name">' + mkLink(m.id, posName(m)) + '<small>' + esc(kinds[m.k] + (m.venue ? ' · ' + E.FUND_VENUES[m.venue] : '') + (m.k !== 'PM' && m.name && m.name.toUpperCase() !== m.id ? ' · ' + m.name : '')) + '</small></td>' +
+        return '<tr><td class="name">' + mkLink(m.id, posName(m)) + calFlag(b, m) + '<small>' + esc(kinds[m.k] + (m.venue ? ' · ' + E.FUND_VENUES[m.venue] : '') + (m.k !== 'PM' && m.name && m.name.toUpperCase() !== m.id ? ' · ' + m.name : '')) + '</small></td>' +
           '<td class="txt l sectorsel">' + (can ? '<select data-sector="' + esc(m.id) + '" aria-label="Sector of ' + esc(m.id) + '">' + opts.map(function (o) { return '<option' + (o === sec ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>' : esc(sec)) + '</td>' +
           '<td class="txt l">' + esc(p.holders.map(function (x) { return x.who + (p.holders.length > 1 ? ' ' + fqty(x.qty) : ''); }).join(', ')) + '</td><td>' + fqty(p.qty) + '</td>' +
           '<td>' + (oneSide && p.avgPx !== null ? fpx(m, p.avgPx) : DASH) + '</td>' +
@@ -5361,6 +5465,370 @@ function vOptionsLive() {
   return h + optStratSec({ S0: S0, d: d, atm: atmRow ? atmRow.k : S0, sig: view, rate: rate, mu: mu, T: T, ccy: 'USD', name: OPTQ.name || sym, quote: function (kind, k) { var o = byK[(+k).toFixed(4)]; return o ? (kind === 'C' ? o.cm : o.pm) : null; } });
 }
 setInterval(function () { if (window.claude && S.view === 'options' && !document.hidden && !typing()) optQuotes(false); }, 60000); // the chain on screen is read again about every five minutes
+/* ---------- the society desk: news and dates ----------
+   A calendar of the dates that move markets (rate decisions, inflation, jobs, growth) and the results day of every share the fund holds.
+   Events are desk records, so the committee can add and correct them. Alerts are a setting of this browser alone. */
+var CALP = { on: false, leads: [1440, 60], scope: 'all', fired: {} }, CALMSG = null, CALKEY = 'claudia.cal.alerts', CALASK = false;
+var CAL_LEADS = [[1440, '1 day before'], [60, '1 hour before'], [15, '15 minutes before'], [0, 'When it happens']];
+var CAL_ORDER = ['rates', 'infl', 'jobs', 'growth', 'earn', 'other'];
+var CAL_REG = { US: 'United States', UK: 'United Kingdom', EU: 'Euro area' };
+var CAL_DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], CAL_MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+var CAL_MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+var CAL_SPANS = [['30', 'Next 30 days', 30], ['90', 'Next 3 months', 92], ['365', 'Next 12 months', 366], ['past', 'Past 3 months', 0]];
+var CAL_GRACE = 1800000; // a date still counts as "coming up" for half an hour after it starts
+
+function calDraft() { return { id: '', title: '', kind: 'rates', date: '', time: '', region: '', ticker: '', period: '', note: '', src: '', url: '', tbc: false, day: false }; }
+function calFilters() { return { kind: 'all', region: 'all', span: '90', held: false, q: '', open: '' }; }
+function cal2(n) { return (n < 10 ? '0' : '') + n; }
+function calSay(where, text, bad) { CALMSG = text ? { where: where, text: text, err: !!bad } : null; }
+function calNote(where) { var m = CALMSG && CALMSG.where === where ? CALMSG : null; return '<p class="' + (m && m.err ? 'err' : 'note') + '" id="cal-msg-' + where + '" role="status">' + (m ? esc(m.text) : '') + '</p>'; }
+function calPrefs() { // this browser's alert settings; they are not part of the desk
+  try {
+    var o = JSON.parse(localStorage.getItem(CALKEY) || 'null');
+    if (o && typeof o === 'object') {
+      CALP.on = o.on === true; CALP.scope = o.scope === 'held' ? 'held' : 'all';
+      CALP.leads = Array.isArray(o.leads) ? o.leads.filter(function (x) { return CAL_LEADS.some(function (l) { return l[0] === x; }); }) : [1440, 60];
+      CALP.fired = o.fired && typeof o.fired === 'object' ? o.fired : {};
+    }
+  } catch (e) { /* storage is closed: the settings last until the page is shut */ }
+  return CALP;
+}
+function calPrefsSave() {
+  var cut = Date.now() - 3 * 86400000, f = {};
+  Object.keys(CALP.fired).forEach(function (k) { if (CALP.fired[k] > cut) f[k] = CALP.fired[k]; });
+  CALP.fired = f;
+  try { localStorage.setItem(CALKEY, JSON.stringify({ on: CALP.on, leads: CALP.leads, scope: CALP.scope, fired: f })); } catch (e) { /* ignore */ }
+}
+function calTz() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } }
+function calD(c) { var d = new Date(c.at); return c.day ? new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 12) : d; } // an all-day date keeps its calendar day in every time zone
+function calDate(c, year) { var d = calD(c); return CAL_DOW[d.getDay()] + ' ' + d.getDate() + ' ' + CAL_MON[d.getMonth()] + (year ? ' ' + d.getFullYear() : ''); }
+function calTime(c) { if (c.day) return 'All day'; var d = new Date(c.at); return cal2(d.getHours()) + ':' + cal2(d.getMinutes()); }
+function calMidnight(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
+function calDays(c, now) { return Math.round((calMidnight(calD(c)) - calMidnight(new Date(now))) / 86400000); } // whole calendar days from today, in the reader's own time zone
+function calWhen(c, now) {
+  var d = c.at - now, dk = calDays(c, now);
+  if (c.day) return dk === 0 ? 'today' : (dk === 1 ? 'tomorrow' : (dk > 1 ? 'in ' + dk + ' days' : (dk === -1 ? 'yesterday' : Math.abs(dk) + ' days ago')));
+  if (d >= 0) {
+    if (d < 60000) return 'now';
+    if (d < 3600000) return 'in ' + Math.round(d / 60000) + ' min';
+    if (dk === 0) return 'today, in ' + Math.max(1, Math.round(d / 3600000)) + ' h';
+    return dk === 1 ? 'tomorrow' : 'in ' + dk + ' days';
+  }
+  if (d > -CAL_GRACE) return 'happening now';
+  return dk === 0 ? 'earlier today' : (dk === -1 ? 'yesterday' : Math.abs(dk) + ' days ago');
+}
+function calLine(c, now) { return calDate(c) + (c.day ? '' : ', ' + calTime(c)) + ' · ' + calWhen(c, now); }
+function calKind(k) { return '<span class="ktag k-' + esc(k) + '"><i></i>' + esc(E.CAL_KINDS[k] || 'Other') + '</span>'; }
+function calData(b) { // the desk's dates, joined to what the fund holds and what it is watching
+  var D = { now: Date.now(), evs: [], meta: {}, none: {}, held: {}, watch: {}, by: {} };
+  (b.desk.state.cal || []).forEach(function (x) {
+    var c = x.cal, k = c.ticker ? bareTicker(c.ticker) : '';
+    if (c.none) { if (k) D.none[k] = x; return; }
+    D.evs.push(c); D.meta[c.id] = x;
+    if (c.kind === 'earn' && k) (D.by[k] = D.by[k] || []).push(c);
+  });
+  b.positions.forEach(function (p) { if (p.meta.k === 'STK' && Math.abs(p.qty) > 1e-9) D.held[bareTicker(p.meta.id)] = p; });
+  b.desk.state.ideas.forEach(function (x) { var k = bareTicker(x.idea.id); if (!D.held[k]) D.watch[k] = x.idea; });
+  return D;
+}
+function calIsHeld(D, c) { return !!(c.ticker && D.held[bareTicker(c.ticker)]); }
+function calWindow(f, now) {
+  var t0 = calMidnight(new Date(now)), sp = CAL_SPANS.filter(function (s) { return s[0] === f.span; })[0] || CAL_SPANS[1];
+  return sp[0] === 'past' ? { lo: t0 - 92 * 86400000, hi: now - CAL_GRACE, t0: t0 - 92 * 86400000, t1: t0 + 86400000, past: true, name: sp[1] } : { lo: now - CAL_GRACE, hi: t0 + sp[2] * 86400000, t0: t0, t1: t0 + sp[2] * 86400000, past: false, name: sp[1] };
+}
+function calShown(D, f) {
+  var w = calWindow(f, D.now), out = D.evs.filter(function (c) {
+    return c.at >= w.lo && c.at <= w.hi && (f.kind === 'all' || c.kind === f.kind) && (f.region === 'all' || c.region === f.region) && (!f.held || calIsHeld(D, c));
+  });
+  return w.past ? out.reverse() : out;
+}
+
+/* The window as lanes, one per kind of date, with a mark for each date. The table under it lists the same dates. */
+function calStrip(list, D, w) {
+  if (!list.length) return '';
+  var lanes = [['rates', 'Interest rates'], ['infl', 'Inflation'], ['jobs', 'Jobs'], ['growth', 'Growth'], ['held', 'Results: fund holds'], ['watch', 'Results: other'], ['other', 'Other']];
+  function laneOf(c) { return c.kind === 'earn' ? (calIsHeld(D, c) ? 'held' : 'watch') : (E.CAL_KINDS[c.kind] ? c.kind : 'other'); }
+  var W = 1000, l = 170, r = 20, top = 26, y = top, rows = [], asc = list.slice().sort(function (a, b) { return a.at - b.at; });
+  function X(t) { return l + (Math.max(w.t0, Math.min(w.t1, t)) - w.t0) / (w.t1 - w.t0) * (W - l - r); }
+  lanes.forEach(function (ln) {
+    var evs = asc.filter(function (c) { return laneOf(c) === ln[0]; }); if (!evs.length) return;
+    var slots = [], marks = evs.map(function (c) { var x = X(c.at), s = 0; while (slots[s] !== undefined && x - slots[s] < 13) s++; slots[s] = x; return { c: c, x: x, s: s }; });
+    var lh = Math.max(30, 16 + slots.length * 13); rows.push({ id: ln[0], name: ln[1], marks: marks, n: slots.length, y: y, h: lh }); y += lh;
+  });
+  var bot = y, H = bot + 22, g = '', days = (w.t1 - w.t0) / 86400000, d = new Date(w.t0), ticks = [];
+  if (days <= 35) { d = new Date(d.getFullYear(), d.getMonth(), d.getDate()); while (d.getDay() !== 1) d.setDate(d.getDate() + 1); for (; d.getTime() < w.t1; d.setDate(d.getDate() + 7)) ticks.push([d.getTime(), d.getDate() + ' ' + CAL_MON[d.getMonth()]]); }
+  else { d = new Date(d.getFullYear(), d.getMonth() + 1, 1); for (; d.getTime() < w.t1; d.setMonth(d.getMonth() + 1)) ticks.push([d.getTime(), CAL_MON[d.getMonth()] + (d.getMonth() === 0 ? ' ' + d.getFullYear() : '')]); }
+  ticks.forEach(function (t) { var x = X(t[0]).toFixed(1); g += '<line class="tk" x1="' + x + '" x2="' + x + '" y1="' + top + '" y2="' + bot + '"/><text x="' + x + '" y="15" text-anchor="middle">' + esc(t[1]) + '</text>'; });
+  rows.forEach(function (rw) {
+    g += '<line class="ln" x1="0" x2="' + W + '" y1="' + rw.y + '" y2="' + rw.y + '"/><text class="lab" x="' + (l - 14) + '" y="' + (rw.y + rw.h / 2 + 4) + '" text-anchor="end">' + esc(rw.name) + '</text>';
+  });
+  g += '<line class="ln" x1="0" x2="' + W + '" y1="' + bot + '" y2="' + bot + '"/>';
+  if (D.now >= w.t0 && D.now <= w.t1) { var nx = X(D.now).toFixed(1); g += '<line class="now" x1="' + nx + '" x2="' + nx + '" y1="' + top + '" y2="' + (bot + 4) + '"/><text class="lab" x="' + nx + '" y="' + (bot + 17) + '" text-anchor="' + (w.past ? 'end' : 'start') + '">Today</text>'; }
+  rows.forEach(function (rw) {
+    rw.marks.forEach(function (m) {
+      var c = m.c, cy = rw.y + rw.h / 2 + (m.s - (rw.n - 1) / 2) * 13, kc = E.CAL_KINDS[c.kind] ? c.kind : 'other';
+      g += '<circle class="cm k-' + kc + (rw.id === 'watch' ? ' hollow' : '') + '" cx="' + m.x.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="5.5" data-act="nw-jump" data-id="' + esc(c.id) + '" data-tip="' + esc([c.title.replace(/\|/g, '/'), calLine(c, D.now)].join('|')) + '"/>';
+    });
+  });
+  return '<div class="tw"><svg class="calstrip" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + esc(list.length + (list.length === 1 ? ' date' : ' dates') + ' laid out by type over ' + w.name.toLowerCase() + '. The table below lists the same dates.') + '">' + g + '</svg></div>';
+}
+function calQ(c) { return [c.title, E.CAL_KINDS[c.kind], CAL_REG[c.region] || '', c.region, c.ticker, c.period, CAL_MONTH[calD(c).getMonth()]].join(' ').toLowerCase(); }
+function calRow(c, D, can, open, hide) {
+  var k = c.ticker ? bareTicker(c.ticker) : '', held = k && D.held[k], watch = k && !held && D.watch[k], x = D.meta[c.id], soon = c.at > D.now - CAL_GRACE && calDays(c, D.now) <= 7;
+  var flags = (held ? ' <span class="tag held">Fund holds it</span>' : (watch ? ' <span class="tag">Watchlist</span>' : '')) + (c.tbc ? ' <span class="tag ok"' + tip(['Provisional', 'The publisher or company has not confirmed this date, so it can still move.']) + '>Provisional</span>' : '');
+  var src = c.url ? '<a href="' + esc(c.url) + '" target="_blank" rel="noopener noreferrer">' + esc(c.src || 'Official page') + '</a>' : esc(c.src);
+  var det = (c.note ? '<p>' + esc(c.note) + '</p>' : '') + (src ? '<p><b>Source.</b> ' + src + '</p>' : '') + (x && can ? '<p class="by">Last changed ' + esc(when(x.at)) + ' by ' + esc(x.who) + '.</p>' : '');
+  return '<tr id="ev-' + esc(c.id) + '"' + (soon || open ? ' class="' + (soon ? 'soon' : '') + (open ? ' on' : '') + '"' : '') + ' data-q="' + esc(calQ(c)) + '"' + (hide ? ' hidden' : '') + '>' +
+    '<td class="txt l day">' + calDate(c) + '</td><td class="l">' + calTime(c) + '</td><td class="txt l" data-cd="' + c.at + '|' + (c.day ? 1 : 0) + '">' + esc(calWhen(c, D.now)) + '</td>' +
+    '<td class="txt name"><b>' + esc(c.title) + '</b>' + (k ? ' ' + mkLink(c.ticker, k) : '') + flags + (det ? '<details' + (open ? ' open' : '') + '><summary>Why it matters</summary>' + det + '</details>' : '') + '</td>' +
+    '<td class="l">' + calKind(c.kind) + '</td><td class="txt l">' + esc(c.region ? (CAL_REG[c.region] || c.region) : DASH) + '</td>' +
+    '<td class="l acts"><button class="btn sm" data-act="nw-ics" data-id="' + esc(c.id) + '">Add to my calendar</button>' + (can ? ' <button class="btn sm" data-act="nw-edit" data-id="' + esc(c.id) + '">Edit</button>' : '') + '</td></tr>';
+}
+function calAgenda(list, D, can, f) {
+  var groups = [], cur = null, q = String(f.q || '').trim().toLowerCase();
+  function hid(c) { return !!q && calQ(c).indexOf(q) < 0; }
+  list.forEach(function (c) { var d = calD(c), k = d.getFullYear() * 12 + d.getMonth(); if (!cur || cur.k !== k) { cur = { k: k, name: CAL_MONTH[d.getMonth()] + ' ' + d.getFullYear(), rows: [], n: 0 }; groups.push(cur); } cur.rows.push(c); if (!hid(c)) cur.n++; });
+  return '<div class="tw"><table class="t tight db cal"><thead><tr><th class="l">Date</th><th class="l">Time</th><th class="l">When</th><th class="l">What</th><th class="l">Type</th><th class="l">Where</th><th class="l"></th></tr></thead><tbody>' +
+    groups.map(function (g) { return '<tr class="grp"' + (g.n ? '' : ' hidden') + '><th colspan="7">' + esc(g.name) + '<small>' + g.n + '</small></th></tr>' + g.rows.map(function (c) { return calRow(c, D, can, f.open === c.id, hid(c)); }).join(''); }).join('') + '</tbody></table></div>';
+}
+function calFilter() { // hide the lines that do not match what is typed, without redrawing the page under the typist
+  var q = String(S.fund.nw.q || '').trim().toLowerCase(), tb = document.querySelector('#view table.cal tbody'); if (!tb) return;
+  var grp = null, n = 0, shown = 0, total = 0;
+  function close() { if (!grp) return; grp.hidden = !n; var c = grp.querySelector('small'); if (c) c.textContent = String(n); }
+  Array.prototype.forEach.call(tb.children, function (tr) {
+    if (tr.classList.contains('grp')) { close(); grp = tr; n = 0; return; }
+    var ok = !q || (tr.getAttribute('data-q') || '').indexOf(q) >= 0; tr.hidden = !ok; total++; if (ok) { n++; shown++; }
+  });
+  close(); var st = $('nw-count'); if (st) st.textContent = q ? shown + ' of ' + total : String(total);
+}
+function calChips(key, opts, cur) { return opts.map(function (o) { return '<button class="chip' + (String(cur) === String(o[0]) ? ' on' : '') + '" data-act="nw-set" data-k="' + key + '" data-id="' + esc(o[0]) + '" aria-pressed="' + (String(cur) === String(o[0])) + '">' + esc(o[1]) + '</button>'; }).join(''); }
+
+/* Every share the fund holds, with its next results day, or a flag where none is on file. */
+function calResults(D, b, can) {
+  var names = deskNames(b), keys = Object.keys(D.held);
+  function nextOf(k) { return (D.by[k] || []).filter(function (c) { return c.at > D.now - CAL_GRACE; })[0] || null; }
+  function lastOf(k) { return (D.by[k] || []).filter(function (c) { return c.at <= D.now - CAL_GRACE; }).slice(-1)[0] || null; }
+  var rows = keys.map(function (k) { var p = D.held[k]; return { k: k, p: p, next: nextOf(k), last: lastOf(k), none: D.none[k] || null, w: b.nav > 0 ? Math.abs(p.exposure) / b.nav : 0 }; });
+  rows.sort(function (x, y) { function o(z) { return z.next ? z.next.at : (z.none ? 9e15 : 8e15); } return (o(x) - o(y)) || (y.w - x.w); });
+  var wrows = Object.keys(D.watch).map(function (k) { return { k: k, idea: D.watch[k], next: nextOf(k) }; }).filter(function (z) { return z.next; }).sort(function (x, y) { return x.next.at - y.next.at; });
+  var cos = rows.filter(function (z) { return !z.none || z.next; }), dated = cos.filter(function (z) { return z.next; }), funds = rows.length - cos.length, missing = cos.length - dated.length, yr = new Date(D.now).getFullYear();
+  function cells(c) {
+    var far = calD(c).getFullYear() !== yr;
+    return '<td class="txt l day">' + calDate(c, far) + '</td><td class="l">' + calTime(c) + '</td><td class="txt l" data-cd="' + c.at + '|' + (c.day ? 1 : 0) + '">' + esc(calWhen(c, D.now)) + '</td><td class="txt l">' + esc(c.period || DASH) + '</td>' +
+      '<td class="l"><span class="tag ok"' + (c.tbc ? tip(['Provisional', 'Not yet confirmed by the company, so it can still move.']) : '') + '>' + (c.tbc ? 'Provisional' : 'Confirmed') + '</span></td>';
+  }
+  var h = '<div class="tw"><table class="t tight db res"><thead><tr><th class="l">Ticker</th><th class="l">Company</th><th>Share of fund</th><th class="l">Results day</th><th class="l">Time</th><th class="l">When</th><th class="l">For</th><th class="l">Status</th><th class="l"></th></tr></thead><tbody>' +
+    '<tr class="grp"><th colspan="9">Held by the fund<small>' + rows.length + (rows.length === 1 ? ' position' : ' positions') + '</small></th></tr>' +
+    rows.map(function (z) {
+      var id = z.p.meta.id, nm = names.of(String(id).toUpperCase()), soon = z.next && calDays(z.next, D.now) <= 14;
+      var head = '<tr id="res-' + esc(sKey(z.k)) + '"' + (soon ? ' class="soon"' : (!z.next && !z.none ? ' class="flag"' : '')) + '><td class="l">' + mkLink(id, z.k) + '</td><td class="txt l">' + esc(nm === id ? (z.p.meta.name || z.k) : nm) + '</td><td>' + pct(z.w, 1) + '</td>';
+      if (z.next) return head + cells(z.next) + '<td class="l acts"><button class="btn sm" data-act="nw-ics" data-id="' + esc(z.next.id) + '">Add to my calendar</button></td></tr>';
+      if (z.none) return head + '<td class="txt l" colspan="5">A fund: it has no results day</td><td class="l acts">' + (can ? '<button class="btn sm" data-act="nw-fund" data-id="' + esc(id) + '" data-undo="1">Undo</button>' : '') + '</td></tr>';
+      return head + '<td class="txt l" colspan="4"><span class="tag over">▲ No date on file</span>' + (z.last ? '<small>last reported ' + esc(calDate(z.last, true)) + '</small>' : '') + '</td><td class="l">' + DASH + '</td>' +
+        '<td class="l acts">' + (can ? '<button class="btn sm" data-act="nw-add" data-id="' + esc(id) + '">Add a date</button> <button class="btn sm" data-act="nw-fund" data-id="' + esc(id) + '">It is a fund</button>' : '') + '</td></tr>';
+    }).join('') +
+    (wrows.length ? '<tr class="grp"><th colspan="9">On the research watchlist, not held<small>' + wrows.length + '</small></th></tr>' + wrows.map(function (z) {
+      return '<tr><td class="l">' + mkLink(z.idea.id, z.k) + '</td><td class="txt l">' + esc(z.idea.name || names.of(String(z.idea.id).toUpperCase())) + '</td><td>' + DASH + '</td>' + cells(z.next) + '<td class="l acts"><button class="btn sm" data-act="nw-ics" data-id="' + esc(z.next.id) + '">Add to my calendar</button></td></tr>';
+    }).join('') : '') + '</tbody></table></div>';
+  return { html: h, n: rows.length, cos: cos.length, dated: dated.length, missing: missing, funds: funds, first: dated[0] ? dated[0].next : null };
+}
+function calSys() { try { return 'Notification' in window ? String(Notification.permission) : 'none'; } catch (e) { return 'none'; } }
+function calAlerts(nShown) {
+  var P = calPrefs(), sys = calSys(), st;
+  if (!P.on) st = '<b>Alerts are off in this browser.</b> Turn them on and this page tells you when a date is coming up.';
+  else if (sys === 'granted') st = '<b>Alerts are on.</b> This browser shows them as notifications while the site is open in a tab, and on the page itself.';
+  else if (sys === 'denied') st = '<b>Alerts are on, on the page only.</b> Notifications from this site are blocked in this browser. Allow them in the browser’s site settings to see alerts outside the page.';
+  else if (sys === 'default') st = '<b>Alerts are on, on the page only.</b> The browser has not been asked, or was not answered. Press the button again to be asked.';
+  else st = '<b>Alerts are on, on the page only.</b> This browser or app does not let a page send notifications.';
+  return '<section class="sec" id="nw-alerts"><h2>Alerts and your own calendar</h2><p class="lede">Two ways to be told. <b>Alerts</b> come from this page, so they only arrive while it is open on this device. The <b>calendar file</b> puts every date into the calendar on your phone or laptop, with reminders that arrive whether or not this page is open.</p>' +
+    '<div class="source"><p>' + st + '</p><div class="row"><button class="btn' + (P.on ? '' : ' pri') + '" data-act="nw-alerts">' + (P.on ? (sys === 'default' ? 'Ask the browser again' : 'Turn alerts off') : 'Turn on alerts in this browser') + '</button>' + (P.on && sys === 'default' ? '<button class="btn" data-act="nw-alerts-off">Turn alerts off</button>' : '') +
+    (P.on ? '<button class="btn" data-act="nw-test">Send a test alert</button>' : '') + '</div></div>' +
+    '<div class="controls"><div class="field fit"><span>Remind me</span><span class="leadset">' + CAL_LEADS.map(function (l) { return '<label class="chk"><input type="checkbox" id="lead-' + l[0] + '" data-lead="' + l[0] + '"' + (P.leads.indexOf(l[0]) >= 0 ? ' checked' : '') + '> ' + esc(l[1]) + '</label>'; }).join('') + '</span></div>' +
+    '<label class="field"><span>About</span><select id="nw-scope" data-calscope="1"><option value="all"' + (P.scope === 'all' ? ' selected' : '') + '>Every date on the calendar</option><option value="held"' + (P.scope === 'held' ? ' selected' : '') + '>Only results for shares the fund holds</option></select></label></div>' +
+    '<div class="row"><button class="btn pri" data-act="nw-ics" data-id="">Download the calendar file</button><span class="note inline">' + nShown + (nShown === 1 ? ' date' : ' dates') + ' in the view above, each with the reminders ticked here.</span></div>' +
+    '<p class="note">The calendar file ends in <code>.ics</code> and opens in Apple, Google and Outlook calendars. It is a copy made now: if a date moves on the desk later, download it again. On a phone, alerts from a web page are unreliable, so use the calendar file there.</p>' + calNote('alerts') + '</section>';
+}
+function calForm(D) {
+  var d = S.fund.cal, known = d.id && D.meta[d.id], tz = calTz();
+  return '<section class="sec" id="cal-form"><h2>' + (known ? 'Edit the date' : 'Add a date') + '</h2><p class="lede">Anything the society wants to watch: a data release, a central-bank meeting, a company’s results, a pitch deadline. Leave the time empty for an all-day date.</p><div class="controls ticket">' +
+    dField('What', dInput('dc-title', 'fund.cal.title', d.title, 'type="text" maxlength="90" placeholder="US inflation (CPI), January"'), 'wide') +
+    dField('Type', dSelect('dc-kind', 'fund.cal.kind', CAL_ORDER.map(function (k) { return [k, E.CAL_KINDS[k]]; }), d.kind)) +
+    dField('Date', dInput('dc-date', 'fund.cal.date', d.date, 'type="date"')) + dField('Time' + (tz ? ', ' + esc(tz.replace(/_/g, ' ')) + ' time' : ''), dInput('dc-time', 'fund.cal.time', d.time, 'type="time"')) +
+    dField('Where', dSelect('dc-region', 'fund.cal.region', [['', 'Nowhere in particular'], ['US', 'United States'], ['UK', 'United Kingdom'], ['EU', 'Euro area']], d.region)) +
+    dField('Ticker, for results', dInput('dc-ticker', 'fund.cal.ticker', d.ticker, 'type="text" maxlength="30" placeholder="NASDAQ:META"')) + dField('Period, for results', dInput('dc-period', 'fund.cal.period', d.period, 'type="text" maxlength="20" placeholder="Q4 2026"')) +
+    '<label class="field check"><span>Certainty</span><span class="chk"><input type="checkbox" id="dc-tbc" data-set="fund.cal.tbc"' + (d.tbc ? ' checked' : '') + '> Provisional: the date can still move</span></label>' +
+    dField('Why it matters', dArea('dc-note', 'fund.cal.note', d.note, 260, 'One or two plain sentences'), 'full') +
+    dField('Source', dInput('dc-src', 'fund.cal.src', d.src, 'type="text" maxlength="60" placeholder="Bank of England"')) + dField('Link to the source', dInput('dc-url', 'fund.cal.url', d.url, 'type="url" maxlength="400" placeholder="https://"'), 'wide') +
+    '</div><div class="row"><button class="btn pri" data-act="nw-save">' + (known ? 'Save the changes' : 'Add the date') + '</button><button class="btn" data-act="nw-clear">Clear</button>' + (known ? '<button class="btn" data-act="nw-rm">' + (CONFIRM === 'nw-rm' ? 'Press again to remove it' : 'Remove this date') + '</button>' : '') + '</div>' + calNote('form') + '</section>';
+}
+function vNews() {
+  fundConfig();
+  if (socWaiting()) return socWaitPage('News and dates');
+  var gate = siteGate('News and dates'); if (gate) return gate;
+  pxLoad(false);
+  var b = fundData(), D = calData(b), can = socCanWrite(), f = S.fund.nw, w = calWindow(f, D.now), list = calShown(D, f), tz = calTz();
+  var up = D.evs.filter(function (c) { return c.at > D.now - CAL_GRACE; }), next = up[0], rate = up.filter(function (c) { return c.kind === 'rates'; })[0], R = calResults(D, b, can);
+  function sub(c, none) { return c ? esc(c.title) + (c.day ? '' : ', ' + calTime(c)) + ' · <span data-cd="' + c.at + '|' + (c.day ? 1 : 0) + '">' + esc(calWhen(c, D.now)) + '</span>' : none; }
+  var h = '<section class="sec"><h2>News and dates</h2><p class="lede">The dates that move markets, in one place: central-bank interest-rate decisions, inflation and jobs figures, growth, and the results day of every share the fund holds. Times are shown in ' + (tz ? 'your own time zone (' + esc(tz.replace(/_/g, ' ')) + ')' : 'your own time zone') + '.</p>' + socBanner(b) +
+    figs([
+      { k: 'Next date', v: next ? calDate(next) : DASH, s: sub(next, 'nothing on the calendar') },
+      { k: 'Next rate decision', v: rate ? calDate(rate) : DASH, s: sub(rate, 'none on the calendar') },
+      { k: 'Next results, fund holds', v: R.first ? calDate(R.first) : DASH, s: sub(R.first, 'none on the calendar') },
+      { k: 'Holdings with a results day', v: R.dated + ' of ' + R.cos, c: R.missing ? 'neg' : '', s: R.missing ? '▲ ' + R.missing + ' with no date on file' : (R.funds ? R.funds + (R.funds === 1 ? ' fund has' : ' funds have') + ' no results day' : (R.cos ? 'every company is dated' : 'the fund holds no shares')) }
+    ]).replace('class="figs"', 'class="figs mkf"') + '</section>';
+  if (!D.evs.length) h += '<section class="sec"><h2>No dates yet</h2><p class="lede">' + (can ? 'Add the first one below.' : 'Nothing has been added to the calendar.') + '</p></section>';
+  else {
+    h += '<section class="sec" id="nw-time"><h2>Timeline</h2><div class="mkbar"><label class="field"><span>Find a date</span><input type="text" id="nw-q" value="' + esc(f.q) + '" placeholder="CPI, Fed, Netflix, March…" autocomplete="off" spellcheck="false"></label><p class="stat"><b id="nw-count">' + (String(f.q || '').trim() ? list.filter(function (c) { return calQ(c).indexOf(String(f.q).trim().toLowerCase()) >= 0; }).length + ' of ' + list.length : list.length) + '</b> ' + (list.length === 1 ? 'date' : 'dates') + ' · ' + esc(w.name.toLowerCase()) + '</p></div>' +
+      '<div class="chips" role="group" aria-label="Period">' + calChips('span', CAL_SPANS, f.span) + '</div>' +
+      '<div class="chips" role="group" aria-label="Type">' + calChips('kind', [['all', 'Everything']].concat(CAL_ORDER.filter(function (k) { return k !== 'other' || D.evs.some(function (c) { return c.kind === 'other'; }); }).map(function (k) { return [k, E.CAL_KINDS[k]]; })), f.kind) + '</div>' +
+      '<div class="chips" role="group" aria-label="Where">' + calChips('region', [['all', 'Anywhere'], ['US', 'United States'], ['UK', 'United Kingdom'], ['EU', 'Euro area']], f.region) + '<button class="chip' + (f.held ? ' on' : '') + '" data-act="nw-set" data-k="held" data-id="' + (f.held ? '' : '1') + '" aria-pressed="' + !!f.held + '">Only what the fund holds</button></div>' +
+      (list.length ? calStrip(list, D, w) + '<p class="note">Each mark is one date; point at it for the detail or click it to jump to its line. In the results lanes a filled mark is a share the fund holds and a ring is one it does not.</p>' + calAgenda(list, D, can, f) : '<p class="note">Nothing matches in this window. Widen the period or clear a filter.</p>') + '</section>';
+    h += '<section class="sec" id="nw-res"><h2>Results calendar</h2><p class="lede">Results are a company’s quarterly figures, and the day they come out is often its biggest move of the quarter. Every share the fund holds is listed here, dated or not, so nothing reports without the desk knowing.</p>' +
+      '<ul class="calsum"><li><b>' + R.dated + '</b> ' + (R.dated === 1 ? 'company' : 'companies') + ' dated</li><li' + (R.missing ? ' class="bad"' : '') + '><b>' + (R.missing ? '▲ ' : '') + R.missing + '</b> with no date on file</li><li><b>' + R.funds + '</b> ' + (R.funds === 1 ? 'fund' : 'funds') + ', no results day</li></ul>' + R.html +
+      '<p class="note">The time shown is the call with investors; the figures themselves usually come out shortly before it. A provisional date is the expected one and can move until the company confirms it.</p>' + calNote('res') + '</section>';
+  }
+  h += calAlerts(list.length);
+  if (can) h += calForm(D);
+  h += '<section class="sec"><h2>Where the dates come from</h2><p class="note">Release and meeting dates were taken from each publisher’s own calendar: the US Federal Reserve, the US Bureau of Labor Statistics and Bureau of Economic Analysis, the Bank of England, the UK Office for National Statistics, the European Central Bank and Eurostat. Results days come from Quartr, a service that tracks company events. Publishers and companies do move dates, so check the source link before relying on one' + (can ? ', and correct it here when it changes' : '') + '. This page does not carry headlines or the figures themselves.</p></section>';
+  return h;
+}
+
+/* ---------- actions ---------- */
+function calSet(k, v) {
+  var f = S.fund.nw;
+  if (k === 'held') f.held = v === '1'; else if (k === 'span' || k === 'kind' || k === 'region') f[k] = String(v);
+  f.open = ''; fundRepaint();
+}
+function calJump(id) {
+  S.fund.nw.open = String(id || ''); S.fund.nw.q = ''; fundRepaint();
+  var r = $('ev-' + id); if (r && r.scrollIntoView) r.scrollIntoView({ block: 'center' });
+}
+function calEdit(id) {
+  var x = (socAll().state.cal || []).filter(function (y) { return y.cal.id === id; })[0]; if (!x) return;
+  var c = x.cal, d = calDraft(), dt = calD(c);
+  Object.keys(d).forEach(function (k) { if (c[k] !== undefined) d[k] = c[k]; });
+  d.date = dt.getFullYear() + '-' + cal2(dt.getMonth() + 1) + '-' + cal2(dt.getDate()); d.time = c.day ? '' : calTime(c);
+  S.fund.cal = d; calSay(null); fundRepaint();
+  var f = $('cal-form'); if (f && f.scrollIntoView) f.scrollIntoView({ block: 'start' });
+}
+function calAdd(ticker) {
+  var d = calDraft(), k = bareTicker(String(ticker || '')), nm = deskNames(fundData()).of(String(ticker || '').toUpperCase());
+  d.kind = 'earn'; d.ticker = String(ticker || ''); d.title = (nm && nm !== ticker ? nm : k) + ' results'; d.tbc = true;
+  S.fund.cal = d; calSay(null); fundRepaint();
+  var f = $('cal-form'); if (f && f.scrollIntoView) f.scrollIntoView({ block: 'start' });
+  var t = $('dc-date'); if (t && t.focus) t.focus();
+}
+function calSave(gone) {
+  var d = S.fund.cal, m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d.date || ''), tm = /^(\d{2}):(\d{2})/.exec(d.time || ''), allDay = !tm;
+  function no(text) { calSay('form', text, true); fundRepaint(); }
+  if (!String(d.title || '').trim()) return no('Give the date a name first.');
+  if (!m) return no('Pick the date.');
+  if (String(d.ticker || '').trim() && !E.calClean({ title: 'x', at: Date.now(), ticker: String(d.ticker).trim() }).ticker) return no('The desk does not know a ticker in that form. Use something like META or LON:AZN.');
+  if (String(d.url || '').trim() && !/^https:\/\/\S{4,}$/.test(String(d.url).trim())) return no('The link must start with https://');
+  var at = allDay ? Date.UTC(+m[1], +m[2] - 1, +m[3], 12) : new Date(+m[1], +m[2] - 1, +m[3], +tm[1], +tm[2]).getTime();
+  var raw = { id: d.id, title: d.title, kind: d.kind, at: at, region: d.region, ticker: String(d.ticker || '').trim(), period: d.period, note: d.note, src: d.src, url: String(d.url || '').trim(), tbc: d.tbc === true, day: allDay };
+  if (gone) raw.gone = true;
+  var c = E.calClean(raw);
+  if (!c) return no('That date is outside what the calendar can hold.');
+  socWrite([{ cal: c }], function (err) {
+    if (err) calSay('form', err, true); else { calSay('form', gone ? 'Date removed.' : 'Saved: ' + c.title + ', ' + calDate(c, true) + '.'); S.fund.cal = calDraft(); S.fund.nw.open = gone ? '' : c.id; }
+    fundRepaint(); calTick();
+  });
+}
+function calFund(ticker, undo) { // record that a holding is a fund with no results day, or take that back
+  var k = bareTicker(String(ticker || '')), c = E.calClean({ id: 'nores-' + k, kind: 'earn', ticker: String(ticker || ''), none: true, title: k + ' has no results day', gone: !!undo });
+  if (!c || !c.ticker) return;
+  socWrite([{ cal: c }], function (err) { calSay('res', err || (undo ? k + ' is back on the list of companies.' : k + ' is marked as a fund.'), !!err); fundRepaint(); });
+}
+function calFile(name, text, okText) {
+  function plain() { // a normal browser download
+    try { var a = document.createElement('a'), u = URL.createObjectURL(new Blob([text], { type: 'text/calendar;charset=utf-8' })); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 4000); calSay('alerts', okText); }
+    catch (e) { calSay('alerts', 'This browser would not save the file.', true); }
+    fundRepaint();
+  }
+  if (!window.claude || typeof window.claude.use !== 'function') return plain();
+  Promise.resolve(window.claude.use('downloads')).then(function (dl) {
+    if (!dl) return plain();
+    return dl.save({ filename: name, data: text }).then(function () { calSay('alerts', okText); fundRepaint(); }, function (e) { calSay('alerts', e && e.code === 'declined' ? 'Nothing was saved.' : 'The file could not be saved here.', !(e && e.code === 'declined')); fundRepaint(); });
+  }, plain);
+}
+function calIcs(id) { // one date, or every date in the view, as a calendar file with reminders
+  var D = calData(fundData()), P = calPrefs(), list = id ? D.evs.filter(function (c) { return c.id === id; }) : calShown(D, S.fund.nw).filter(function (c) { return c.at > D.now - CAL_GRACE; });
+  if (!list.length) { calSay('alerts', id ? 'That date is no longer on the calendar.' : 'There are no coming dates in the view above. Pick a period that looks ahead.', true); fundRepaint(); var s = $('nw-alerts'); if (s && s.scrollIntoView) s.scrollIntoView({ block: 'nearest' }); return; }
+  var name = id ? 'claudia-' + list[0].id + '.ics' : 'claudia-calendar.ics';
+  calFile(name, E.calIcs(list, { leads: P.leads, now: D.now, name: 'Claudia Securities desk' }), 'Saved ' + name + ' with ' + list.length + (list.length === 1 ? ' date' : ' dates') + '. Open it to add ' + (list.length === 1 ? 'it' : 'them') + ' to your calendar.');
+}
+function calNotify(title, body, tag) { // a system notification where the browser allows one
+  try {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return false;
+    var n = new Notification(title, { body: body, tag: 'claudia-' + tag });
+    n.onclick = function () { try { window.focus(); location.hash = '#news'; n.close(); } catch (e) { /* ignore */ } };
+    return true;
+  } catch (e) { return false; } // some phones refuse a notification made this way
+}
+function calToast(title, body) { // the same alert on the page itself
+  var box = $('cal-toast'); if (!box) return;
+  var el = document.createElement('div'), x = document.createElement('button'), t = document.createElement('b'), s = document.createElement('span'), a = document.createElement('a');
+  el.className = 'ct'; x.type = 'button'; x.className = 'x'; x.setAttribute('aria-label', 'Dismiss'); x.textContent = '×'; x.onclick = function () { if (el.parentNode) el.parentNode.removeChild(el); };
+  t.textContent = title; s.textContent = body; a.href = '#news'; a.textContent = 'Open the calendar';
+  el.appendChild(x); el.appendChild(t); el.appendChild(s); el.appendChild(a); box.appendChild(el);
+  while (box.children.length > 4) box.removeChild(box.firstChild);
+}
+function calAlertsOn() {
+  var P = calPrefs(), once = false; P.on = true; calPrefsSave();
+  function done() { if (once) return; once = true; CALASK = false; calSay('alerts', calSys() === 'granted' ? 'Alerts are on.' : 'Alerts are on, on the page only.'); fundRepaint(); calTick(); }
+  try {
+    if ('Notification' in window && Notification.permission === 'default' && !CALASK) {
+      CALASK = true; var p = Notification.requestPermission(function () { done(); });
+      if (p && typeof p.then === 'function') p.then(done, done);
+      setTimeout(function () { if (!once) { CALASK = false; fundRepaint(); } }, 400); // the question may sit unanswered
+      fundRepaint(); return;
+    }
+  } catch (e) { /* fall through to the page-only alerts */ }
+  done();
+}
+function calAlertsOff() { var P = calPrefs(); P.on = false; calPrefsSave(); calSay('alerts', 'Alerts are off.'); fundRepaint(); }
+function calTest() {
+  var sent = calNotify('Test alert from Claudia Securities', 'This is how a date on the calendar will reach you.', 'test');
+  calToast('Test alert', sent ? 'A notification was sent to this device as well.' : 'This is how an alert looks on the page.');
+  calSay('alerts', sent ? 'A test notification was sent. If nothing appeared, check that notifications are allowed for this browser in your computer’s settings.' : 'The test alert is at the bottom of the page. This browser did not allow a notification outside it.'); fundRepaint();
+}
+function calLead(m, on) { var P = calPrefs(); P.leads = CAL_LEADS.map(function (l) { return l[0]; }).filter(function (x) { return x === m ? on : P.leads.indexOf(x) >= 0; }); calPrefsSave(); }
+function calScope(v) { var P = calPrefs(); P.scope = v === 'held' ? 'held' : 'all'; calPrefsSave(); }
+function calBadge(evs, now) { // how many dates fall in the next 24 hours, shown on the News tab
+  var el = $('news-n'); if (!el) return;
+  var n = evs.filter(function (c) { return c.at > now - CAL_GRACE && c.at - now < 86400000; }).length, a = el.parentNode;
+  el.hidden = !n; el.textContent = n ? String(n) : '';
+  if (a && a.setAttribute) { if (n) a.setAttribute('aria-label', 'News, ' + n + (n === 1 ? ' date' : ' dates') + ' in the next 24 hours'); else a.removeAttribute('aria-label'); }
+}
+function calBadgeNow() { try { calBadge((socAll().state.cal || []).map(function (x) { return x.cal; }).filter(function (c) { return !c.none; }), Date.now()); } catch (e) { /* the desk is not open yet */ } }
+function calTick() { // runs every few seconds: keeps the countdowns and the tab's count current, and sends any alert that has come due
+  var st; try { st = socAll().state; } catch (e) { return; }
+  var evs = (st.cal || []).map(function (x) { return x.cal; }).filter(function (c) { return !c.none; }), now = Date.now();
+  calBadge(evs, now);
+  if (S.view === 'news' && !document.hidden) Array.prototype.forEach.call(document.querySelectorAll('#view [data-cd]'), function (el) { var a = String(el.getAttribute('data-cd')).split('|'), t = calWhen({ at: +a[0], day: a[1] === '1' }, now); if (el.textContent !== t) el.textContent = t; });
+  var P = calPrefs(); if (!P.on || !evs.length) return;
+  var list = evs;
+  if (P.scope === 'held') { var held = {}; try { fundData().positions.forEach(function (p) { if (p.meta.k === 'STK' && Math.abs(p.qty) > 1e-9) held[bareTicker(p.meta.id)] = 1; }); } catch (e) { return; } list = evs.filter(function (c) { return c.kind === 'earn' && c.ticker && held[bareTicker(c.ticker)]; }); }
+  var due = E.calDue(list, now, P.leads, P.fired); if (!due.length) return;
+  due.forEach(function (d) { d.covers.forEach(function (k) { P.fired[k] = now; }); }); calPrefsSave();
+  due.slice(0, 3).forEach(function (d) { var body = calLine(d.cal, now); calNotify(d.cal.title, body, d.key); calToast(d.cal.title, body); });
+  if (due.length > 3) { var more = (due.length - 3) + ' more ' + (due.length === 4 ? 'date' : 'dates') + ' coming up'; calNotify(more, 'Open the News page to see them.', 'more'); calToast(more, 'They are on the News page.'); }
+}
+function calNextUp(b) { // one line on every desk page: the next two dates within a fortnight
+  if (S.view === 'news') return '';
+  var now = Date.now(), evs = (b.desk.state.cal || []).map(function (x) { return x.cal; }).filter(function (c) { return !c.none && c.at > now - CAL_GRACE && c.at - now < 14 * 86400000; }).slice(0, 2);
+  if (!evs.length) return '';
+  return '<p class="nextup"><b>Next up.</b> ' + evs.map(function (c) { return esc(c.title) + ', ' + calDate(c) + (c.day ? '' : ' ' + calTime(c)) + ' (' + esc(calWhen(c, now)) + ')'; }).join(' · ') + ' · <a href="#news">All dates</a></p>';
+}
+function calFlag(b, m) { // on the Fund page: a holding's next results day beside its name
+  if (m.k !== 'STK') return '';
+  var now = Date.now(), k = bareTicker(m.id), c = (b.desk.state.cal || []).map(function (x) { return x.cal; }).filter(function (y) { return !y.none && y.kind === 'earn' && y.ticker && bareTicker(y.ticker) === k && y.at > now - CAL_GRACE; })[0];
+  if (!c) return '';
+  var d = calD(c);
+  return ' <a class="tag res' + (calDays(c, now) <= 14 ? ' soon' : '') + '" href="#news"' + tip([c.title, calLine(c, now) + (c.tbc ? ' · provisional' : '')]).replace(' tabindex="0"', '') + '>Results ' + d.getDate() + ' ' + CAL_MON[d.getMonth()] + '</a>';
+}
+setInterval(calTick, 20000); setTimeout(calTick, 2500); setTimeout(calTick, 8000);
 
 /* ---------- shared view pieces ---------- */
 function argmax(a) { var b = 0; for (var i = 1; i < a.length; i++) if (a[i] > a[b]) b = i; return b; }
@@ -5721,7 +6189,7 @@ function vGloss() {
 }
 
 /* ---------- render ---------- */
-var VIEWS = { book: vBook, risk: vRisk, sizing: vSizing, performance: vPerf, currency: vCcy, scenarios: vScen, optimizer: vOpt, platform: vPlatform, strategies: vStrats, desk: vDesk, fund: vFund, markets: vMarkets, frisk: vFrisk, hedge: vHedge, options: vOptions, trade: vTrade, research: vResearch, tasks: vTasks, factors: vFactors, glossary: vGloss };
+var VIEWS = { book: vBook, risk: vRisk, sizing: vSizing, performance: vPerf, currency: vCcy, scenarios: vScen, optimizer: vOpt, platform: vPlatform, strategies: vStrats, desk: vDesk, fund: vFund, markets: vMarkets, news: vNews, frisk: vFrisk, hedge: vHedge, options: vOptions, trade: vTrade, research: vResearch, tasks: vTasks, factors: vFactors, glossary: vGloss };
 function renderStatus() {
   var who = S.src === 'manual' ? 'Your own book' : 'Sample book';
   $('status').innerHTML = '<strong>' + who + '</strong><br>' + (FIT ? 'Model fitted to prices to ' + esc(fmtDate(FIT.asOf)) : 'Built-in model estimates') + (SYNC.busy ? ' · syncing' : '');
@@ -5735,6 +6203,7 @@ function render() {
   for (var i = 0; i < links.length; i++) { if (links[i].getAttribute('href') === '#' + S.view) links[i].setAttribute('aria-current', 'page'); else links[i].removeAttribute('aria-current'); }
   renderStatus(); closePop(); hideTip();
   $('view').innerHTML = VIEWS[S.view]();
+  calBadgeNow();
 }
 function paintSource() { renderStatus(); if (S.view !== 'book') return; var el = document.querySelector('.source'); if (el) el.outerHTML = sourcePanel(); }
 function route() { var v = (location.hash || '').slice(1); S.view = VIEWS[v] ? v : 'book'; render(); }
@@ -5909,6 +6378,18 @@ document.addEventListener('click', function (ev) {
   else if (act === 'mk-open') mkOpen(id);
   else if (act === 'cmp') cmpToggle(id);
   else if (act === 'xs-quick') { S.fund.xq = String(id || ''); var xi = $('xs-q'); if (xi) xi.value = S.fund.xq; xsFilter(); }
+  else if (act === 'nw-set') calSet(t.getAttribute('data-k'), id);
+  else if (act === 'nw-jump') calJump(id);
+  else if (act === 'nw-ics') calIcs(id);
+  else if (act === 'nw-edit') calEdit(id);
+  else if (act === 'nw-add') calAdd(id);
+  else if (act === 'nw-fund') calFund(id, t.hasAttribute('data-undo'));
+  else if (act === 'nw-save') calSave(false);
+  else if (act === 'nw-clear') { S.fund.cal = calDraft(); calSay(null); fundRepaint(); }
+  else if (act === 'nw-rm') { if (CONFIRM !== 'nw-rm') { CONFIRM = 'nw-rm'; fundRepaint(); } else { CONFIRM = null; calSave(true); } }
+  else if (act === 'nw-alerts') { if (calPrefs().on && calSys() !== 'default') calAlertsOff(); else calAlertsOn(); }
+  else if (act === 'nw-alerts-off') calAlertsOff();
+  else if (act === 'nw-test') calTest();
   else if (act === 'hg-pick') { S.fund.hg.pick = id; fundRepaint(); }
   else if (act === 'hg-ticket') hgTicket(id, t.getAttribute('data-amt'));
   else if (act === 'op-strat') { S.fund.op.strat = id; fundRepaint(); }
@@ -5988,6 +6469,8 @@ document.addEventListener('change', function (ev) {
     var rdr = new FileReader(); rdr.onload = function () { socImportText(String(rdr.result || '')); }; rdr.onerror = function () { socSay('The file could not be read.', true); fundRepaint(); }; rdr.readAsText(fl); return;
   }
   if (t.hasAttribute('data-tstatus')) { taskStatus(t.getAttribute('data-tstatus'), t.value); return; }
+  if (t.hasAttribute('data-lead')) { calLead(+t.getAttribute('data-lead'), t.checked); return; } // which reminders: a setting of this browser
+  if (t.hasAttribute('data-calscope')) { calScope(t.value); return; }
   if (t.hasAttribute('data-sector')) { sectorSave(t.getAttribute('data-sector'), t.value === 'Unassigned' ? '' : t.value); return; }
   if (t.hasAttribute('data-tk')) { tkChanged(t, true); return; }
   if (t.hasAttribute('data-tk-q')) { S.fund.q = clip(String(t.value), 60); fundRepaint(); return; }
@@ -5997,7 +6480,7 @@ document.addEventListener('change', function (ev) {
     if (fpth.indexOf('fund.cfg.') === 0 && !S.fund.cfg) S.fund.cfg = cfgDraft();
     var was = fpth.split('.').reduce(function (o, k) { return o == null ? o : o[k]; }, S);
     setPath(fpth, t.type === 'checkbox' ? t.checked : (fpth === 'fund.who' ? String(t.value).replace(/[^A-Za-z0-9 .\-]/g, '').slice(0, 39) : clip(String(t.value), /\.(cat|risk|details)$/.test(fpth) ? 1600 : 600)));
-    if (/^fund\.(idea|task|cfg|cash)\./.test(fpth) || fpth === 'fund.who') { save(); if (fpth === 'fund.cash.kind') fundRepaint(); return; } // a form being filled in: keep it, and leave the boxes alone
+    if (/^fund\.(idea|task|cfg|cash|cal)\./.test(fpth) || fpth === 'fund.who') { save(); if (fpth === 'fund.cash.kind') fundRepaint(); return; } // a form being filled in: keep it, and leave the boxes alone
     if (fpth.indexOf('fund.calc.') === 0) { var co = $('calc-out'); if (co && was !== fpth.split('.').reduce(function (o, k) { return o[k]; }, S)) co.innerHTML = calcOut(fundData()); return; } // typing already redrew it: redrawing again here would swallow a click on one of its buttons
     if (fpth === 'fund.tk.k') { var o0 = S.fund.tk, n0 = S.fund.tk = tkDefaults(); n0.k = o0.k; n0.side = o0.side; n0.desk = o0.desk; n0.by = o0.by; n0.ccy = o0.ccy; if (n0.k === 'FX') { n0.ccy = 'EUR'; var u2 = usdPer('EUR'); if (u2) { n0.px = String(+u2.toPrecision(6)); n0.src = 'rates table'; } } }
     if (fpth === 'fund.tk.venue') { S.fund.tk.id = ''; S.fund.tk.name = ''; S.fund.tk.px = ''; S.fund.tk.src = 'typed'; S.fund.board = t.value; }
@@ -6045,7 +6528,7 @@ document.addEventListener('mousemove', function (ev) {
 });
 function tsTouch(ev) { var tc = ev.touches && ev.touches[0], tg = tc ? document.elementFromPoint(tc.clientX, tc.clientY) : null; if (tg && tg.getAttribute && tg.getAttribute('data-ts')) tsHover(tg, tc); else if (tg && tg.getAttribute && tg.getAttribute('data-xy')) xyHover(tg, tc); } // a finger dragged along a chart reads it like a mouse
 document.addEventListener('touchstart', tsTouch, { passive: true }); document.addEventListener('touchmove', tsTouch, { passive: true });
-document.addEventListener('input', function (ev) { if (ev.target && ev.target.id === 'mk-q') { S.fund.mq = String(ev.target.value || '').slice(0, 40); mkFilter(); } else if (ev.target && ev.target.id === 'xs-q') { S.fund.xq = String(ev.target.value || '').slice(0, 40); xsFilter(); } });
+document.addEventListener('input', function (ev) { if (ev.target && ev.target.id === 'mk-q') { S.fund.mq = String(ev.target.value || '').slice(0, 40); mkFilter(); } else if (ev.target && ev.target.id === 'nw-q') { S.fund.nw.q = String(ev.target.value || '').slice(0, 40); calFilter(); } else if (ev.target && ev.target.id === 'xs-q') { S.fund.xq = String(ev.target.value || '').slice(0, 40); xsFilter(); } });
 document.addEventListener('change', function (ev) { if (ev.target && ev.target.id === 'cmp-more' && ev.target.value) cmpToggle(ev.target.value); });
 document.addEventListener('focusin', function (ev) { var t = ev.target; if (t && t.hasAttribute && t.hasAttribute('data-tip')) { var r = t.getBoundingClientRect(); showTip(t, r.left + r.width / 2, r.bottom); } });
 document.addEventListener('focusout', function () { hideTip(); if (PENDING) setTimeout(function () { if (PENDING && !typing()) { compute(); render(); } }, 80); if (SOC.stale) setTimeout(function () { if (SOC.stale && !typing()) socRepaint(); }, 120); });
