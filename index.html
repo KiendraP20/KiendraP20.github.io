@@ -655,6 +655,13 @@ input[type="time"] { font: 500 13px var(--f-mono); }
 .controls.podtg { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-top: 4px; } .controls.podtg input { width: 100%; }
 .t.poddrift td.txt, .t.podtilt td.txt { white-space: nowrap; }
 
+/* ---------- limits, the guide to weights, and the Income page ---------- */
+.t.rklim input[type=number] { width: 92px; } .t.rklim td.name small { display: block; color: var(--muted); font-weight: 400; }
+.rkst.over { color: var(--neg); font-weight: 600; } .rkst.close { color: var(--warn); font-weight: 600; } .rkst.ok { color: var(--pos); } .rkst.none { color: var(--muted); }
+.t.rkbl input[type=number] { width: 92px; } .t.rkbl select { max-width: 110px; }
+.t.incopt td small { display: block; color: var(--muted); } .incact { white-space: normal; min-width: 300px; } .incact .btn.sm { margin: 2px 4px 2px 0; }
+.incclose { display: inline-flex; gap: 4px; align-items: center; margin-right: 4px; } .incclose input { width: 84px; }
+
 </style>
 </head>
 <body>
@@ -667,7 +674,7 @@ input[type="time"] { font: 500 13px var(--f-mono); }
     <div class="status" id="status" aria-live="polite"></div>
   </header>
   <nav class="tabs" id="tabs" aria-label="Views">
-    <a href="#book">Book</a><a href="#risk">Risk</a><a href="#sizing">Sizing</a><a href="#performance">Performance</a><a href="#currency">Currency</a><a href="#scenarios">Scenarios</a><a href="#optimizer">Optimizer</a><span class="brk" aria-hidden="true"></span><a href="#fund">Fund</a><a href="#markets">Markets</a><a href="#news">News<i class="nb" id="news-n" hidden></i></a><a href="#frisk">Fund risk</a><a href="#hedge">Hedge</a><a href="#options">Options</a><a href="#trade">Trade</a><a href="#console">Console</a><a href="#log">Log book</a><a href="#research">Research</a><a href="#tasks">Tasks</a><span class="brk" aria-hidden="true"></span><a href="#platform">Platform</a><a href="#strategies">Strategies</a><a href="#desk">PM desk</a><a href="#factors">Factors</a><a href="#glossary">Glossary</a></nav>
+    <a href="#book">Book</a><a href="#risk">Risk</a><a href="#sizing">Sizing</a><a href="#performance">Performance</a><a href="#currency">Currency</a><a href="#scenarios">Scenarios</a><a href="#optimizer">Optimizer</a><span class="brk" aria-hidden="true"></span><a href="#fund">Fund</a><a href="#markets">Markets</a><a href="#news">News<i class="nb" id="news-n" hidden></i></a><a href="#frisk">Fund risk</a><a href="#hedge">Hedge</a><a href="#options">Options</a><a href="#trade">Trade</a><a href="#income">Income</a><a href="#console">Console</a><a href="#log">Log book</a><a href="#research">Research</a><a href="#tasks">Tasks</a><span class="brk" aria-hidden="true"></span><a href="#platform">Platform</a><a href="#strategies">Strategies</a><a href="#desk">PM desk</a><a href="#factors">Factors</a><a href="#glossary">Glossary</a></nav>
   <main id="view"></main>
   <footer>Claudia Securities is the name of this calculator, not a registered firm. It runs a simplified factor model on assumptions you can edit. It is not investment advice, and its numbers are estimates that can be badly wrong in a crisis.</footer>
 </div>
@@ -2472,6 +2479,7 @@ E.cfgClean = function (o) {
   if (typeof o.check === 'string' && /^[A-Za-z0-9+\/=]{8,24}$/.test(o.check)) c.check = o.check; // tells a right passphrase from a wrong one before a copy is locked
   if (okNum(o.cpi, -5, 50)) c.cpi = o.cpi; // the yearly rate of consumer-price inflation, in %, for the inflation-plus yardsticks
   if (typeof o.cpiAsOf === 'string' && txt(o.cpiAsOf, 60)) c.cpiAsOf = txt(o.cpiAsOf, 60);
+  if (o.riskLimits && typeof o.riskLimits === 'object' && !Array.isArray(o.riskLimits)) { var rl = {}; ['var', 'vol', 'pos', 'share', 'sector', 'cash'].forEach(function (k) { if (okNum(o.riskLimits[k], 0, 1000)) rl[k] = o.riskLimits[k]; }); c.riskLimits = rl; } // the fund's risk limits, each in %
   if (okNum(o.podSplit, 0, 100)) c.podSplit = o.podSplit; // the SAA pod's share of the fund's money, in %; the TAA pod has the rest
   if (Array.isArray(o.saaTargets)) c.saaTargets = o.saaTargets.slice(0, 40).map(function (x) { return x && typeof x === 'object' && txt(x.s, 40) && okNum(x.w, 0, 100) ? { s: txt(x.s, 40), w: x.w } : null; }).filter(Boolean); // the SAA pod's target weights by sector, in % of the pod
   return Object.keys(c).length ? c : null;
@@ -3119,6 +3127,106 @@ E.chainCheck = function (rows, S, r, T, refVol) {
   out.forEach(function (o) { o.rich = o.iv !== null && refVol > 0 ? o.iv / refVol - 1 : null; });
   return out;
 };
+
+/* ---------- options by name, a guide to weights, and a workbook ---------- */
+/* The desk names an option "AAPL 15 JAN 2027 250 CALL". These read that name and write it. */
+var OPT_MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+E.optId = function (id) {
+  var m = /^([A-Z0-9.:\-]{1,20}) (\d{1,2}) ([A-Z]{3}) (\d{4}) (\d+(?:\.\d+)?) (CALL|PUT)$/.exec(String(id == null ? '' : id).toUpperCase().trim()), mo = m ? OPT_MON.indexOf(m[3]) : -1;
+  if (!m || mo < 0 || +m[2] < 1 || +m[2] > 31 || !(+m[5] > 0)) return null;
+  return { sym: m[1], exp: m[4] + '-' + (mo < 9 ? '0' : '') + (mo + 1) + '-' + (+m[2] < 10 ? '0' : '') + (+m[2]), k: +m[5], right: m[6] === 'CALL' ? 'C' : 'P' };
+};
+E.optName = function (sym, exp, k, right) {
+  var d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(exp || '')), sy = String(sym || '').toUpperCase().trim();
+  if (!d || !/^[A-Z0-9.:\-]{1,20}$/.test(sy) || !(k > 0) || +d[2] < 1 || +d[2] > 12 || (right !== 'C' && right !== 'P')) return '';
+  var id = sy + ' ' + (+d[3]) + ' ' + OPT_MON[+d[2] - 1] + ' ' + d[1] + ' ' + String(+(+k).toFixed(4)) + ' ' + (right === 'C' ? 'CALL' : 'PUT');
+  return id.length <= 40 && E.optId(id) ? id : '';
+};
+/* Black and Litterman, 1992, in its plainest form, as a guide and no more.
+   Start from the returns that would make today's weights the right ones (pi = delta x covariance x weights), blend in the reader's
+   views in proportion to how sure they are, and ask what weights the blended returns would justify.
+   o: { w: weights, cov: yearly covariance of the holdings, views: [{ i: which holding, q: its expected yearly return, conf: 0..1 }], delta, tau }.
+   Each view is about one holding. Returns { pi, mu, guide (same total as w; never short when nothing is short now), used }. */
+E.blackLitterman = function (o) {
+  var w = o.w || [], n = w.length, S = o.cov || [], delta = fin(o.delta) && o.delta > 0 ? o.delta : 2.5, tau = fin(o.tau) && o.tau > 0 ? o.tau : 0.05, i, j;
+  if (!n || S.length !== n) return null;
+  var pi = E.matVec(S, w).map(function (x) { return delta * x; }), mu = pi.slice(), seen = {};
+  var V = (o.views || []).filter(function (v) { var ok = v && v.i >= 0 && v.i < n && Math.floor(v.i) === v.i && fin(v.q) && Math.abs(v.q) <= 10 && v.conf > 0 && v.conf < 1 && !seen[v.i]; if (ok) seen[v.i] = 1; return ok; });
+  if (V.length) {
+    var A = [], rhs = [];
+    for (i = 0; i < V.length; i++) { A.push([]); for (j = 0; j < V.length; j++) A[i].push(tau * S[V[i].i][V[j].i] + (i === j ? tau * S[V[i].i][V[i].i] * (1 - V[i].conf) / V[i].conf : 0)); rhs.push(V[i].q - pi[V[i].i]); }
+    var x = E.solve(A, rhs);
+    if (x) for (i = 0; i < n; i++) { var s = 0; for (j = 0; j < V.length; j++) s += tau * S[i][V[j].i] * x[j]; mu[i] = pi[i] + s; }
+    else V = [];
+  }
+  var tot = 0, longOnly = true; w.forEach(function (x) { tot += x; if (x < -1e-12) longOnly = false; });
+  var raw = E.solve(S.map(function (r) { return r.map(function (v) { return delta * v; }); }), mu), guide = w.slice();
+  if (raw && raw.every(fin)) { if (longOnly) raw = raw.map(function (x) { return Math.max(0, x); }); var rs = 0; raw.forEach(function (x) { rs += x; }); if (Math.abs(rs) > 1e-12 && Math.abs(tot) > 1e-12) guide = raw.map(function (x) { return x * tot / rs; }); }
+  return { pi: pi, mu: mu, guide: guide, delta: delta, tau: tau, used: V.length };
+};
+/* A real Excel workbook, written by hand: a zip of a few small XML files, stored without compression.
+   sheets: [{ name, widths: [chars], freeze: rows, rows: [[cell, ...]] }]. A cell is a number, a string, null, or { v, s } with
+   s one of h (heading), b (bold), p (per cent), m (money), n (two decimals), i (whole number). Text is always written as text,
+   so nothing typed into the desk can turn into a formula. Returns the file's bytes. */
+E.xlsx = function (sheets) {
+  var STYLE = { h: 1, n: 2, p: 3, m: 4, b: 5, i: 6 }, enc = new TextEncoder();
+  function x(sv) { return String(sv).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f￾￿]/g, ' ').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function col(n) { var sx = ''; n++; while (n > 0) { var r = (n - 1) % 26; sx = String.fromCharCode(65 + r) + sx; n = Math.floor((n - 1) / 26); } return sx; }
+  function sheetName(nm, k, used) { var t = String(nm || 'Sheet' + (k + 1)).replace(/[\[\]:*?\/\\]/g, ' ').replace(/^'+|'+$/g, '').trim().slice(0, 31) || 'Sheet' + (k + 1); while (used[t.toLowerCase()]) t = t.slice(0, 28) + ' ' + (k + 1); used[t.toLowerCase()] = 1; return t; }
+  var used = {}, list = (sheets || []).slice(0, 40).map(function (sh, k) { return { name: sheetName(sh && sh.name, k, used), sh: sh || {} }; });
+  if (!list.length) list = [{ name: 'Sheet1', sh: { rows: [] } }];
+  var files = [];
+  files.push(['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+    list.map(function (s, k) { return '<Override PartName="/xl/worksheets/sheet' + (k + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('') + '</Types>']);
+  files.push(['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>']);
+  files.push(['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
+    list.map(function (s, k) { return '<sheet name="' + x(s.name) + '" sheetId="' + (k + 1) + '" r:id="rId' + (k + 1) + '"/>'; }).join('') + '</sheets></workbook>']);
+  files.push(['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+    list.map(function (s, k) { return '<Relationship Id="rId' + (k + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (k + 1) + '.xml"/>'; }).join('') +
+    '<Relationship Id="rId' + (list.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>']);
+  files.push(['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="2"><numFmt numFmtId="164" formatCode="0.0%"/><numFmt numFmtId="165" formatCode="#,##0.00"/></numFmts>' +
+    '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>' +
+    '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE9ECF0"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+    '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7">' +
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="2" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+    '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+    '<xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><' + '/styleSheet>']);
+  list.forEach(function (s, k) {
+    var sh = s.sh, rows = Array.isArray(sh.rows) ? sh.rows.slice(0, 20000) : [], fz = Math.max(0, Math.min(20, Math.floor(sh.freeze || 0))), out = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">';
+    out += '<sheetViews><sheetView workbookViewId="0">' + (fz ? '<pane ySplit="' + fz + '" topLeftCell="A' + (fz + 1) + '" activePane="bottomLeft" state="frozen"/>' : '') + '</sheetView></sheetViews>';
+    if (Array.isArray(sh.widths) && sh.widths.length) out += '<cols>' + sh.widths.slice(0, 200).map(function (wd, c) { return '<col min="' + (c + 1) + '" max="' + (c + 1) + '" width="' + (fin(wd) && wd > 0 && wd < 200 ? wd : 12) + '" customWidth="1"/>'; }).join('') + '</cols>';
+    out += '<sheetData>';
+    rows.forEach(function (row, r) {
+      out += '<row r="' + (r + 1) + '">';
+      (Array.isArray(row) ? row.slice(0, 200) : []).forEach(function (cell, c) {
+        var v = cell && typeof cell === 'object' ? cell.v : cell, st = cell && typeof cell === 'object' && STYLE[cell.s] ? STYLE[cell.s] : 0, ref = col(c) + (r + 1);
+        if (v === null || v === undefined || v === '') return;
+        if (typeof v === 'number') { if (fin(v)) out += '<c r="' + ref + '" s="' + (st || 2) + '"><v>' + v + '</v></c>'; return; }
+        out += '<c r="' + ref + '" t="inlineStr"' + (st ? ' s="' + st + '"' : '') + '><is><t xml:space="preserve">' + x(String(v).slice(0, 2000)) + '</t></is></c>';
+      });
+      out += '</row>';
+    });
+    files.push(['xl/worksheets/sheet' + (k + 1) + '.xml', out + '</sheetData></worksheet>']);
+  });
+  // the zip: each file stored as it is, then the directory
+  var CRC = E.xlsx.crc || (E.xlsx.crc = (function () { var t = [], c, q, kk; for (q = 0; q < 256; q++) { c = q; for (kk = 0; kk < 8; kk++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t.push(c >>> 0); } return t; })());
+  function crc(u) { var c = 0xFFFFFFFF; for (var q = 0; q < u.length; q++) c = CRC[(c ^ u[q]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  var parts = [], dir = [], off = 0, total = 0;
+  function push(u) { parts.push(u); total += u.length; }
+  function head(sig, extra, name, data, sum, at) {
+    var u = new Uint8Array(extra + name.length), d = new DataView(u.buffer), p = 0;
+    d.setUint32(p, sig, true); p += 4; if (extra === 46) { d.setUint16(p, 20, true); p += 2; }
+    d.setUint16(p, 20, true); p += 2; d.setUint16(p, 0x0800, true); p += 2; d.setUint16(p, 0, true); p += 2; d.setUint16(p, 0, true); p += 2; d.setUint16(p, 0x5C21, true); p += 2; // 1 Jan 2026
+    d.setUint32(p, sum, true); p += 4; d.setUint32(p, data.length, true); p += 4; d.setUint32(p, data.length, true); p += 4; d.setUint16(p, name.length, true); p += 2; d.setUint16(p, 0, true); p += 2;
+    if (extra === 46) { d.setUint16(p, 0, true); p += 2; d.setUint16(p, 0, true); p += 2; d.setUint16(p, 0, true); p += 2; d.setUint32(p, 0, true); p += 4; d.setUint32(p, at, true); p += 4; }
+    u.set(name, p); return u;
+  }
+  files.forEach(function (f) { var name = enc.encode(f[0]), data = enc.encode(f[1]), sum = crc(data), at = off, h = head(0x04034b50, 30, name, data, sum, 0); push(h); push(data); off += h.length + data.length; dir.push(head(0x02014b50, 46, name, data, sum, at)); });
+  var dsize = 0; dir.forEach(function (u) { push(u); dsize += u.length; });
+  var end = new Uint8Array(22), ed = new DataView(end.buffer); ed.setUint32(0, 0x06054b50, true); ed.setUint16(8, files.length, true); ed.setUint16(10, files.length, true); ed.setUint32(12, dsize, true); ed.setUint32(16, off, true); push(end);
+  var all = new Uint8Array(total), at2 = 0; parts.forEach(function (u) { all.set(u, at2); at2 += u.length; });
+  return all;
+};
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
 /* Orrery engine, part five: the rules of the arcade's two moving games. Pure functions: no DOM, no clock, no storage.
@@ -3376,7 +3484,7 @@ function defaults() {
     cls: {}, lim: { pos: 0.2, grp: 0.4, tvol: 0.2 }, perf: { lev: 'mix' }, base: 'USD', fx: {}, fxAt: null, map: {},
     plat: { nav: D.PLATFORM.nav, cap: {}, off: {}, skill: D.PLATFORM.skill, crowd: D.PLATFORM.crowd, cut: D.PLATFORM.cut, stop: D.PLATFORM.stop, bad: D.PLATFORM.bad, payout: D.PLATFORM.payout, pass: D.PLATFORM.pass, fee: D.PLATFORM.fee, hedge: 'off', you: 'off', sel: 'tmt' },
     desk: { hit: 0.53, win: 0.12, loss: 0.08, n: 60, size: 0.03, pa: 'NVDA', pb: 'AMD' },
-    fund: { tk: tkDefaults(), local: [], who: '', board: 'poly', q: '', idea: ideaDraft(), task: taskDraft(), rf: { stage: '', who: '' }, tf: { show: 'open' }, calc: { amt: '', ccy: '' }, cash: { kind: 'div', amt: '', note: '' }, cfg: null, paste: '', mk: '', mr: '6M', mq: '', ms: { k: '', d: 0 }, rk: { use: {}, scale: {}, idio: {}, shock: {}, conf: '95', hz: '21', extra: '', add: { id: '', amt: '' } }, hg: { id: '', amt: '', hz: '3', mu: '', short: '', vol: '', r: '', cut: '50', sort: 'eff', pick: '', tgt: '', all: '' }, op: { id: '', exp: '', vol: '', r: '', mu: '', strat: 'pput', sym: '', xid: '', gk: '', fg: 'open', fv: 'up', ft: '', fb: '', fmp: '33', fr: 'ev', fn: false, fm: false, fpk: '', fbk: '', fq: '', cn: '', cp: '', bl: null }, cmp: null, cpx: '', cpy: '', pod: { split: '', tg: null }, xq: '', nw: calFilters(), cal: calDraft(), view: '', lg: logFilters(), con: conState() } };
+    fund: { tk: tkDefaults(), local: [], who: '', board: 'poly', q: '', idea: ideaDraft(), task: taskDraft(), rf: { stage: '', who: '' }, tf: { show: 'open' }, calc: { amt: '', ccy: '' }, cash: { kind: 'div', amt: '', note: '' }, cfg: null, paste: '', mk: '', mr: '6M', mq: '', ms: { k: '', d: 0 }, rk: { use: {}, scale: {}, idio: {}, shock: {}, conf: '95', hz: '21', extra: '', add: { id: '', amt: '' }, bl: { v: {}, c: {} } }, hg: { id: '', amt: '', hz: '3', mu: '', short: '', vol: '', r: '', cut: '50', sort: 'eff', pick: '', tgt: '', all: '' }, op: { id: '', exp: '', vol: '', r: '', mu: '', strat: 'pput', sym: '', xid: '', gk: '', fg: 'open', fv: 'up', ft: '', fb: '', fmp: '33', fr: 'ev', fn: false, fm: false, fpk: '', fbk: '', fq: '', cn: '', cp: '', bl: null }, cmp: null, cpx: '', cpy: '', pod: { split: '', tg: null }, inc: null, xq: '', nw: calFilters(), cal: calDraft(), view: '', lg: logFilters(), con: conState() } };
 }
 var KINDS = { STK: 1, OPT: 1, OTHER: 1, BOND: 1, FUT: 1, FX: 1, CUSTOM: 1 }, ISO = /^\d{4}-\d{2}-\d{2}$/;
 function cleanCcy(c) { c = String(c || 'USD').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3); return c.length === 3 ? c : 'USD'; }
@@ -4520,7 +4628,7 @@ var GAMMA = 'https://gamma-api.polymarket.com', KALSHI = 'https://external-api.k
 var online = !window.claude; // inside Claude the page may not reach other sites
 function clip(x, n) { return typeof x === 'string' ? x.replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n) : ''; }
 function socRid() { var s = ''; while (s.length < 12) s += Math.random().toString(36).slice(2); return s.slice(0, 12); }
-function socView() { return S.view === 'fund' || S.view === 'markets' || S.view === 'news' || S.view === 'frisk' || S.view === 'hedge' || S.view === 'options' || S.view === 'trade' || S.view === 'console' || S.view === 'log' || S.view === 'research' || S.view === 'tasks'; }
+function socView() { return S.view === 'fund' || S.view === 'markets' || S.view === 'news' || S.view === 'frisk' || S.view === 'hedge' || S.view === 'options' || S.view === 'trade' || S.view === 'income' || S.view === 'console' || S.view === 'log' || S.view === 'research' || S.view === 'tasks'; }
 function fundRepo() {
   if (FUND.file.repo) return FUND.file.repo;
   var h = String(location.hostname || '');
@@ -4807,7 +4915,7 @@ function socAll() {
   var imp = E.deskImport({ records: socRaw() }, FUND.file.base || 'USD') || { records: [], base: FUND.file.base || 'USD', dropped: 0 };
   var st = E.deskState(imp.records), cfg = Object.assign({}, FUND0, FUND.file);
   if (shared()) cfg.base = FUND.file.base || 'USD'; // the public ledger takes its settings from the site's file alone
-  else { ['name', 'capital', 'desks', 'bench', 'benchTicker', 'feed', 'salt', 'check', 'cpi', 'cpiAsOf', 'podSplit', 'saaTargets'].forEach(function (k) { if (st.cfg[k] !== undefined) cfg[k] = st.cfg[k]; }); cfg.base = imp.base; }
+  else { ['name', 'capital', 'desks', 'bench', 'benchTicker', 'feed', 'salt', 'check', 'cpi', 'cpiAsOf', 'podSplit', 'saaTargets', 'riskLimits'].forEach(function (k) { if (st.cfg[k] !== undefined) cfg[k] = st.cfg[k]; }); cfg.base = imp.base; }
   FUND.cfg = cfg;
   return (SOC.cache = { key: key, records: imp.records, state: st, dropped: imp.dropped });
 }
@@ -5880,6 +5988,8 @@ function riskSetup(b) { // what the risk model needs from the desk: holdings wit
   var base = FUND.cfg.base, rk = S.fund.rk, hold = [], ccys = {};
   b.positions.forEach(function (p) {
     if (!(Math.abs(p.qty) > 1e-9) || !(b.nav > 0)) return;
+    var ro = p.meta.k === 'OPT' ? riskOpt(p, b) : null; // an option counts as so many shares of what it is written on
+    if (ro) { if (ro.ccy !== base) ccys[ro.ccy] = 1; hold.push({ id: p.meta.id, key: sKey(p.meta.id), label: posName(p.meta), sid: ro.sid, fx: fxSid(ro.ccy), ccy: ro.ccy, w: ro.expo / b.nav, value: ro.expo, opt: ro }); return; }
     var m = p.meta, sid = m.k === 'STK' ? mkFeedId(m.id) : (m.k === 'CRYPTO' && PXF.rows['CURRENCY:' + m.id + 'USD'] ? 'CURRENCY:' + m.id + 'USD' : ''), ccy = m.k === 'CRYPTO' ? 'USD' : (m.ccy === 'GBX' ? 'GBP' : m.ccy);
     if (ccy && ccy !== base) ccys[ccy] = 1;
     hold.push({ id: m.id, key: sKey(m.id), label: posName(m), sid: PXH.data[sid] ? sid : '', fx: fxSid(ccy), ccy: ccy, w: (p.qty < 0 ? -1 : 1) * Math.abs(p.exposure) / b.nav, value: (p.qty < 0 ? -1 : 1) * Math.abs(p.exposure) });
@@ -5914,7 +6024,7 @@ function vFrisk() {
     { k: 'Shared factors', v: pct(R.factorShare, 0), s: 'of the risk; ' + pct(R.idioShare, 0) + ' is particular to the holdings' },
     { k: 'Market loading', v: mkt === null ? DASH : f2(mkt), s: mkt === null ? 'market factor is switched off' : 'a 10% market fall costs about ' + fm(Math.abs(mkt) * 0.1 * b.nav) },
     { k: 'Biggest risk', v: top ? esc(bareTicker(top.id)) : DASH, s: top ? pct(top.contrib, 0) + ' of the fund’s risk' : '' }]) +
-    '<div class="controls"><div class="field"><span>How sure</span>' + seg('rkconf', 'fund.rk.conf', [['95', '1 in 20'], ['99', '1 in 100']], conf === 0.99 ? '99' : '95') + '</div><div class="field"><span>Over</span>' + seg('rkhz', 'fund.rk.hz', [['1', 'A day'], ['5', 'A week'], ['21', 'A month']], String(hz)) + '</div></div></section>';
+    '<div class="controls"><div class="field"><span>How sure</span>' + seg('rkconf', 'fund.rk.conf', [['95', '1 in 20'], ['99', '1 in 100']], conf === 0.99 ? '99' : '95') + '</div><div class="field"><span>Over</span>' + seg('rkhz', 'fund.rk.hz', [['1', 'A day'], ['5', 'A week'], ['21', 'A month']], String(hz)) + '</div><div class="field"><span>Take it away</span><button class="btn" data-act="rk-xlsx">Download as Excel</button></div></div><p class="note" id="rk-xl-msg">The Excel file holds every table on this page, one to a sheet: summary, factors, holdings, limits, stress tests, guide weights and pods.</p></section>' + riskLimitsSec(b, su, R);
   // factors
   var maxC = Math.max.apply(null, R.factors.map(function (f) { return Math.abs(f.contrib); }).concat([R.idioShare, 1e-9]));
   h += '<section class="sec"><h2>Where the risk comes from</h2><p class="lede">Each holding’s moves over the last year are split into the part explained by shared factors and the part that is its own. This is the Fama and French approach, with funds you can trade standing in for their factors.</p>' +
@@ -5937,7 +6047,7 @@ function vFrisk() {
   h += '<section class="sec"><h2>Holding by holding</h2><div class="tw"><table class="t tight rk"><thead><tr><th class="l">Holding</th><th>Weight</th><th>Volatility</th><th>Explained</th>' + R.factorIds.map(function (id) { var f = su.on.filter(function (x) { return x.id === id; })[0]; return '<th' + tip([f.name, f.what]) + '>' + esc(f.name.split(' ')[0]) + '</th>'; }).join('') + '<th>Own risk</th><th>Set it</th><th>Share of fund risk</th></tr></thead><tbody>' +
     R.holdings.map(function (x, i) {
       var hd = su.hold[i];
-      return '<tr><td class="name">' + mkLink(hd.id, hd.label) + '<small>' + esc(names.of(hd.sid || hd.id) !== hd.label ? names.of(hd.sid || hd.id) : '') + (x.fitted ? '' : (hd.sid ? ' too little history to split' : ' no price history: risk assumed')) + '</small></td><td>' + pct(x.w, 1) + '</td><td>' + (x.vol === null ? DASH : pct(x.vol, 0)) + '</td><td>' + (x.r2 === null ? DASH : pct(x.r2, 0)) + '</td>' +
+      return '<tr><td class="name">' + mkLink(hd.id, hd.label) + '<small>' + esc(names.of(hd.sid || hd.id) !== hd.label ? names.of(hd.sid || hd.id) : '') + (hd.opt ? ' option: counted as ' + f2(hd.opt.delta) + ' of a share of ' + esc(bareTicker(hd.opt.sym)) + ' for each share it covers' : '') + (x.fitted ? '' : (hd.sid ? ' too little history to split' : ' no price history: risk assumed')) + '</small></td><td>' + pct(x.w, 1) + '</td><td>' + (x.vol === null ? DASH : pct(x.vol, 0)) + '</td><td>' + (x.r2 === null ? DASH : pct(x.r2, 0)) + '</td>' +
         x.beta.map(function (v) { return '<td class="' + (Math.abs(v) < 0.1 ? 'dim' : '') + '">' + (x.fitted ? f2(v) : DASH) + '</td>'; }).join('') +
         '<td>' + pct(x.idio, 0) + '</td><td><input type="number" step="1" min="0" max="500" id="rk-id-' + hd.key + '" data-set="fund.rk.idio.' + hd.key + '" value="' + esc(rk.idio[hd.key] || '') + '" placeholder="%" aria-label="Own risk of ' + esc(hd.label) + ', per cent a year"></td><td>' + pct(x.contrib, 1) + meter(Math.abs(x.contrib) / maxH * (x.contrib < 0 ? -1 : 1)) + '</td></tr>';
     }).join('') + '</tbody></table></div><p class="note">Explained is how much of the holding’s movement the factors account for. Own risk is the yearly volatility of the rest; type a figure under “Set it” to use your own view, for instance before results or a drug trial. Loadings near zero are greyed. A loading is an estimate from one year of prices and can be well off for a share that has changed.</p></section>';
@@ -5958,6 +6068,7 @@ function vFrisk() {
   h += '<div class="col"><h2>What if we add a position</h2><div class="controls"><label class="field wide"><span>Ticker</span><select id="rk-add-id" data-set="fund.rk.add.id"><option value="">Choose one</option>' + shareIds().map(function (id) { return '<option value="' + esc(id) + '"' + (id === addId ? ' selected' : '') + '>' + esc((id + ' ' + (PXF.rows[id].name || names.names[bareTicker(id)] || '')).trim()) + '</option>'; }).join('') + '</select></label>' +
     '<label class="field"><span>Amount, ' + esc(cfg.base) + '</span><input type="number" step="any" id="rk-add-amt" data-set="fund.rk.add.amt" value="' + esc(ad.amt) + '" placeholder="500, or -500 to short"></label></div>' + (wi || '<p class="note">Pick anything on the price sheet, a share, a bond fund or an index, and an amount. A minus sign means selling it short. Nothing is traded: this only shows what it would do to the fund’s risk.</p>') + '</div></section>';
   // the check against history
+  h += riskBlSec(b, su, R);
   if (R.hist) h += '<section class="sec"><h2>The check: today’s holdings over the past year</h2>' + figs([
       { k: 'Volatility that way', v: pct(R.hist.vol, 1), s: 'the factor split above says ' + pct(R.vol, 1) },
       { k: 'Worst day', v: pct(R.hist.worst, 1, true), c: 'neg', s: fm(R.hist.worst * b.nav, true) + ' on today’s fund' },
@@ -6678,7 +6789,7 @@ var LOG_SPANS = [['all', 'All time'], ['7', 'Last 7 days'], ['30', 'Last 30 days
 var LOG_KINDS = [['all', 'Everything'], ['trade', 'Trades'], ['cash', 'Cash'], ['price', 'Prices'], ['idea', 'Research'], ['task', 'Tasks'], ['cal', 'Calendar'], ['set', 'Settings']];
 var CON_PENCE = { LON: 1 }; // exchanges that quote in pence: the desk keeps such a price as it is quoted, so one unit is 100 shares
 var CON_CCY = { LON: 'GBP', FRA: 'EUR', ETR: 'EUR', EPA: 'EUR', AMS: 'EUR', BIT: 'EUR', BME: 'EUR', EBR: 'EUR', TSE: 'CAD', STO: 'SEK', SWX: 'CHF', HKG: 'HKD', TYO: 'JPY', CPH: 'DKK', OSL: 'NOK' };
-var CON_PAGES = { fund: 'fund', markets: 'markets', news: 'news', calendar: 'news', risk: 'frisk', 'fund risk': 'frisk', hedge: 'hedge', options: 'options', trade: 'trade', ticket: 'trade', research: 'research', tasks: 'tasks', log: 'log', 'log book': 'log', logbook: 'log', console: 'console', book: 'book' };
+var CON_PAGES = { fund: 'fund', markets: 'markets', news: 'news', calendar: 'news', risk: 'frisk', 'fund risk': 'frisk', hedge: 'hedge', options: 'options', trade: 'trade', ticket: 'trade', income: 'income', dividends: 'income', research: 'research', tasks: 'tasks', log: 'log', 'log book': 'log', logbook: 'log', console: 'console', book: 'book' };
 
 function logFilters() { return { tab: 'trades', q: '', side: 'all', who: 'all', span: 'all', sort: 'at', dir: -1, kind: 'all' }; }
 function conState() { return { log: [], hist: [], hi: -1, pending: null }; }
@@ -6729,7 +6840,7 @@ function logCsv(list, base) {
   })).join('\r\n') + '\r\n';
 }
 function logWhat(r) { // one desk record in a sentence
-  var t = r.t, c = r.cash, names = { name: 'the fund’s name', capital: 'starting money', desks: 'the desk names', bench: 'the benchmark’s name', benchTicker: 'the benchmark’s ticker', feed: 'the price sheet', salt: 'the website lock', check: 'the website lock', base: 'the home currency', podSplit: 'the split between the pods', saaTargets: 'the SAA pod’s targets', cpi: 'the inflation rate', cpiAsOf: 'the inflation rate' };
+  var t = r.t, c = r.cash, names = { name: 'the fund’s name', capital: 'starting money', desks: 'the desk names', bench: 'the benchmark’s name', benchTicker: 'the benchmark’s ticker', feed: 'the price sheet', salt: 'the website lock', check: 'the website lock', base: 'the home currency', riskLimits: 'the risk limits', podSplit: 'the split between the pods', saaTargets: 'the SAA pod’s targets', cpi: 'the inflation rate', cpiAsOf: 'the inflation rate' };
   if (t) return { k: 'trade', what: 'Trade', text: (t.side === 'B' ? 'Bought ' : 'Sold ') + fqty(t.qty) + ' ' + posName(t) + ' at ' + fpx(t, t.px) };
   if (c) return { k: 'cash', what: 'Cash', text: (c.kind === 'div' ? 'Dividend or interest of ' : (c.amt < 0 ? 'Money taken out: ' : 'Money paid in: ')) + fm(Math.abs(c.amt)) + (c.note ? ' · ' + c.note : '') };
   if (r.marks || r.fx || r.bench !== undefined) return { k: 'price', what: 'Prices', text: 'Prices recorded' + (r.marks && r.marks.length ? ' for ' + r.marks.length + (r.marks.length === 1 ? ' holding' : ' holdings') : '') + (r.fx ? ', with ' + Object.keys(r.fx).length + ' exchange ' + (Object.keys(r.fx).length === 1 ? 'rate' : 'rates') : '') };
@@ -8062,6 +8173,204 @@ function podLine(dates, id) {
   return path.map(function (v) { return v / q.alloc; });
 }
 
+/* ---------- more risk tools, and a page for dividend and option cash ----------
+   Options are run through the factor model as so many shares of what they are written on (their delta). The fund's limits are
+   settings the committee saves and every reader sees checked. The Black-Litterman table is a guide to weights from the
+   reader's own views, kept in the reader's browser. The whole risk page can be saved as an Excel workbook.
+   The Income page records dividends and the money paid or received on options, and settles options when they end. */
+var RKX = { msg: null, lim: null }, INC = { msg: null };
+var RK_LIMITS = [['var', 'A bad month, 1 time in 20', 'max'], ['vol', 'Volatility, a year', 'max'], ['pos', 'Largest holding', 'max'], ['share', 'Largest share of the fund’s risk', 'max'], ['sector', 'Largest sector', 'max'], ['cash', 'Cash, at least', 'min']];
+var RK_CONF = { l: ['Not very', 0.25], m: ['Fairly', 0.5], h: ['Very', 0.75] };
+function riskOpt(p, b) { // an option as the factor model sees it: delta shares of the underlying each, or null when it cannot be read
+  var m = p.meta, o = m.k === 'OPT' ? E.optId(m.id) : null, sid = o ? mkFeedId(o.sym) : '', s = sid ? PXH.data[sid] : null;
+  if (!o || !s || !s.vals.length) return null;
+  var S0 = pxOf(o.sym) || s.vals[s.vals.length - 1], T = E.yearsTo(o.exp, Date.now()), vol = E.histVol(s, 60) || 0.3, g = S0 > 0 ? E.bs(S0, o.k, Math.max(T, 0), 0.04, 0, vol, o.right) : null, ccy = m.ccy === 'GBX' ? 'GBP' : m.ccy, f = fxBest(ccy, b);
+  if (!g || !fin(g.delta) || !f) return null;
+  return { sym: o.sym, sid: sid, delta: g.delta, S: S0, ccy: ccy, expo: p.qty * m.mult * g.delta * S0 * f, T: T, vol: vol };
+}
+function riskCov(R) { // how the holdings move together, a year: through the factors, plus each one's own risk
+  var n = R.holdings.length, K = R.K, C = [], BF = R.holdings.map(function (h) { return K ? E.matVec(R.cov, h.beta) : []; }), i, j, k;
+  for (i = 0; i < n; i++) { C.push([]); for (j = 0; j < n; j++) { var s = 0; for (k = 0; k < K; k++) s += R.holdings[j].beta[k] * BF[i][k]; C[i].push(s + (i === j ? Math.max(R.holdings[i].idio * R.holdings[i].idio, 1e-8) : 0)); } }
+  return C;
+}
+function riskLimitRows(b, su, R) {
+  var L = FUND.cfg.riskLimits || {}, sectorOf = sectorFn(b), secW = {}, topPos = null, topShare = null, topSec = null;
+  su.hold.forEach(function (h, i) { var w = Math.abs(h.w), c = R.holdings[i] ? R.holdings[i].contrib : 0; if (!topPos || w > topPos.v) topPos = { v: w, name: h.label }; if (!topShare || c > topShare.v) topShare = { v: c, name: h.label }; });
+  b.positions.forEach(function (p) { var s = sectorOf(p); secW[s] = (secW[s] || 0) + (b.nav > 0 ? Math.abs(p.exposure) / b.nav : 0); });
+  Object.keys(secW).forEach(function (s) { if (!topSec || secW[s] > topSec.v) topSec = { v: secW[s], name: s }; });
+  var now = { var: { v: 1.645 * R.vol * Math.sqrt(21 / 252) }, vol: { v: R.vol }, pos: topPos || { v: 0 }, share: topShare || { v: 0 }, sector: topSec || { v: 0 }, cash: { v: b.nav > 0 ? b.cash / b.nav : 0 } };
+  return RK_LIMITS.map(function (d) {
+    var lim = fin(L[d[0]]) ? L[d[0]] / 100 : null, x = now[d[0]], st = 'none';
+    if (lim !== null) st = d[2] === 'max' ? (x.v > lim + 1e-9 ? 'over' : (x.v > 0.85 * lim ? 'close' : 'ok')) : (x.v < lim - 1e-9 ? 'over' : (x.v < 1.15 * lim ? 'close' : 'ok'));
+    return { id: d[0], name: d[1], kind: d[2], now: x.v, who: x.name || '', limit: lim, room: lim === null ? null : (d[2] === 'max' ? lim - x.v : x.v - lim), status: st, word: st === 'none' ? 'No limit set' : (st === 'ok' ? 'Within' : (st === 'close' ? 'Close to it' : (d[2] === 'max' ? 'Over the limit' : 'Under the minimum'))) };
+  });
+}
+function riskLimDraft() { var d = {}, L = FUND.cfg.riskLimits || {}; RK_LIMITS.forEach(function (x) { d[x[0]] = fin(L[x[0]]) ? String(L[x[0]]) : ''; }); return d; }
+function riskLimitsSec(b, su, R) {
+  var can = socCanWrite() && !shared(), rows = riskLimitRows(b, su, R), set = rows.filter(function (r) { return r.limit !== null; }), over = set.filter(function (r) { return r.status === 'over'; }), d = RKX.lim || riskLimDraft();
+  var h = '<section class="sec" id="rk-limits"><h2>Limits</h2><p class="lede">The lines the fund has agreed not to cross, checked against where it stands now. ' + (set.length ? (over.length ? '<b class="neg">' + over.length + ' of ' + set.length + (over.length === 1 ? ' is' : ' are') + ' crossed.</b>' : '<b>All ' + set.length + (set.length === 1 ? ' is' : ' are') + ' kept.</b>') : 'None is set yet.') + '</p>';
+  h += '<div class="tw"><table class="t tight rklim" id="rk-lim-table"><thead><tr><th class="l">Measure</th><th>Now</th><th>Limit, %</th><th>Room</th><th class="l">Status</th></tr></thead><tbody>' + rows.map(function (r) {
+    return '<tr id="rk-lim-' + r.id + '"><td class="name">' + esc(r.name) + (r.who ? '<small>' + esc(r.who) + '</small>' : '') + '</td><td>' + pct(r.now, 1) + '</td><td>' + (can ? '<input type="number" min="0" max="1000" step="0.5" data-rklim="' + r.id + '" id="rk-lim-in-' + r.id + '" value="' + esc(String(d[r.id] === undefined ? '' : d[r.id])) + '" placeholder="none" aria-label="Limit for ' + esc(r.name) + ', per cent">' : (r.limit === null ? DASH : pct(r.limit, 1))) + '</td>' +
+      '<td class="' + (r.room !== null && r.room < 0 ? 'neg' : '') + '">' + (r.room === null ? DASH : podPts(r.room, true)) + '</td><td class="txt l rkst ' + r.status + '">' + (r.status === 'over' ? '▲ ' : '') + esc(r.word) + '</td></tr>';
+  }).join('') + '</tbody></table></div>' + (can ? '<div class="row"><button class="btn" data-act="rk-lim-save">Save the limits</button></div>' : '') +
+    '<p class="note">The bad month is the loss the model expects about one month in twenty (value at risk at 95% over a month), as a share of the fund; it does not change with the switches above. “Close to it” means within 15% of the limit. An empty box is no limit.' + (can ? '' : ' The committee sets the limits on its own desk.') + '</p>' +
+    '<p class="' + (RKX.msg && RKX.msg.err ? 'err' : 'note') + '" id="rk-lim-msg">' + (RKX.msg ? esc(RKX.msg.text) : '') + '</p></section>';
+  return h;
+}
+function riskLimSave() {
+  if (!socCanWrite() || shared()) return;
+  var d = RKX.lim || riskLimDraft(), out = {}, bad = '';
+  RK_LIMITS.forEach(function (x) { var raw = String(d[x[0]] == null ? '' : d[x[0]]).trim(); if (raw === '') return; var v = parseFloat(raw); if (!fin(v) || v < 0 || v > 1000) bad = bad || x[1]; else out[x[0]] = +v.toFixed(2); });
+  if (bad) { RKX.msg = { text: 'The limit for “' + bad + '” is not a number from 0 upwards.', err: true }; fundRepaint(); return; }
+  socWrite([{ cfg: { riskLimits: out } }], function (err) { RKX.msg = err ? { text: err, err: true } : { text: Object.keys(out).length ? 'The limits are saved.' : 'The limits are cleared.' }; if (!err) RKX.lim = null; fundRepaint(); });
+}
+function riskBlState() { var rk = S.fund.rk; if (!rk.bl || typeof rk.bl !== 'object' || !rk.bl.v || !rk.bl.c) rk.bl = { v: {}, c: {} }; return rk.bl; }
+function riskBl(su, R) { // the guide, from the reader's views
+  var st = riskBlState(), views = [], w = R.holdings.map(function (x) { return x.w; });
+  su.hold.forEach(function (h, i) { var raw = String(st.v[h.key] == null ? '' : st.v[h.key]).trim(), v = parseFloat(raw); if (raw !== '' && fin(v) && v >= -100 && v <= 500) views.push({ i: i, q: v / 100, conf: (RK_CONF[st.c[h.key]] || RK_CONF.m)[1] }); });
+  return w.length ? E.blackLitterman({ w: w, cov: riskCov(R), views: views }) : null;
+}
+function riskBlSec(b, su, R) {
+  var st = riskBlState(), G = riskBl(su, R); if (!G) return '';
+  var h = '<section class="sec" id="rk-bl"><h2>A guide to weights from your views</h2><p class="lede">Black and Litterman’s method. It starts from the yearly return each holding would need for today’s weights to be the right ones. Type the return you expect instead, and how sure you are, and it blends the two and shows the weights the blend would point to.</p>' +
+    '<div class="tw"><table class="t tight rkbl" id="rk-bl-table"><thead><tr><th class="l">Holding</th><th>Weight now</th><th>Return its weight implies</th><th>Your view, % a year</th><th class="l">How sure</th><th>Blended return</th><th>Guide weight</th><th class="l">Change</th></tr></thead><tbody>' +
+    su.hold.map(function (hd, i) {
+      var dw = G.guide[i] - R.holdings[i].w, small = Math.abs(dw) < 0.0025;
+      return '<tr><td class="name">' + esc(hd.label) + '</td><td>' + pct(R.holdings[i].w, 1) + '</td><td>' + pct(G.pi[i], 1, true) + '</td>' +
+        '<td><input type="number" step="0.5" min="-100" max="500" id="rk-bl-v-' + hd.key + '" data-set="fund.rk.bl.v.' + hd.key + '" value="' + esc(String(st.v[hd.key] == null ? '' : st.v[hd.key])) + '" placeholder="' + (G.pi[i] * 100).toFixed(1) + '" aria-label="Your expected yearly return for ' + esc(hd.label) + ', per cent"></td>' +
+        '<td class="txt l"><select id="rk-bl-c-' + hd.key + '" data-set="fund.rk.bl.c.' + hd.key + '" aria-label="How sure you are about ' + esc(hd.label) + '">' + Object.keys(RK_CONF).map(function (k) { return '<option value="' + k + '"' + ((st.c[hd.key] || 'm') === k ? ' selected' : '') + '>' + RK_CONF[k][0] + '</option>'; }).join('') + '</select></td>' +
+        '<td>' + pct(G.mu[i], 1, true) + '</td><td><b>' + pct(G.guide[i], 1) + '</b></td><td class="txt l">' + (small ? 'About the same' : podPts(Math.abs(dw)) + (dw > 0 ? ' more' : ' less')) + '</td></tr>';
+    }).join('') + '</tbody></table></div><div class="row"><button class="btn sm" data-act="rk-bl-clear"' + (G.used ? '' : ' disabled') + '>Clear my views</button></div>' +
+    '<p class="note">' + (G.used ? G.used + (G.used === 1 ? ' view is' : ' views are') + ' in the blend. ' : 'With no views typed, the guide is today’s weights. ') + 'The guide keeps the same total invested and, for a fund with nothing sold short, never goes short. It is a guide and not advice: it knows only the risk model above and what you type, small changes in a view can move it a long way, and your views stay in this browser.</p></section>';
+  return h;
+}
+function riskWorkbook(b, su, R) { // everything on the risk page as an Excel workbook
+  var H = function (v) { return { v: v, s: 'h' }; }, P = function (v) { return fin(v) ? { v: v, s: 'p' } : null; }, M = function (v) { return fin(v) ? { v: v, s: 'm' } : null; }, N = function (v) { return fin(v) ? { v: v, s: 'n' } : null; };
+  var base = FUND.cfg.base, names = deskNames(b), fnames = {}, G = riskBl(su, R), st = riskBlState(), lim = riskLimitRows(b, su, R), sheets = [];
+  su.on.forEach(function (f) { fnames[f.id] = f; });
+  var mk = R.factorIds.indexOf('MKT'), bad = 1.645 * R.vol * Math.sqrt(21 / 252);
+  sheets.push({ name: 'Summary', widths: [38, 18, 60], rows: [[{ v: FUND.cfg.name + ': risk', s: 'b' }], ['Worked out', fmtTime(Date.now())], ['Money is in', base], [],
+    [H('Measure'), H('Value'), H('What it means')], ['Fund value', M(b.nav), 'Cash plus every holding at the latest price'], ['Cash', M(b.cash), ''], ['Volatility, a year', P(R.vol), 'How far the fund typically swings in a year'],
+    ['A bad month, 1 time in 20', P(bad), 'Value at risk at 95% over one month, as a share of the fund'], ['A bad month, in money', M(-bad * b.nav), ''], ['A bad month, 1 time in 100', P(2.326 * R.vol * Math.sqrt(21 / 252)), 'Value at risk at 99% over one month'],
+    ['Risk from shared factors', P(R.factorShare), 'The rest is particular to the holdings'], ['Risk particular to holdings', P(R.idioShare), ''], ['Market loading', mk >= 0 ? N(R.expo[mk]) : null, 'A loading of 1 moves one for one with the market'],
+    [], ['Pretend money. Estimates from one year of prices; not investment advice.']] });
+  sheets.push({ name: 'Factors', widths: [20, 14, 16, 18, 70], freeze: 1, rows: [[H('Factor'), H('Fund loading'), H('Factor volatility'), H('Share of fund risk'), H('What it is')]].concat(R.factors.map(function (f) { var d = fnames[f.id] || {}; return [d.name || f.id, N(f.expo), P(f.vol), P(f.contrib), d.what || '']; })).concat([['Particular to the holdings', null, null, P(R.idioShare), 'What the factors do not explain']]) });
+  sheets.push({ name: 'Holdings', widths: [30, 26, 10, 14, 11, 11].concat(R.factorIds.map(function () { return 10; }), [10, 16, 44]), freeze: 1, rows: [[H('Holding'), H('Name'), H('Weight'), H('Value'), H('Volatility'), H('Explained')].concat(R.factorIds.map(function (id) { return H((fnames[id] || {}).name || id); }), [H('Own risk'), H('Share of fund risk'), H('Note')])].concat(R.holdings.map(function (x, i) {
+    var hd = su.hold[i], nm = names.of(hd.sid || hd.id);
+    return [hd.label, nm !== hd.label ? nm : '', P(x.w), M(hd.value), P(x.vol), P(x.r2)].concat(x.beta.map(function (v) { return x.fitted ? N(v) : null; }), [P(x.idio), P(x.contrib), hd.opt ? 'Option: counted as ' + hd.opt.delta.toFixed(2) + ' of a share of ' + hd.opt.sym + ' for each share it covers' : (x.fitted ? '' : 'Too little price history to split: risk assumed')]);
+  })) });
+  sheets.push({ name: 'Limits', widths: [34, 12, 12, 12, 20, 28], freeze: 1, rows: [[H('Measure'), H('Now'), H('Limit'), H('Room'), H('Status'), H('Which')]].concat(lim.map(function (r) { return [r.name, P(r.now), P(r.limit), P(r.room), r.word, r.who]; })) });
+  sheets.push({ name: 'Stress tests', widths: [70, 16, 12], freeze: 1, rows: [[H('If this happened'), H('The fund makes'), H('Of the fund')]].concat(RISK_STRESS.map(function (s) { var x = E.deskStress(R, s[1]); return [s[0], M(x * b.nav), P(x)]; })) });
+  if (G) sheets.push({ name: 'Guide weights', widths: [30, 12, 22, 14, 12, 16, 14, 12], freeze: 1, rows: [[H('Holding'), H('Weight now'), H('Return its weight implies'), H('Your view'), H('How sure'), H('Blended return'), H('Guide weight'), H('Change')]].concat(su.hold.map(function (hd, i) {
+    var raw = String(st.v[hd.key] == null ? '' : st.v[hd.key]).trim(), v = parseFloat(raw);
+    return [hd.label, P(R.holdings[i].w), P(G.pi[i]), raw !== '' && fin(v) ? P(v / 100) : null, raw !== '' && fin(v) ? (RK_CONF[st.c[hd.key]] || RK_CONF.m)[0] : '', P(G.mu[i]), P(G.guide[i]), P(G.guide[i] - R.holdings[i].w)];
+  })).concat([[], ['Black and Litterman’s method, as a guide only. Views are the ones typed on the page by whoever saved this file.']]) });
+  if (b.pooled) { var PV = podView(b, sectorFn(b)), PP = PV.pods; sheets.push({ name: 'Pods', widths: [16, 16, 16, 16, 16, 14, 14, 12], freeze: 1, rows: [[H('Pod'), H('Money given'), H('In holdings'), H('Cash'), H('Value'), H('Share of the fund'), H('P&L'), H('Return')]].concat(['saa', 'taa'].map(function (id) { var q = PP[id]; return [q.name, M(q.alloc), M(q.held), M(q.cash), M(q.value), P(q.weight), M(q.pnl), P(q.ret)]; }), PV.unassigned || Math.abs(PP.none.pnl) > 0.005 ? [['Not in a pod', null, M(PP.none.held), null, null, null, M(PP.none.pnl), null]] : [], [['The fund', M(PV.put), M(PP.saa.held + PP.taa.held + PP.none.held), M(b.cash), M(b.nav), P(1), M(b.pnl), PV.put > 0 ? P(b.pnl / PV.put) : null]]) }); }
+  return sheets;
+}
+function riskXlsx() {
+  var b = fundData(), su = riskSetup(b); if (!su.hold.length) return;
+  var R = riskRun(su), name = (String(FUND.cfg.name || 'fund').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'fund') + '-risk-' + new Date().toISOString().slice(0, 10) + '.xlsx';
+  fileSave(name, E.xlsx(riskWorkbook(b, su, R)), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', function (err) { var m = $('rk-xl-msg'); if (m) { m.textContent = err || 'Saved as ' + name + '.'; m.className = err ? 'err' : 'note'; } });
+}
+document.addEventListener('change', function (ev) {
+  var t = ev.target; if (!t || !t.getAttribute || !t.hasAttribute('data-rklim')) return;
+  if (!RKX.lim) RKX.lim = riskLimDraft(); RKX.lim[t.getAttribute('data-rklim')] = clip(String(t.value), 10); // a form being filled in
+});
+
+/* ---- Income: dividends, and the cash that options bring in or cost ---- */
+function incState() { var s = S.fund.inc; if (!s || typeof s !== 'object' || !s.dv || !s.op) s = S.fund.inc = { dv: { id: '', amt: '', note: '' }, op: { sym: '', right: 'C', side: 'S', k: '', exp: '', n: '1', px: '', ccy: 'USD' } }; return s; }
+function incSay(text, err) { INC.msg = text ? { text: text, err: !!err } : null; }
+function incOptRead(b) { // the option being typed in, as a trade, or what is missing
+  var o = incState().op, sym = String(o.sym || '').toUpperCase().trim(), k = parseFloat(o.k), n = parseFloat(o.n), px = parseFloat(o.px), ccy = /^(USD|GBP|EUR)$/.test(o.ccy) ? o.ccy : 'USD', right = o.right === 'P' ? 'P' : 'C', side = o.side === 'B' ? 'B' : 'S';
+  if (!sym && !o.k && !o.px && !o.exp) return { empty: true };
+  if (!/^[A-Z0-9.:\-]{1,20}$/.test(sym)) return { err: 'Type the ticker the option is on, for example AAPL.' };
+  if (!(k > 0)) return { err: 'Type the strike: the price the option lets you buy or sell at.' };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(o.exp || ''))) return { err: 'Choose the day the option runs out.' };
+  if (!(n > 0) || n > 100000) return { err: 'Type how many contracts.' };
+  if (!(px >= 0)) return { err: 'Type the premium: the option’s price for one share.' };
+  var id = E.optName(sym, o.exp, k, right), fx = fxBest(ccy, b);
+  if (!id) return { err: 'That ticker, strike and date do not make an option name this desk can keep. Try a shorter ticker.' };
+  if (!fx) return { err: 'There is no exchange rate for ' + ccy + ' yet. Add it on the Currency page first.' };
+  return { t: { k: 'OPT', side: side, qty: n, px: +px.toFixed(4), id: id, ccy: ccy, fx: fx, mult: 100, name: sym + ' option', desk: '', note: side === 'S' ? 'Option written' : 'Option bought', src: 'typed' }, cash: (side === 'S' ? 1 : -1) * n * 100 * px, ccy: ccy, home: (side === 'S' ? 1 : -1) * n * 100 * px * fx };
+}
+function vIncome() {
+  fundConfig(); fundStale();
+  if (socWaiting()) return socWaitPage('Income');
+  var gate = siteGate('Income'); if (gate) return gate;
+  pxLoad(false);
+  var b = fundData(), can = socCanWrite() && !shared(), st = incState(), base = FUND.cfg.base, prem = 0, optReal = 0, optRows = [];
+  b.rows.forEach(function (r) { var t = r.ev.t; if (t.k !== 'OPT') return; prem += (t.side === 'S' ? 1 : -1) * r.usd; optReal += r.realised; optRows.push(r); });
+  var opts = b.positions.filter(function (p) { return p.meta.k === 'OPT' && Math.abs(p.qty) > 1e-9; }), divs = b.cashRows.filter(function (r) { return r.kind === 'div'; }), held = {}, ever = [];
+  b.positions.forEach(function (p) { if (p.meta.k === 'STK' && Math.abs(p.qty) > 1e-9) held[p.meta.id] = 1; });
+  Object.keys(b.meta).forEach(function (k) { var m = b.meta[k]; if (m.k === 'STK' && ever.indexOf(m.id) < 0) ever.push(m.id); });
+  ever.sort(function (x, y) { return (held[y] ? 1 : 0) - (held[x] ? 1 : 0) || (bareTicker(x) < bareTicker(y) ? -1 : 1); });
+  var h = '<section class="sec"><h2>Dividends and option cash</h2><p class="lede">Money that reaches the fund, or leaves it, without a share being bought or sold: dividends and interest, and the premiums on options. Pretend money, like everything on the desk.</p>' + socBanner(b) + figs([
+    { k: 'Cash', v: fm(b.cash), s: pct(b.nav > 0 ? b.cash / b.nav : 0, 1) + ' of the fund' },
+    { k: 'Dividends and interest', v: fm(b.income, true), c: pnlCls(b.income), s: divs.length + (divs.length === 1 ? ' payment' : ' payments') + ' recorded' },
+    { k: 'Option premiums, net', v: fm(prem, true), c: pnlCls(prem), s: 'received for options sold, less paid for options bought' },
+    { k: 'Made on options', v: fm(optReal, true), c: pnlCls(optReal), s: 'on options that have been closed or have ended' },
+    { k: 'Options open', v: String(opts.length), s: opts.length ? 'settle them below when they end' : 'none at the moment' }]) + '</section>';
+  // dividends
+  h += '<section class="sec" id="inc-div"><h2>Dividends and interest</h2><p class="lede">A dividend is cash a company pays its shareholders. It adds to the fund’s cash and to its profit.</p>';
+  if (can) h += '<div class="controls ticket"><label class="field"><span>Paid by</span><select id="inc-dv-id" data-set="fund.inc.dv.id"><option value="">Interest, or something else</option>' + ever.map(function (id) { return '<option value="' + esc(id) + '"' + (st.dv.id === id ? ' selected' : '') + '>' + esc(bareTicker(id)) + (held[id] ? '' : ' (no longer held)') + '</option>'; }).join('') + '</select></label>' +
+    '<label class="field"><span>Amount, in ' + esc(base) + '</span><input type="number" step="any" min="0" id="inc-dv-amt" data-set="fund.inc.dv.amt" value="' + esc(st.dv.amt) + '"></label>' +
+    '<label class="field wide"><span>Note</span><input type="text" maxlength="100" id="inc-dv-note" data-set="fund.inc.dv.note" value="' + esc(st.dv.note) + '" placeholder="quarterly dividend"></label>' +
+    '<div class="field"><span>&nbsp;</span><button class="btn" data-act="inc-div">Record the payment</button></div></div>';
+  if (divs.length) h += '<div class="tw"><table class="t tight" id="inc-div-table"><thead><tr><th class="l">When</th><th class="l">Entered by</th><th>Amount</th><th class="l">Note</th><th class="l">Record</th></tr></thead><tbody>' + divs.slice(0, 40).map(function (r) {
+    var ev = r.ev; return '<tr><td class="l">' + esc(when(ev.at)) + '</td><td class="name l">' + esc(ev.who) + '</td><td class="' + pnlCls(r.amt) + '">' + fm(r.amt, true) + '</td><td class="txt">' + esc(ev.cash.note) + '</td><td class="l">' + (socMine(ev.by) ? '<button class="btn sm" data-act="fund-rm" data-id="' + esc(ev.rid || '') + '" data-by="' + esc(ev.by || '') + '">Remove</button>' : '') + '</td></tr>';
+  }).join('') + '</tbody></table></div>';
+  else h += '<p class="note">No dividend or interest has been recorded yet.' + (can ? '' : ' The committee records them on its own desk.') + '</p>';
+  h += '<p class="note">When a payment names a holding, it also counts for that holding’s pod. Money paid into the fund or taken out is a different thing and is recorded on the <a href="#fund">Fund</a> page.</p></section>';
+  // options
+  h += '<section class="sec" id="inc-opt"><h2>Options</h2><p class="lede">An option is a contract on 100 shares. Selling one (writing it) brings its premium in as cash straight away; buying one costs the premium. When it ends, it is closed at a price, runs out worthless, or turns into shares at its strike.</p>';
+  if (can) {
+    var o = st.op, rd = incOptRead(b);
+    h += '<div class="controls ticket"><label class="field"><span>Ticker it is on</span><input type="text" maxlength="20" id="inc-op-sym" data-set="fund.inc.op.sym" value="' + esc(o.sym) + '" placeholder="AAPL" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>' +
+      '<div class="field"><span>You</span>' + seg('incside', 'fund.inc.op.side', [['S', 'Sell (write)'], ['B', 'Buy']], o.side === 'B' ? 'B' : 'S') + '</div><div class="field"><span>A</span>' + seg('incright', 'fund.inc.op.right', [['C', 'Call'], ['P', 'Put']], o.right === 'P' ? 'P' : 'C') + '</div>' +
+      '<label class="field"><span>Strike</span><input type="number" step="any" min="0" id="inc-op-k" data-set="fund.inc.op.k" value="' + esc(o.k) + '"></label><label class="field"><span>Runs out on</span><input type="date" id="inc-op-exp" data-set="fund.inc.op.exp" value="' + esc(o.exp) + '"></label>' +
+      '<label class="field"><span>Contracts</span><input type="number" step="1" min="1" id="inc-op-n" data-set="fund.inc.op.n" value="' + esc(o.n) + '"></label><label class="field"><span>Premium, for one share</span><input type="number" step="any" min="0" id="inc-op-px" data-set="fund.inc.op.px" value="' + esc(o.px) + '"></label>' +
+      '<label class="field"><span>In</span><select id="inc-op-ccy" data-set="fund.inc.op.ccy">' + ['USD', 'GBP', 'EUR'].map(function (c) { return '<option' + (o.ccy === c ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select></label>' +
+      '<div class="field"><span>&nbsp;</span><button class="btn" data-act="inc-opt">Record the option</button></div></div>' +
+      '<p class="' + (rd.err ? 'note' : 'note') + '" id="inc-op-line">' + (rd.empty ? 'A call is the right to buy at the strike, a put the right to sell. The premium is quoted for one share, and a contract covers 100.' : (rd.err ? esc(rd.err) : esc(rd.t.id) + ': ' + (rd.cash >= 0 ? 'brings in ' : 'costs ') + '<b>' + esc(local(Math.abs(rd.cash), rd.ccy, 2)) + '</b>' + (rd.ccy !== base ? ', about ' + fm(Math.abs(rd.home)) : '') + '.')) + '</p>';
+  }
+  if (opts.length) h += '<h3>Options the fund has open</h3><div class="tw"><table class="t tight incopt" id="inc-open"><thead><tr><th class="l">Option</th><th class="l">Position</th><th>Premium each</th><th>Runs out</th>' + (can ? '<th class="l">When it ends</th>' : '') + '</tr></thead><tbody>' + opts.map(function (p, i) {
+    var m = p.meta, oi = E.optId(m.id), days = oi ? Math.ceil(E.yearsTo(oi.exp, Date.now()) * 365) : null, long = p.qty > 0;
+    return '<tr><td class="name">' + esc(m.id) + '</td><td class="txt l">' + (long ? 'Bought ' : 'Sold ') + fqty(Math.abs(p.qty)) + '</td><td>' + (p.avgPx === null ? DASH : fpx(m, Math.abs(p.avgPx))) + '</td><td>' + (oi ? esc(fmtDate(oi.exp)) + '<small>' + (days > 0 ? 'in ' + days + (days === 1 ? ' day' : ' days') : 'has run out') + '</small>' : DASH) + '</td>' +
+      (can ? '<td class="txt l incact"><button class="btn sm" data-act="inc-exp" data-id="' + i + '">Ran out worthless</button> <span class="incclose"><input type="number" step="any" min="0" id="inc-px-' + i + '" placeholder="price" aria-label="Closing price for ' + esc(m.id) + '"><button class="btn sm" data-act="inc-close" data-id="' + i + '">Close at this price</button></span>' + (oi ? ' <button class="btn sm" data-act="inc-ex" data-id="' + i + '">' + (long ? 'Exercised' : 'Assigned') + ': ' + ((oi.right === 'C') === long ? 'buy' : 'sell') + ' the shares at ' + qpx(oi.k) + '</button>' : '') + '</td>' : '') + '</tr>';
+  }).join('') + '</tbody></table></div><p class="note">Running out worthless closes the option at nothing: a seller keeps the whole premium and a buyer loses it. Exercised or assigned closes the option and books the 100 shares a contract at the strike.</p>';
+  else h += '<p class="note">The fund has no options open.</p>';
+  if (optRows.length) h += '<h3>Option trades so far</h3><div class="tw"><table class="t tight" id="inc-opt-log"><thead><tr><th class="l">When</th><th class="l">Entered by</th><th class="l">Trade</th><th>Contracts</th><th>Premium</th><th>Cash</th><th>P&amp;L</th><th class="l">Note</th><th class="l">Record</th></tr></thead><tbody>' + optRows.slice(0, 40).map(function (r) {
+    var ev = r.ev, t = ev.t, cash = (t.side === 'S' ? 1 : -1) * r.usd;
+    return '<tr><td class="l">' + esc(when(ev.at)) + '</td><td class="name l">' + esc(ev.who) + '</td><td class="name l">' + (t.side === 'B' ? 'Buy ' : 'Sell ') + esc(t.id) + '</td><td>' + fqty(t.qty) + '</td><td>' + fpx(t, t.px) + '</td><td class="' + pnlCls(cash) + '">' + (Math.abs(cash) > 0 ? fm(cash, true) : DASH) + '</td><td class="' + pnlCls(r.realised) + '">' + (r.realised ? fm(r.realised, true) : DASH) + '</td><td class="txt">' + esc(t.note) + '</td><td class="l">' + (socMine(ev.by) ? '<button class="btn sm" data-act="fund-rm" data-id="' + esc(ev.rid || '') + '" data-by="' + esc(ev.by || '') + '">Remove</button>' : '') + '</td></tr>';
+  }).join('') + '</tbody></table></div>';
+  return h + '<p class="' + (INC.msg && INC.msg.err ? 'err' : 'note') + '" id="inc-msg">' + (INC.msg ? esc(INC.msg.text) : '') + '</p></section>';
+}
+function incAct(act, id) {
+  if (!socCanWrite() || shared()) return;
+  var b = fundData(), st = incState(), done = function (okText) { return function (err) { incSay(err || okText, !!err); fundRepaint(); }; };
+  if (act === 'inc-div') {
+    var a = parseFloat(st.dv.amt); if (!(a > 0)) { incSay('Enter an amount above zero.', true); fundRepaint(); return; }
+    var note = clip((st.dv.id ? bareTicker(st.dv.id) + ' ' : '') + (clip(st.dv.note, 100) || (st.dv.id ? 'dividend' : 'interest')), 140);
+    socWrite([{ cash: { kind: 'div', amt: a, note: note } }], function (err) { if (!err) st.dv = { id: st.dv.id, amt: '', note: '' }; done('Recorded: ' + note + '.')(err); }); return;
+  }
+  if (act === 'inc-opt') {
+    var rd = incOptRead(b); if (rd.empty || rd.err) { incSay(rd.err || 'Fill in the option first.', true); fundRepaint(); return; }
+    socWrite([{ t: rd.t }], function (err) { if (!err) { st.op.k = ''; st.op.px = ''; } done('Recorded: ' + (rd.t.side === 'S' ? 'sold ' : 'bought ') + rd.t.qty + ' ' + rd.t.id + '.')(err); }); return;
+  }
+  var opts = b.positions.filter(function (p) { return p.meta.k === 'OPT' && Math.abs(p.qty) > 1e-9; }), p = opts[+id]; if (!p) return;
+  var m = p.meta, ccy = m.ccy, fx = fxBest(ccy === 'GBX' ? 'GBP' : ccy, b); if (!fx) { incSay('There is no exchange rate for ' + ccy + ' yet.', true); fundRepaint(); return; }
+  var shut = function (px, note) { return { t: { k: 'OPT', side: p.qty > 0 ? 'S' : 'B', qty: Math.abs(p.qty), px: px, id: m.id, ccy: ccy, fx: fx, mult: m.mult, name: m.name || '', desk: '', note: note, src: 'typed' } }; };
+  if (act === 'inc-exp') socWrite([shut(0, 'Ran out worthless')], done(m.id + ' ran out worthless.'));
+  else if (act === 'inc-close') { var el = $('inc-px-' + id), v = el ? parseFloat(el.value) : NaN; if (!(v >= 0)) { incSay('Type the price the option was closed at.', true); fundRepaint(); return; } socWrite([shut(+v.toFixed(4), 'Closed')], done(m.id + ' closed at ' + qpx(v) + '.')); }
+  else if (act === 'inc-ex') {
+    var oi = E.optId(m.id); if (!oi) return;
+    var buy = (oi.right === 'C') === (p.qty > 0), sh = { t: { k: 'STK', side: buy ? 'B' : 'S', qty: Math.abs(p.qty) * m.mult, px: oi.k, id: oi.sym, ccy: ccy, fx: fx, name: '', desk: '', note: (p.qty > 0 ? 'Exercised ' : 'Assigned on ') + m.id, src: 'typed' } };
+    if (!E.fundClean(sh.t, FUND.cfg.base)) { incSay('The shares of ' + oi.sym + ' could not be booked.', true); fundRepaint(); return; }
+    socWrite([shut(0, p.qty > 0 ? 'Exercised' : 'Assigned'), sh], done(m.id + (p.qty > 0 ? ' exercised: ' : ' assigned: ') + (buy ? 'bought ' : 'sold ') + fqty(Math.abs(p.qty) * m.mult) + ' ' + oi.sym + ' at ' + qpx(oi.k) + '.'));
+  }
+}
+
 /* ---------- shared view pieces ---------- */
 function argmax(a) { var b = 0; for (var i = 1; i < a.length; i++) if (a[i] > a[b]) b = i; return b; }
 function figs(items) { return '<div class="figs">' + items.map(function (f) { return '<div class="fig"><div class="k">' + f.k + '</div><div class="v' + (f.c ? ' ' + f.c : '') + '">' + f.v + '</div><div class="s">' + (f.s || '') + '</div></div>'; }).join('') + '</div>'; }
@@ -8421,7 +8730,7 @@ function vGloss() {
 }
 
 /* ---------- render ---------- */
-var VIEWS = { book: vBook, risk: vRisk, sizing: vSizing, performance: vPerf, currency: vCcy, scenarios: vScen, optimizer: vOpt, platform: vPlatform, strategies: vStrats, desk: vDesk, fund: vFund, markets: vMarkets, news: vNews, console: vConsole, log: vLog, frisk: vFrisk, hedge: vHedge, options: vOptions, trade: vTrade, research: vResearch, tasks: vTasks, factors: vFactors, glossary: vGloss };
+var VIEWS = { book: vBook, risk: vRisk, sizing: vSizing, performance: vPerf, currency: vCcy, scenarios: vScen, optimizer: vOpt, platform: vPlatform, strategies: vStrats, desk: vDesk, fund: vFund, markets: vMarkets, news: vNews, console: vConsole, log: vLog, frisk: vFrisk, hedge: vHedge, options: vOptions, trade: vTrade, income: vIncome, research: vResearch, tasks: vTasks, factors: vFactors, glossary: vGloss };
 function renderStatus() {
   var who = S.src === 'manual' ? 'Your own book' : 'Sample book';
   $('status').innerHTML = '<strong>' + who + '</strong><br>' + (FIT ? 'Model fitted to prices to ' + esc(fmtDate(FIT.asOf)) : 'Built-in model estimates') + (SYNC.busy ? ' · syncing' : '');
@@ -8670,6 +8979,10 @@ document.addEventListener('click', function (ev) {
   else if (act === 'data-refresh') dataRefresh();
   else if (/^arc-/.test(act)) arcAct(act);
   else if (/^pod-/.test(act)) podAct(act);
+  else if (act === 'rk-xlsx') riskXlsx();
+  else if (act === 'rk-lim-save') riskLimSave();
+  else if (act === 'rk-bl-clear') { S.fund.rk.bl = { v: {}, c: {} }; save(); fundRepaint(); }
+  else if (/^inc-/.test(act)) incAct(act, id);
   else if (act === 'soc-export') socExport();
   else if (act === 'soc-paste') { var sp = $('soc-paste'); if (sp && sp.value.trim()) socImportText(sp.value); else { socSay('Paste the text of a desk file first.', true); fundRepaint(); } }
   else if (act === 'soc-clear') { if (CONFIRM !== 'soc-clear') { CONFIRM = 'soc-clear'; fundRepaint(); } else { CONFIRM = null; if (SOC.mode !== 'claude') { S.fund.local = []; SOC.ver++; S.fund.cfg = null; save(); socSay('This desk is empty.'); fundRepaint(); } } }
