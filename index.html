@@ -584,6 +584,61 @@ input[type="time"] { font: 500 13px var(--f-mono); }
 .t.heat tr.now th, .t.heat tr.now td.mv { background: var(--ink); color: var(--on-ink); }
 .t.heat td { color: var(--ink); }
 
+/* ---------- the arcade (a hidden corner of the Fund page) ---------- */
+#fund-name { -webkit-user-select: none; user-select: none; }
+.arc-door { all: unset; cursor: pointer; margin-left: 6px; font-size: 12.5px; color: var(--muted); border-bottom: 1px dotted var(--muted); }
+.arc-door:hover { color: var(--ink); } .arc-door:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+.arc { -webkit-user-select: none; user-select: none; --bs: max(230px, min(430px, 100%, calc(100vh - 235px))); --bs: max(230px, min(430px, 100%, calc(100dvh - 235px))); }
+.arc-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; } .arc-top h2 { font: 600 19px/1.2 var(--f-display); margin: 0; }
+.arc-top .arc-out { margin-left: auto; border-color: var(--ink); }
+.arc-foot { margin-top: 14px; }
+.arc-hud { display: flex; align-items: flex-end; gap: 22px; margin: 16px 0 12px; width: var(--bs); max-width: 100%; }
+.arc-n span { display: block; font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.arc-n b { display: block; font: 600 26px/1.15 var(--f-mono); font-variant-numeric: tabular-nums; }
+.arc-b { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+.arc-run { font-size: 12.5px; color: var(--pos); font-weight: 600; }
+.arc-over { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; border-radius: 4px; background: color-mix(in srgb, var(--bg) 84%, transparent); }
+.arc-over[hidden] { display: none; }
+.arc-over b { font: 600 24px/1.2 var(--f-display); } .arc-over span { color: var(--ink-2); }
+.arc-over .btn.sm { border-color: var(--ink); background: var(--bg); }
+.mb, .kb { position: relative; background: var(--well); border: 1px solid var(--rule); border-radius: 4px; aspect-ratio: 1; }
+.mb:focus-visible, .kb:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
+.mb { --gap: 8px; padding: var(--gap); touch-action: none; width: var(--bs); }
+.mbg { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); gap: var(--gap); height: 100%; }
+.mbg i { background: var(--panel); border-radius: 3px; }
+.mtl { position: absolute; inset: var(--gap); pointer-events: none; }
+.tt { position: absolute; left: 0; top: 0; width: calc((100% - 3 * var(--gap)) / 4); height: calc((100% - 3 * var(--gap)) / 4); display: flex; align-items: center; justify-content: center; border-radius: 3px; font: 600 30px/1 var(--f-mono); color: var(--ink); background: color-mix(in srgb, var(--brass) var(--m, 8%), var(--panel)); transition: transform 100ms ease-out; }
+.tt.d3 { font-size: 26px; } .tt.d4 { font-size: 21px; } .tt.d5, .tt.d6 { font-size: 16px; }
+.tt.e1 { --m: 9%; } .tt.e2 { --m: 18%; } .tt.e3 { --m: 29%; } .tt.e4 { --m: 41%; } .tt.e5 { --m: 54%; }
+.tt.e6 { --m: 70%; color: var(--on-ink); } .tt.e7 { --m: 84%; color: var(--on-ink); } .tt.e8 { --m: 100%; color: var(--on-ink); }
+.tt.e9 { background: color-mix(in srgb, var(--c7) 78%, var(--panel)); color: var(--on-ink); } .tt.e10 { background: var(--c7); color: var(--on-ink); }
+.tt.e11, .tt.e12 { background: var(--ink); color: var(--on-ink); box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink); }
+.tt.new { animation: arc-in 140ms ease-out; } .tt.mrg { animation: arc-pop 150ms ease-out; }
+@keyframes arc-in { from { scale: 0.3; opacity: 0; } to { scale: 1; opacity: 1; } }
+@keyframes arc-pop { 50% { scale: 1.12; } }
+.kg { display: grid; grid-template-columns: var(--bs) 124px; gap: 14px; align-items: stretch; }
+.kb { --gap: 3px; width: var(--bs); display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr); gap: var(--gap); padding: 6px; touch-action: manipulation; }
+.kb > i { background: var(--panel); border-radius: 2px; }
+.k1 { --kc: var(--c1); } .k2 { --kc: var(--c2); } .k3 { --kc: var(--c3); } .k4 { --kc: var(--c4); } .k5 { --kc: var(--c5); } .k6 { --kc: var(--c6); } .k7 { --kc: var(--c7); } .k8 { --kc: var(--c8); }
+.kb > i.f, .ks > i.f { background: var(--kc); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.16), inset 0 2px 0 rgba(255, 255, 255, 0.2); }
+.kb > i.gh { background: color-mix(in srgb, var(--kc) 42%, var(--panel)); }
+.kb > i.ghl { box-shadow: inset 0 0 0 2px var(--ink); }
+.kb > i.ghx { box-shadow: inset 0 0 0 2px var(--neg); }
+.kb > i.clr { animation: arc-clr 220ms ease-out forwards; }
+@keyframes arc-clr { 40% { scale: 1.08; filter: brightness(1.5); } to { scale: 0.2; opacity: 0; } }
+.kt { display: grid; grid-template-rows: repeat(3, 1fr); gap: 10px; }
+.kp { appearance: none; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 8px; border: 1px solid var(--rule); border-radius: 4px; background: transparent; cursor: grab; touch-action: none; }
+.kp:hover { background: var(--panel); } .kp.on { border-color: var(--ink); background: var(--panel); box-shadow: inset 0 0 0 1px var(--ink); }
+.kp.no { opacity: 0.38; } .kp.drag .ks { opacity: 0.25; } .kp.empty { border-style: dashed; cursor: default; background: transparent; }
+.ks { display: grid; pointer-events: none; } .ks > i { border-radius: 2px; }
+#arc-drag { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; opacity: 0.92; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25)); }
+@media (max-width: 640px) {
+  .arc.blk { --bs: max(230px, min(100%, calc(100vh - 370px))); --bs: max(230px, min(100%, calc(100dvh - 370px))); }
+  .kg { grid-template-columns: 1fr; gap: 12px; } .kt { grid-template-rows: none; grid-template-columns: repeat(3, 1fr); width: var(--bs); } .kp { min-height: 88px; }
+  .tt { font-size: 24px; } .tt.d3 { font-size: 21px; } .tt.d4 { font-size: 17px; } .tt.d5, .tt.d6 { font-size: 13px; } .arc-hud { gap: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .tt { transition: none; } .tt.new, .tt.mrg, .kb > i.clr { animation: none; } }
+
 </style>
 </head>
 <body>
@@ -2560,6 +2615,7 @@ E.conParse = function (line) {
   if (w === 'go') return rest[0] ? { cmd: 'go', page: rest.join(' ').toLowerCase() } : { cmd: 'err', err: 'Say which page, for example: go fund' };
   if (w === 'ccy') { var c3 = (rest[0] || '').toUpperCase(); return /^[A-Z]{3}$/.test(c3) ? { cmd: 'ccy', ccy: c3 } : { cmd: 'err', err: 'Say which currency: ccy gbp, ccy usd or ccy eur' }; }
   if (w === 'help' || w === 'pos' || w === 'pnl' || w === 'undo' || w === 'clear' || w === 'y' || w === 'n' || w === 'cashlog' || w === 'next') return { cmd: w };
+  if (w === 'arcade' && !rest.length) return { cmd: 'arcade' };
   return { cmd: 'err', err: 'I do not know “' + tk[0] + '”. Type help for the list.' };
 };
 /* Which alerts are due now. `leads` are minutes before the event (0 is the moment itself). One alert per event at most: the nearest warning
@@ -4836,6 +4892,7 @@ function fundStale() { if (FUND.cfgTried && shared() && !FUND.busy && Date.now()
 function socWaiting() { return SOC.wait || (SOC.mode === 'claude' && !SOC.got && !SOC.late) || (SOC.mode === 'local' && FUND.cfgTried && !FUND.cfgDone); }
 function socWaitPage(title) { return '<section class="sec"><h2>' + esc(title) + '</h2><p class="lede">Opening the desk…</p></section>'; }
 function vFund() {
+  if (ARC.on) return vArcade();
   fundConfig(); fundStale();
   if (socWaiting()) return socWaitPage('Fund');
   var gate = siteGate('Fund'); if (gate) return gate;
@@ -4849,7 +4906,7 @@ function vFund() {
   else if (ser && ser.bench) figsList.push({ k: 'vs ' + esc(cfg.bench || 'benchmark'), v: leadTxt(ser.fundRet - ser.benchRet), c: retCls(ser.fundRet - ser.benchRet), s: esc(cfg.bench || 'benchmark') + ' ' + pct(ser.benchRet, 1, true) + ' since ' + esc(fmtDate(new Date(ser.since).toISOString().slice(0, 10))) });
   figsList.push({ k: 'Cash', v: fm(b.cash), s: pct(b.nav > 0 ? b.cash / b.nav : 0, 1) + ' of the fund' },
     { k: 'Invested', v: fm(b.gross), s: b.short ? 'long ' + fm(b.long) + ', short ' + fm(b.short) : b.positions.length + (b.positions.length === 1 ? ' position' : ' positions') });
-  h = '<section class="sec"><h2>' + esc(cfg.name) + '</h2><p class="lede">The society’s paper portfolio. Pretend money: nothing here sends an order anywhere.</p>' + socBanner(b) + figs(figsList) + '</section>';
+  h = '<section class="sec"><h2 id="fund-name">' + esc(cfg.name) + '</h2><p class="lede">The society’s paper portfolio. Pretend money: nothing here sends an order anywhere.' + arcDoor() + '</p>' + socBanner(b) + figs(figsList) + '</section>';
   if (!b.events.length) return h + '<section class="sec"><h2>No trades yet</h2><p class="lede">The fund is all cash. Place the first trade on the <a href="#trade">Trade</a> page, or load a desk file below.</p></section>' + socSettings(b);
   // positions
   h += '<section class="sec"><h2>What the fund holds</h2>';
@@ -6599,6 +6656,7 @@ function conRun(line) {
     var nowc = Date.now(), evs = (b.desk.state.cal || []).map(function (x) { return x.cal; }).filter(function (c) { return !c.none && c.at > nowc - CAL_GRACE; }).slice(0, 6);
     conPut(evs.length ? 'tab' : 'out', evs.length ? conTable([['When', 'What', '']].concat(evs.map(function (c) { return [calDate(c) + (c.day ? '' : ' ' + calTime(c)), c.title, calWhen(c, nowc)]; }))) : 'Nothing is on the calendar.');
   }
+  else if (p.cmd === 'arcade') { conPut('ok', 'This way.'); fundRepaint(); arcOpen(); return; }
   else if (p.cmd === 'go') { var pg = CON_PAGES[p.page]; if (pg) { fundRepaint(); location.hash = '#' + pg; return; } conPut('err', 'There is no page called “' + p.page + '”. Try: fund, markets, news, risk, hedge, options, trade, research, tasks, log.'); }
   else if (p.cmd === 'ccy') { if (viewRate(p.ccy)) { S.fund.view = p.ccy === base ? '' : p.ccy; conPut('ok', p.ccy === base ? 'Money is shown in ' + base + ', the fund’s own currency.' : 'Money is now shown in ' + p.ccy + ' at 1 ' + base + ' = ' + viewRate(p.ccy).toFixed(4) + ' ' + p.ccy + '. Returns are still measured in ' + base + '.'); } else conPut('err', 'There is no exchange rate for ' + p.ccy + ' here.'); }
   done();
@@ -7107,6 +7165,323 @@ function optFind(text) { // a ticker or a name typed into the find box: the shar
   op.ft = ''; op.fpk = ''; op.fbk = ''; OF.msg = null; save(); fundRepaint();
 }
 
+/* ---------- the arcade: a hidden corner of the Fund page. Two small games that have nothing to do with the fund. ----------
+   It opens three ways: five quick clicks on the fund's name, the word "arcade" in the Console, or an old cheat code typed on the
+   Fund page. Once a device has found it, a small link stays on the Fund page until "Hide the arcade again" is pressed.
+   Game state lives here and in this browser's own storage; nothing is written to the desk. */
+var ARC = { on: false, next: false, found: false, game: 'm', m: null, k: null, taps: [], keys: [], drag: null, swipe: null, sel: -1, cur: [3, 3], kb: false, gh: [], flash: null, noClick: false };
+var ARC_KEY = 'orrery.arcade', ARC_CODE = 'ArrowUp,ArrowUp,ArrowDown,ArrowDown,ArrowLeft,ArrowRight,ArrowLeft,ArrowRight,b,a';
+function arcInt(x) { return typeof x === 'number' && isFinite(x) && Math.floor(x) === x; }
+function arcSave() { try { localStorage.setItem(ARC_KEY, JSON.stringify({ v: 1, found: ARC.found, game: ARC.game, m: ARC.m && { tiles: ARC.m.tiles, score: ARC.m.score, best: ARC.m.best, keep: ARC.m.keep }, k: ARC.k && { g: ARC.k.g, tray: ARC.k.tray, score: ARC.k.score, best: ARC.k.best, streak: ARC.k.streak } })); } catch (e) { /* storage is a convenience only */ } }
+function arcLoad() {
+  var x = null; try { x = JSON.parse(localStorage.getItem(ARC_KEY) || 'null'); } catch (e) { x = null; }
+  if (!x || x.v !== 1) return;
+  ARC.found = x.found === true; ARC.game = x.game === 'k' ? 'k' : 'm';
+  ARC.m = mClean(x.m); ARC.k = kClean(x.k);
+}
+function arcScore(v) { return typeof v === 'number' && v >= 0 && v < 1e9 ? Math.floor(v) : 0; }
+
+/* ---- 2048: slide the tiles, equal numbers join ---- */
+function mNew(best) { var M = { tiles: [], nid: 1, score: 0, best: best || 0, over: false, won: false, keep: false, prev: null }; mSpawn(M); mSpawn(M); return M; }
+function mClean(x) { // a saved game is rebuilt field by field, never trusted as it stands
+  if (!x || !Array.isArray(x.tiles) || !x.tiles.length || x.tiles.length > 16) return null;
+  var seen = {}, tiles = [], ok = x.tiles.every(function (t, i) {
+    var e = t && Math.log(t.v) / Math.LN2;
+    if (!t || !arcInt(t.r) || !arcInt(t.c) || t.r < 0 || t.r > 3 || t.c < 0 || t.c > 3 || !(e >= 1 && e <= 17) || Math.abs(e - Math.round(e)) > 1e-9 || seen[t.r * 4 + t.c]) return false;
+    seen[t.r * 4 + t.c] = 1; tiles.push({ id: i + 1, v: Math.pow(2, Math.round(e)), r: t.r, c: t.c }); return true;
+  });
+  if (!ok) return null;
+  var M = { tiles: tiles, nid: tiles.length + 1, score: arcScore(x.score), best: Math.max(arcScore(x.best), arcScore(x.score)), over: false, won: false, keep: x.keep === true, prev: null };
+  M.won = !M.keep && tiles.some(function (t) { return t.v >= 2048; }); M.over = mStuck(M); return M;
+}
+function mAt(M) { var g = []; M.tiles.forEach(function (t) { g[t.r * 4 + t.c] = t; }); return g; }
+function mSpawn(M) {
+  var g = mAt(M), free = [], i; for (i = 0; i < 16; i++) if (!g[i]) free.push(i);
+  if (!free.length) return null;
+  var p = free[Math.floor(Math.random() * free.length)], t = { id: M.nid++, v: Math.random() < 0.9 ? 2 : 4, r: Math.floor(p / 4), c: p % 4 };
+  M.tiles.push(t); return t;
+}
+function mStuck(M) {
+  if (M.tiles.length < 16) return false;
+  var g = mAt(M), r, c, v;
+  for (r = 0; r < 4; r++) for (c = 0; c < 4; c++) { v = g[r * 4 + c].v; if ((c < 3 && g[r * 4 + c + 1].v === v) || (r < 3 && g[r * 4 + 4 + c].v === v)) return false; }
+  return true;
+}
+function mMove(dir) { // 0 left, 1 up, 2 right, 3 down
+  var M = ARC.m; if (!M || M.over || (M.won && !M.keep)) return;
+  var g = mAt(M), snap = { tiles: M.tiles.map(function (t) { return { id: t.id, v: t.v, r: t.r, c: t.c }; }), score: M.score, nid: M.nid }, moved = false, gone = [], merged = [], gain = 0;
+  for (var line = 0; line < 4; line++) {
+    var cells = [], i; for (i = 0; i < 4; i++) { var a = dir < 2 ? i : 3 - i; cells.push(dir % 2 === 0 ? [line, a] : [a, line]); }
+    var keep = [], last = null;
+    cells.forEach(function (rc) {
+      var t = g[rc[0] * 4 + rc[1]]; if (!t) return;
+      if (last && last.v === t.v && merged.indexOf(last) < 0) { last.v *= 2; gain += last.v; merged.push(last); gone.push({ t: t, to: last }); moved = true; }
+      else { keep.push(t); last = t; }
+    });
+    keep.forEach(function (t, n) { var rc = cells[n]; if (t.r !== rc[0] || t.c !== rc[1]) { t.r = rc[0]; t.c = rc[1]; moved = true; } });
+  }
+  if (!moved) return;
+  gone.forEach(function (x) { x.t.r = x.to.r; x.t.c = x.to.c; });
+  M.tiles = M.tiles.filter(function (t) { return !gone.some(function (x) { return x.t === t; }); });
+  M.prev = snap; M.score += gain; if (M.score > M.best) M.best = M.score;
+  var born = mSpawn(M);
+  if (!M.keep && M.tiles.some(function (t) { return t.v >= 2048; })) M.won = true;
+  M.over = mStuck(M);
+  arcSave(); mSync(gone.map(function (x) { return x.t; }), merged, born);
+}
+function mPos(t) { return 'translate(calc(' + t.c + ' * (100% + var(--gap))), calc(' + t.r + ' * (100% + var(--gap))))'; }
+function mCls(v) { return 'tt e' + Math.min(Math.round(Math.log(v) / Math.LN2), 12) + ' d' + String(v).length; }
+function mTile(t, extra) { return '<div class="' + mCls(t.v) + (extra || '') + '" id="tt-' + t.id + '" style="transform:' + mPos(t) + '">' + t.v + '</div>'; }
+function mOver(M) {
+  if (M.won && !M.keep) return '<b>2048.</b><span>Nicely done. Score ' + M.score + '.</span><div><button class="btn sm" data-act="arc-keep">Keep going</button> <button class="btn sm" data-act="arc-new">New game</button></div>';
+  if (M.over) return '<b>No moves left.</b><span>Score ' + M.score + '.</span><div>' + (M.prev ? '<button class="btn sm" data-act="arc-undo">Undo</button> ' : '') + '<button class="btn sm" data-act="arc-new">New game</button></div>';
+  return '';
+}
+function mHud() {
+  var M = ARC.m, s = $('arc-score'), b = $('arc-best'), o = $('m-over'), u = $('m-undo'), ov = mOver(M);
+  if (s) s.textContent = M.score; if (b) b.textContent = M.best; if (u) u.disabled = !M.prev;
+  if (o) { if (ov) { o.innerHTML = ov; o.hidden = false; } else { o.hidden = true; o.innerHTML = ''; } }
+}
+function mSync(gone, merged, born) { // move the tiles that exist, add the new one, and let the joined ones change once the slide has landed
+  var lay = $('m-tiles'); if (!lay) return arcPaint();
+  ARC.m.tiles.forEach(function (t) {
+    var el = $('tt-' + t.id);
+    if (!el) { if (t !== born) lay.insertAdjacentHTML('beforeend', mTile(t)); return; }
+    el.style.transform = mPos(t);
+  });
+  gone.forEach(function (t) { var el = $('tt-' + t.id); if (el) { el.style.transform = mPos(t); el.id = ''; setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 110); } });
+  setTimeout(function () {
+    var l2 = $('m-tiles'); if (!l2 || ARC.game !== 'm') return;
+    merged.forEach(function (t) { var el = $('tt-' + t.id); if (el && ARC.m.tiles.indexOf(t) >= 0) { el.textContent = t.v; el.className = mCls(t.v) + ' mrg'; } });
+    if (born && ARC.m.tiles.indexOf(born) >= 0 && !$('tt-' + born.id)) l2.insertAdjacentHTML('beforeend', mTile(born, ' new'));
+  }, 100);
+  mHud();
+}
+function mHtml() {
+  var M = ARC.m, bg = '', i, ov = mOver(M); for (i = 0; i < 16; i++) bg += '<i></i>';
+  return arcHud(M.score, M.best, '<button class="btn sm" id="m-undo" data-act="arc-undo"' + (M.prev ? '' : ' disabled') + '>Undo</button>') +
+    '<div class="mb" id="m-board" tabindex="0" role="group" aria-label="The 2048 board. Arrow keys slide the tiles."><div class="mbg">' + bg + '</div><div class="mtl" id="m-tiles">' + M.tiles.map(function (t) { return mTile(t); }).join('') + '</div>' +
+    '<div class="arc-over" id="m-over"' + (ov ? '' : ' hidden') + '>' + ov + '</div></div>' +
+    '<p class="note">Arrow keys or W A S D, or swipe. Two tiles with the same number join into one. Get to 2048.</p>';
+}
+
+/* ---- Blocks: fit the pieces onto the board; a full row or column clears ---- */
+var K_SHAPES = [], K_WT = 0;
+function kRot(rows) { var out = [], c, r, s; for (c = 0; c < rows[0].length; c++) { s = ''; for (r = rows.length - 1; r >= 0; r--) s += rows[r].charAt(c); out.push(s); } return out; }
+[[['#'], 1, 2], [['##'], 2, 3], [['###'], 3, 4], [['####'], 4, 3], [['#####'], 5, 2], [['##', '##'], 6, 4], [['###', '###', '###'], 7, 2], [['###', '###'], 8, 2.5], [['#.', '##'], 2, 4], [['#..', '###'], 3, 3], [['..#', '###'], 4, 3], [['###', '.#.'], 5, 3], [['.##', '##.'], 6, 2], [['##.', '.##'], 7, 2], [['#..', '#..', '###'], 1, 2]].forEach(function (b) {
+  var rows = b[0], seen = {}, list = [], n;
+  for (n = 0; n < 4; n++) { if (!seen[rows.join('/')]) { seen[rows.join('/')] = 1; list.push(rows); } rows = kRot(rows); }
+  list.forEach(function (rw) {
+    var cells = []; rw.forEach(function (ln, r) { for (var c = 0; c < ln.length; c++) if (ln.charAt(c) === '#') cells.push([r, c]); });
+    K_SHAPES.push({ cells: cells, h: rw.length, w: rw[0].length, col: b[1], wt: b[2] / list.length }); K_WT += b[2] / list.length;
+  });
+});
+function kFits(g, s, r, c) { if (r < 0 || c < 0 || r + s.h > 8 || c + s.w > 8) return false; for (var i = 0; i < s.cells.length; i++) if (g[(r + s.cells[i][0]) * 8 + c + s.cells[i][1]]) return false; return true; }
+function kAny(g, s) { for (var r = 0; r + s.h <= 8; r++) for (var c = 0; c + s.w <= 8; c++) if (kFits(g, s, r, c)) return true; return false; }
+function kPick() { var x = Math.random() * K_WT, i = 0; while (i < K_SHAPES.length - 1 && (x -= K_SHAPES[i].wt) > 0) i++; return i; }
+function kDeal(K) { for (var n = 0; n < 40; n++) { K.tray = [kPick(), kPick(), kPick()]; if (K.tray.some(function (si) { return kAny(K.g, K_SHAPES[si]); })) return; } }
+function kStuck(K) { return !K.tray.some(function (si) { return si >= 0 && kAny(K.g, K_SHAPES[si]); }); }
+function kNew(best) { var K = { g: [], tray: [], score: 0, best: best || 0, over: false, streak: 0 }; for (var i = 0; i < 64; i++) K.g.push(0); kDeal(K); return K; }
+function kClean(x) {
+  if (!x || !Array.isArray(x.g) || x.g.length !== 64 || !Array.isArray(x.tray) || x.tray.length !== 3) return null;
+  if (!x.g.every(function (v) { return arcInt(v) && v >= 0 && v <= 8; }) || !x.tray.every(function (v) { return arcInt(v) && v >= -1 && v < K_SHAPES.length; })) return null;
+  var K = { g: x.g.slice(), tray: x.tray.slice(), score: arcScore(x.score), best: Math.max(arcScore(x.best), arcScore(x.score)), over: false, streak: Math.min(arcScore(x.streak), 99) };
+  if (K.tray.every(function (v) { return v < 0; })) kDeal(K);
+  K.over = kStuck(K); return K;
+}
+function kLines(g) { // the cells of every full row and column
+  var out = {}, n = 0, j, q, fr, fc;
+  for (j = 0; j < 8; j++) {
+    fr = true; fc = true; for (q = 0; q < 8; q++) { if (!g[j * 8 + q]) fr = false; if (!g[q * 8 + j]) fc = false; }
+    if (fr) { n++; for (q = 0; q < 8; q++) out[j * 8 + q] = 1; }
+    if (fc) { n++; for (q = 0; q < 8; q++) out[q * 8 + j] = 1; }
+  }
+  return { cells: out, n: n };
+}
+function kPlace(i, r, c) {
+  var K = ARC.k, si = K ? K.tray[i] : -1; if (!K || K.over || !(si >= 0)) return false;
+  var s = K_SHAPES[si]; if (!kFits(K.g, s, r, c)) return false;
+  s.cells.forEach(function (x) { K.g[(r + x[0]) * 8 + c + x[1]] = s.col; });
+  K.tray[i] = -1; K.score += s.cells.length; ARC.sel = -1; ARC.kb = false; ARC.gh = [];
+  var L = kLines(K.g), fl = null;
+  if (L.n) {
+    K.streak++; K.score += 10 * L.n * L.n + 10 * (K.streak - 1); fl = {};
+    Object.keys(L.cells).forEach(function (q) { fl[q] = K.g[q]; K.g[q] = 0; });
+    if (K.g.every(function (v) { return !v; })) K.score += 100; // the whole board cleared
+  } else K.streak = 0;
+  if (K.tray.every(function (v) { return v < 0; })) kDeal(K);
+  K.over = kStuck(K); if (K.score > K.best) K.best = K.score;
+  arcSave(); ARC.flash = fl; arcPaint();
+  if (fl) setTimeout(function () { if (ARC.flash !== fl) return; ARC.flash = null; Object.keys(fl).forEach(function (q) { var el = $('kc-' + q); if (el && ARC.game === 'k') el.className = kCls(+q); }); }, 220);
+  return true;
+}
+function kCls(i) { var f = ARC.flash && ARC.flash[i], v = ARC.k.g[i]; return f ? 'f clr k' + f : (v ? 'f k' + v : ''); }
+function kShape(s, ps, gap) {
+  var h = '<span class="ks" style="grid-template-columns:repeat(' + s.w + ',' + ps + 'px);grid-auto-rows:' + ps + 'px;gap:' + gap + 'px">', on = {}, r, c;
+  s.cells.forEach(function (x) { on[x[0] * 8 + x[1]] = 1; });
+  for (r = 0; r < s.h; r++) for (c = 0; c < s.w; c++) h += on[r * 8 + c] ? '<i class="f k' + s.col + '"></i>' : '<i></i>';
+  return h + '</span>';
+}
+function kHtml() {
+  var K = ARC.k, h = '', i;
+  for (i = 0; i < 64; i++) h += '<i id="kc-' + i + '" class="' + kCls(i) + '"></i>';
+  var tray = K.tray.map(function (si, n) {
+    if (!(si >= 0)) return '<span class="kp empty" aria-hidden="true"></span>';
+    var s = K_SHAPES[si], fits = kAny(K.g, s);
+    return '<button type="button" class="kp' + (ARC.sel === n ? ' on' : '') + (fits ? '' : ' no') + '" data-kp="' + n + '" aria-pressed="' + (ARC.sel === n) + '" aria-label="Piece ' + (n + 1) + ', ' + s.cells.length + (s.cells.length === 1 ? ' square' : ' squares') + (fits ? '' : ', does not fit anywhere now') + '">' + kShape(s, s.w > 4 || s.h > 4 ? 13 : 17, 2) + '</button>';
+  }).join('');
+  return arcHud(K.score, K.best, K.streak > 1 ? '<span class="arc-run">' + K.streak + ' clears in a row</span>' : '') +
+    '<div class="kg"><div class="kb" id="k-board" tabindex="0" role="group" aria-label="The board, eight squares by eight.">' + h + '<div class="arc-over" id="k-over"' + (K.over ? '' : ' hidden') + '>' + (K.over ? '<b>No piece fits.</b><span>Score ' + K.score + '.</span><div><button class="btn sm" data-act="arc-new">New game</button></div>' : '') + '</div></div>' +
+    '<div class="kt" id="k-tray">' + tray + '</div></div>' +
+    '<p class="note">Drag a piece onto the board, or tap a piece and then tap where it goes. A full row or column clears, and several at once score more. Keys: 1 to 3 pick a piece, the arrows move it, Enter puts it down.</p>';
+}
+function kGhostClear() { ARC.gh.forEach(function (i) { var el = $('kc-' + i); if (el) el.className = kCls(i); }); ARC.gh = []; }
+function kGhost(si, r, c) { // show where a piece would land: its own colour if it fits (with the lines it would clear marked), red if it does not
+  kGhostClear(); var K = ARC.k, s = K_SHAPES[si]; if (!s || r < 0 || c < 0 || r + s.h > 8 || c + s.w > 8) return false;
+  var ok = kFits(K.g, s, r, c), full = {};
+  if (ok) { var g2 = K.g.slice(); s.cells.forEach(function (x) { g2[(r + x[0]) * 8 + c + x[1]] = s.col; }); full = kLines(g2).cells; }
+  s.cells.forEach(function (x) { var i = (r + x[0]) * 8 + c + x[1], el = $('kc-' + i); if (el) { el.className = ok ? 'gh k' + s.col + (full[i] ? ' ghl' : '') : (kCls(i) + ' ghx'); ARC.gh.push(i); } });
+  Object.keys(full).forEach(function (q) { var i = +q, el = $('kc-' + i); if (el && ARC.gh.indexOf(i) < 0) { el.className = kCls(i) + ' ghl'; ARC.gh.push(i); } });
+  return ok;
+}
+function kAnchor(s, r, c) { return [Math.max(0, Math.min(8 - s.h, r - Math.floor((s.h - 1) / 2))), Math.max(0, Math.min(8 - s.w, c - Math.floor((s.w - 1) / 2)))]; }
+function kSelect(i, byKey) {
+  var K = ARC.k; if (!K || K.over || !(K.tray[i] >= 0)) return;
+  ARC.sel = ARC.sel === i ? -1 : i; ARC.kb = !!byKey && ARC.sel >= 0;
+  if (ARC.sel >= 0) { var s = K_SHAPES[K.tray[i]]; ARC.cur = [Math.max(0, Math.min(8 - s.h, ARC.cur[0])), Math.max(0, Math.min(8 - s.w, ARC.cur[1]))]; }
+  arcPaint('k-board'); if (ARC.kb) kGhost(K.tray[ARC.sel], ARC.cur[0], ARC.cur[1]);
+}
+function kDragStart(d) {
+  var K = ARC.k, s = K_SHAPES[K.tray[d.i]], c0 = $('kc-0'), b = $('k-board'); if (!s || !c0 || !b) { ARC.drag = null; return false; }
+  var el = document.createElement('div'); d.cs = c0.getBoundingClientRect().width; d.gap = parseFloat(getComputedStyle(b).columnGap) || 3;
+  el.id = 'arc-drag'; el.innerHTML = kShape(s, d.cs, d.gap); document.body.appendChild(el);
+  d.el = el; d.w = s.w * d.cs + (s.w - 1) * d.gap; d.h = s.h * d.cs + (s.h - 1) * d.gap;
+  var kp = document.querySelector('[data-kp="' + d.i + '"]'); if (kp) kp.classList.add('drag');
+  if (ARC.sel >= 0) { ARC.sel = -1; ARC.kb = false; var on = document.querySelector('.kp.on'); if (on) on.classList.remove('on'); }
+  return true;
+}
+function kDragMove(d, x, y) { // the piece rides above a finger so the hand does not hide it; under a mouse it sits on the pointer
+  var left = x - d.w / 2, top = y - d.h / 2 - (d.touch ? d.h / 2 + 36 : 0), c0 = $('kc-0');
+  d.el.style.transform = 'translate(' + left.toFixed(1) + 'px,' + top.toFixed(1) + 'px)';
+  if (!c0) { d.at = null; return; }
+  var o = c0.getBoundingClientRect(), step = d.cs + d.gap, c = Math.round((left - o.left) / step), r = Math.round((top - o.top) / step);
+  d.at = kGhost(ARC.k.tray[d.i], r, c) ? [r, c] : null;
+}
+function arcDragEnd(drop) {
+  var d = ARC.drag; ARC.drag = null; if (!d) return;
+  if (d.el && d.el.parentNode) d.el.parentNode.removeChild(d.el);
+  if (ARC.game === 'k' && ARC.k) kGhostClear();
+  if (!d.moved) return;
+  ARC.noClick = true;
+  if (!(drop && d.at && kPlace(d.i, d.at[0], d.at[1]))) { var kp = document.querySelector('[data-kp="' + d.i + '"]'); if (kp) kp.classList.remove('drag'); }
+}
+
+/* ---- the page ---- */
+function arcHud(score, best, extra) { return '<div class="arc-hud"><div class="arc-n"><span>Score</span><b id="arc-score">' + score + '</b></div><div class="arc-n"><span>Best</span><b id="arc-best">' + best + '</b></div><div class="arc-b">' + (extra || '') + '<button class="btn sm" data-act="arc-new">New game</button></div></div>'; }
+function arcGame() { if (!ARC.m) ARC.m = mNew(0); if (!ARC.k) ARC.k = kNew(0); return ARC.game === 'k' ? kHtml() : mHtml(); }
+function arcPaint(focus) {
+  var root = $('arc-root'); if (!root) return;
+  var a = document.activeElement, fid = focus || (a && (a.id === 'k-board' || a.id === 'm-board') ? a.id : '');
+  var sec = $('arc'); if (sec) sec.classList.toggle('blk', ARC.game === 'k');
+  ARC.gh = []; root.innerHTML = arcGame();
+  if (fid && $(fid)) { try { $(fid).focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+}
+function vArcade() {
+  return '<section class="sec arc' + (ARC.game === 'k' ? ' blk' : '') + '" id="arc"><div class="arc-top"><h2>Arcade</h2><span class="seg" role="radiogroup" aria-label="Game">' + [['m', '2048'], ['k', 'Blocks']].map(function (o, i) { return '<label><input type="radio" name="arcg" id="arcg-' + i + '" data-arc="game" value="' + o[0] + '"' + (ARC.game === o[0] ? ' checked' : '') + '><span>' + o[1] + '</span></label>'; }).join('') + '</span>' +
+    '<button class="btn sm arc-out" data-act="arc-back">Back to the fund</button></div>' +
+    '<div id="arc-root" class="arc-root">' + arcGame() + '</div>' +
+    '<p class="note arc-foot">Off the books: nothing here touches the fund, and Esc takes you straight back to it. <button type="button" class="arc-door" data-act="arc-hide">Hide the arcade again</button></p></section>';
+}
+function arcDoor() { return ARC.found ? ' <button type="button" class="arc-door" data-act="arc-open">Arcade</button>' : ''; }
+function arcHolds() { return S.view === 'fund' && ARC.on && !!$('arc-root'); } // the arcade paints itself; a background repaint of the Fund page leaves it alone
+function arcOpen() {
+  ARC.found = true; ARC.keys = []; ARC.taps = []; arcSave();
+  if (S.view === 'fund') { ARC.on = true; render(); arcFocus(); arcTop(); }
+  else { ARC.next = true; location.hash = '#fund'; }
+}
+function arcTop() { var el = $('arc'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); } // bring the board and the pieces onto one screen
+function arcFocus() { var b = $(ARC.game === 'k' ? 'k-board' : 'm-board'); if (b) { try { b.focus({ preventScroll: true }); } catch (e) { /* ignore */ } } }
+function arcClose() { ARC.on = false; arcDragEnd(false); ARC.sel = -1; ARC.kb = false; ARC.flash = null; render(); }
+function arcAct(act) {
+  if (act === 'arc-open') return arcOpen();
+  if (act === 'arc-back') return arcClose();
+  if (act === 'arc-hide') { ARC.found = false; arcSave(); return arcClose(); }
+  var M = ARC.m;
+  if (act === 'arc-new') { if (ARC.game === 'k') { ARC.k = kNew(ARC.k ? ARC.k.best : 0); ARC.sel = -1; ARC.kb = false; ARC.flash = null; } else ARC.m = mNew(M ? M.best : 0); }
+  else if (act === 'arc-undo' && M && M.prev) { M.tiles = M.prev.tiles; M.score = M.prev.score; M.nid = M.prev.nid; M.prev = null; M.over = false; M.won = !M.keep && M.tiles.some(function (t) { return t.v >= 2048; }); }
+  else if (act === 'arc-keep' && M) { M.keep = true; M.won = false; }
+  else return;
+  arcSave(); arcPaint(ARC.game === 'k' ? 'k-board' : 'm-board');
+}
+arcLoad();
+window.addEventListener('hashchange', function () { ARC.on = ARC.next && (location.hash || '').slice(1) === 'fund'; ARC.next = false; arcDragEnd(false); ARC.sel = -1; ARC.kb = false; if (ARC.on) setTimeout(function () { arcFocus(); arcTop(); }, 0); }); // registered ahead of the router, so the Fund tab always opens as the fund unless the arcade was asked for
+document.addEventListener('change', function (ev) { var t = ev.target; if (t && t.getAttribute && t.getAttribute('data-arc') === 'game') { ARC.game = t.value === 'k' ? 'k' : 'm'; ARC.sel = -1; ARC.kb = false; arcSave(); arcPaint(ARC.game === 'k' ? 'k-board' : 'm-board'); } });
+document.addEventListener('click', function (ev) {
+  var t = ev.target; if (!t || !t.closest) return;
+  if (!ARC.on) {
+    if (S.view === 'fund' && t.closest('#fund-name')) { var now = Date.now(); ARC.taps = ARC.taps.filter(function (x) { return now - x < 2500; }); ARC.taps.push(now); if (ARC.taps.length >= 5) arcOpen(); }
+    return;
+  }
+  if (S.view !== 'fund') return;
+  if (t.closest('#tabs a[href="#fund"]')) return arcClose(); // the Fund tab itself always leads back to the fund
+  if (ARC.game !== 'k') return;
+  var kp = t.closest('[data-kp]'), cell = t.closest('#k-board > i');
+  if (kp) { if (ARC.noClick) { ARC.noClick = false; return; } kSelect(+kp.getAttribute('data-kp'), ev.detail === 0); }
+  else if (cell && ARC.sel >= 0) {
+    var i = +cell.id.slice(3), s = K_SHAPES[ARC.k.tray[ARC.sel]], at = s ? kAnchor(s, Math.floor(i / 8), i % 8) : null, sel = ARC.sel;
+    if (at && !kPlace(sel, at[0], at[1])) { kGhost(ARC.k.tray[sel], at[0], at[1]); setTimeout(function () { if (ARC.on && ARC.game === 'k' && !ARC.drag) kGhostClear(); }, 380); }
+  }
+});
+document.addEventListener('pointerdown', function (ev) {
+  if (!ARC.on || S.view !== 'fund' || !ev.target.closest || (ev.pointerType === 'mouse' && ev.button !== 0)) return;
+  ARC.noClick = false;
+  var kp = ev.target.closest('[data-kp]');
+  if (kp && ARC.game === 'k' && ARC.k && !ARC.k.over) { ARC.drag = { i: +kp.getAttribute('data-kp'), x0: ev.clientX, y0: ev.clientY, moved: false, touch: ev.pointerType !== 'mouse', pid: ev.pointerId, at: null }; return; }
+  if (ARC.game === 'm' && ev.target.closest('#m-board') && !ev.target.closest('button')) ARC.swipe = { x: ev.clientX, y: ev.clientY, pid: ev.pointerId };
+});
+document.addEventListener('pointermove', function (ev) {
+  var d = ARC.drag;
+  if (d) {
+    if (ev.pointerId !== d.pid) return;
+    if (!d.moved) { if (Math.abs(ev.clientX - d.x0) + Math.abs(ev.clientY - d.y0) < 7) return; if (!kDragStart(d)) return; d.moved = true; }
+    kDragMove(d, ev.clientX, ev.clientY); return;
+  }
+  if (ARC.on && ARC.game === 'k' && ARC.sel >= 0 && !ARC.kb && ev.pointerType === 'mouse' && ARC.k && ev.target.closest) { // a picked-up piece follows the mouse over the board
+    var cell = ev.target.closest('#k-board > i'), s = K_SHAPES[ARC.k.tray[ARC.sel]];
+    if (cell && s) { var i = +cell.id.slice(3), at = kAnchor(s, Math.floor(i / 8), i % 8); kGhost(ARC.k.tray[ARC.sel], at[0], at[1]); } else if (ARC.gh.length) kGhostClear();
+  }
+});
+document.addEventListener('pointerup', function (ev) {
+  if (ARC.drag && ev.pointerId === ARC.drag.pid) { arcDragEnd(true); return; }
+  var sw = ARC.swipe; ARC.swipe = null;
+  if (sw && ev.pointerId === sw.pid && ARC.on && ARC.game === 'm') { var dx = ev.clientX - sw.x, dy = ev.clientY - sw.y; if (Math.max(Math.abs(dx), Math.abs(dy)) >= 24) mMove(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 0 : 2) : (dy < 0 ? 1 : 3)); }
+});
+document.addEventListener('pointercancel', function () { arcDragEnd(false); ARC.swipe = null; });
+document.addEventListener('keydown', function (ev) {
+  if (ev.altKey || ev.ctrlKey || ev.metaKey || S.view !== 'fund') return;
+  var key = ev.key || '', t = ev.target;
+  if (!ARC.on) { // the cheat code, typed on the Fund page while not in a box
+    if (typing()) return;
+    ARC.keys.push(key.length === 1 ? key.toLowerCase() : key); if (ARC.keys.length > 10) ARC.keys.shift();
+    if (ARC.keys.join(',') === ARC_CODE) arcOpen();
+    return;
+  }
+  if (key === 'Escape') return arcClose();
+  var dir = { ArrowLeft: 0, ArrowUp: 1, ArrowRight: 2, ArrowDown: 3, a: 0, w: 1, d: 2, s: 3 }[key.length === 1 ? key.toLowerCase() : key];
+  if (ARC.game === 'm') { if (dir !== undefined) { ev.preventDefault(); mMove(dir); } return; }
+  var K = ARC.k; if (!K || K.over) return;
+  if (key === '1' || key === '2' || key === '3') { ev.preventDefault(); if (ARC.sel !== +key - 1 || !ARC.kb) { ARC.sel = -1; kSelect(+key - 1, true); } return; }
+  if (ARC.sel < 0) return;
+  var s = K_SHAPES[K.tray[ARC.sel]]; if (!s) return;
+  if (dir !== undefined) {
+    ev.preventDefault(); ARC.kb = true;
+    ARC.cur = [Math.max(0, Math.min(8 - s.h, ARC.cur[0] + (dir === 1 ? -1 : (dir === 3 ? 1 : 0)))), Math.max(0, Math.min(8 - s.w, ARC.cur[1] + (dir === 0 ? -1 : (dir === 2 ? 1 : 0))))];
+    kGhost(K.tray[ARC.sel], ARC.cur[0], ARC.cur[1]);
+  } else if ((key === 'Enter' || key === ' ') && !(t && t.closest && t.closest('button,a,input,label,select'))) {
+    ev.preventDefault(); if (ARC.kb) kPlace(ARC.sel, ARC.cur[0], ARC.cur[1]);
+  }
+});
+
 /* ---------- shared view pieces ---------- */
 function argmax(a) { var b = 0; for (var i = 1; i < a.length; i++) if (a[i] > a[b]) b = i; return b; }
 function figs(items) { return '<div class="figs">' + items.map(function (f) { return '<div class="fig"><div class="k">' + f.k + '</div><div class="v' + (f.c ? ' ' + f.c : '') + '">' + f.v + '</div><div class="s">' + (f.s || '') + '</div></div>'; }).join('') + '</div>'; }
@@ -7475,6 +7850,7 @@ var PENDING = false, CONFIRM = null, MISSED = {}, SEQ = 0;
 function typing() { var a = document.activeElement; return !!(a && $('view').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); }
 function renderIdle() { if (typing()) PENDING = true; else render(); }
 function render() {
+  if (arcHolds()) { PENDING = false; return; }
   PENDING = false; TS = {};
   var links = $('tabs').querySelectorAll('a');
   for (var i = 0; i < links.length; i++) { if (links[i].getAttribute('href') === '#' + S.view) links[i].setAttribute('aria-current', 'page'); else links[i].removeAttribute('aria-current'); }
@@ -7712,6 +8088,7 @@ document.addEventListener('click', function (ev) {
   else if (act === 'cfg-save') cfgSave();
   else if (act === 'site-lock') siteLock();
   else if (act === 'data-refresh') dataRefresh();
+  else if (/^arc-/.test(act)) arcAct(act);
   else if (act === 'soc-export') socExport();
   else if (act === 'soc-paste') { var sp = $('soc-paste'); if (sp && sp.value.trim()) socImportText(sp.value); else { socSay('Paste the text of a desk file first.', true); fundRepaint(); } }
   else if (act === 'soc-clear') { if (CONFIRM !== 'soc-clear') { CONFIRM = 'soc-clear'; fundRepaint(); } else { CONFIRM = null; if (SOC.mode !== 'claude') { S.fund.local = []; SOC.ver++; S.fund.cfg = null; save(); socSay('This desk is empty.'); fundRepaint(); } } }
