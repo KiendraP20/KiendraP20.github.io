@@ -685,6 +685,17 @@ input[type="time"] { font: 500 13px var(--f-mono); }
 #rk-model h3 { margin-top: 18px; }
 @media (max-width: 560px) { .rkeq p { grid-template-columns: 16px 1fr; } .rkeq span { grid-column: 2; } }
 
+.t.strat tr.fam td { background: var(--panel); border-top: 1px solid var(--ink); font-weight: 600; } .t.strat tr.fam td small { display: block; font-weight: 400; color: var(--ink-2); white-space: normal; }
+.t.strat input[type=number] { width: 76px; } .t.strat td small { display: block; color: var(--muted); font-weight: 400; }
+.t.strat .swhy { display: block; width: 100%; min-width: 330px; margin-top: 4px; font-size: 12.5px; padding: 3px 6px; text-align: left; }
+.t.strat .swhyv { white-space: normal; min-width: 160px; max-width: 280px; color: var(--ink-2); }
+.sst.on { color: var(--pos); } .sst.tilt { color: var(--brass); font-weight: 600; } .sst.out { color: var(--neg); font-weight: 700; } .sst.none, .sst.unknown { color: var(--muted); }
+.sband { position: relative; display: block; width: 150px; height: 8px; margin: 6px 0 2px; background: var(--well); border-radius: 2px; }
+.sband .rng { position: absolute; left: 25%; width: 50%; top: 0; bottom: 0; background: color-mix(in oklab, var(--brass) 30%, var(--well)); }
+.sband .tgt { position: absolute; left: calc(50% - 1px); width: 2px; top: -2px; bottom: -2px; background: var(--ink-2); }
+.sband .now { position: absolute; width: 8px; height: 8px; top: 0; margin-left: -4px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--bg); }
+.sband.out .now { background: var(--neg); }
+
 </style>
 </head>
 <body>
@@ -2506,7 +2517,27 @@ E.cfgClean = function (o) {
   if (o.riskLimits && typeof o.riskLimits === 'object' && !Array.isArray(o.riskLimits)) { var rl = {}; ['var1', 'beta', 'factor', 'var', 'vol', 'pos', 'share', 'sector', 'cash'].forEach(function (k) { if (okNum(o.riskLimits[k], 0, 1000)) rl[k] = o.riskLimits[k]; }); c.riskLimits = rl; } // the fund's risk limits, each in %
   if (okNum(o.podSplit, 0, 100)) c.podSplit = o.podSplit; // the SAA pod's share of the fund's money, in %; the TAA pod has the rest
   if (Array.isArray(o.saaTargets)) c.saaTargets = o.saaTargets.slice(0, 40).map(function (x) { return x && typeof x === 'object' && txt(x.s, 40) && okNum(x.w, 0, 100) ? { s: txt(x.s, 40), w: x.w } : null; }).filter(Boolean); // the SAA pod's target weights by sector, in % of the pod
+  if (o.saaPolicy && typeof o.saaPolicy === 'object' && !Array.isArray(o.saaPolicy)) { // the fund's plan: a target for each exposure or weight, how far a tactical shift may take it, and why it is where it is
+    var pol = {}, pn = 0;
+    Object.keys(o.saaPolicy).forEach(function (k) {
+      var x = o.saaPolicy[k]; if (pn >= 60 || !/^(F:[A-Z0-9_]{1,14}|W:[^\x00-\x1f<>`]{1,40}|CASH|VOL)$/.test(k) || !x || typeof x !== 'object' || !okNum(x.t, -1000, 1000)) return;
+      var e = { t: x.t }; if (okNum(x.r, 0, 1000)) e.r = x.r; if (txt(x.n, 140)) e.n = txt(x.n, 140); pol[k] = e; pn++;
+    });
+    c.saaPolicy = pol;
+  }
   return Object.keys(c).length ? c : null;
+};
+/* One line of the plan read against where the fund stands. now, target and range are in the same unit; tol is how close counts as on target; step is the precision the figures are shown to.
+   status: 'none' no target, 'unknown' nothing to measure, 'on' on target, 'tilt' a tactical shift inside the range (or with no range set), 'out' beyond the range. */
+E.policyRead = function (now, target, range, tol, step) {
+  function isN(v) { return typeof v === 'number' && isFinite(v); }
+  var t = isN(target) ? target : null, r = isN(range) && range >= 0 ? range : null, n = isN(now) ? now : null;
+  if (t === null) return { target: null, range: r, now: n, shift: null, lo: null, hi: null, status: 'none', used: null };
+  var lo = r === null ? null : t - r, hi = r === null ? null : t + r;
+  if (n === null) return { target: t, range: r, now: null, shift: null, lo: lo, hi: hi, status: 'unknown', used: null };
+  var sh = n - t, a = Math.abs(sh); if (step > 0) a = Math.round(a / step) * step; // judged at the precision the figures are shown to, so a shift shown as 0.10 is inside a range of 0.10
+  var st = a <= (tol || 0) + 1e-9 ? 'on' : (r === null || a <= r + 1e-9 ? 'tilt' : 'out');
+  return { target: t, range: r, now: n, shift: sh, lo: lo, hi: hi, status: st, used: r !== null && r > 0 ? a / r : null }; // used: how much of the range the shift takes up
 };
 /* One stored record, whatever its kind, checked. base is needed to judge trades. Returns null when it fails. */
 E.deskRecord = function (x, base) {
@@ -4952,7 +4983,7 @@ function socAll() {
   var imp = E.deskImport({ records: socRaw() }, FUND.file.base || 'USD') || { records: [], base: FUND.file.base || 'USD', dropped: 0 };
   var st = E.deskState(imp.records), cfg = Object.assign({}, FUND0, FUND.file);
   if (shared()) cfg.base = FUND.file.base || 'USD'; // the public ledger takes its settings from the site's file alone
-  else { ['name', 'capital', 'desks', 'bench', 'benchTicker', 'feed', 'salt', 'check', 'cpi', 'cpiAsOf', 'podSplit', 'saaTargets', 'riskLimits'].forEach(function (k) { if (st.cfg[k] !== undefined) cfg[k] = st.cfg[k]; }); cfg.base = imp.base; }
+  else { ['name', 'capital', 'desks', 'bench', 'benchTicker', 'feed', 'salt', 'check', 'cpi', 'cpiAsOf', 'podSplit', 'saaTargets', 'riskLimits', 'saaPolicy'].forEach(function (k) { if (st.cfg[k] !== undefined) cfg[k] = st.cfg[k]; }); cfg.base = imp.base; }
   FUND.cfg = cfg;
   return (SOC.cache = { key: key, records: imp.records, state: st, dropped: imp.dropped });
 }
@@ -5359,7 +5390,7 @@ function vFund() {
         (cfg.bench ? '<label class="field"><span>' + esc(cfg.bench) + ' level</span><input type="number" step="any" min="0" id="fm-bench" placeholder="' + (b.bench.length ? esc(String(b.bench[b.bench.length - 1].v)) : '') + '"></label>' : '')) +
       '<div class="field"><span>&nbsp;</span><button class="btn" data-act="fund-marks">Record these prices</button></div></div><p class="note" id="fm-msg">Fill in any you know and leave the rest. ' + (shared() ? 'The update is logged under your GitHub name like a trade.' : 'Prices are in each share’s own currency. An exchange rate is how many units of that currency one ' + esc(ccyName(cfg.base)) + ' buys.') + '</p>';
   }
-  h += '</section>' + podSec(b, sectorOf, can);
+  h += '</section>' + stratSec(b, sectorOf, can) + podSec(b, sectorOf, can);
   // sector weightings, value over time, and the benchmarks
   var sw = {}, sv = {};
   b.positions.forEach(function (p) { var s = sectorOf(p); sw[s] = (sw[s] || 0) + Math.abs(p.exposure); sv[s] = (sv[s] || []).concat([bareTicker(p.meta.k === 'PM' ? (p.meta.name || p.meta.id) : p.meta.id)]); });
@@ -6067,7 +6098,7 @@ function riskSetup(b) { // what the risk model needs from the desk: holdings wit
   uniq(Object.keys(ccys).concat(['USD', 'EUR'])).forEach(function (c) { if (c !== base) all.push({ id: 'FX' + c, g: 'macro', name: (c === 'USD' ? 'US dollar' : (c === 'EUR' ? 'Euro' : c)), legs: [['CURRENCY:' + c + base, 1]], what: 'The ' + ccyPlain(c).replace(/s$/, '') + ' against the fund’s own currency. A holding priced in it carries a loading near 1.' }); });
   if (rk.extra && PXH.data[rk.extra] && !/^CURRENCY:/.test(rk.extra)) all.push({ id: 'X', g: 'other', name: (PXF.rows[rk.extra] && PXF.rows[rk.extra].name) || rk.extra, legs: [[rk.extra, 1]], what: 'A factor you added: ' + rk.extra + '.' });
   var have = all.filter(function (f) { return f.legs.every(function (l) { return PXH.data[l[0]]; }); });
-  return { hold: hold, all: have, on: have.filter(function (f) { return rk.use[f.id] !== false; }) };
+  return { hold: hold, all: have, on: have.filter(function (f) { return rk.use[f.id] !== false; }), defs: all };
 }
 function riskRun(su, extraHold) {
   var rk = S.fund.rk, over = {}, scale = {};
@@ -6082,7 +6113,7 @@ function vFrisk() {
   pxLoad(false);
   var b = fundData(), cfg = FUND.cfg, lede = 'How much the fund can swing, and why: how much comes from the market and other shared factors, and how much is particular to each holding. Change any assumption to see what it does.';
   histAll();
-  var wait = deskGate('Fund risk', lede, b); if (wait) return wait;
+  var wait = deskGate('Fund risk', lede, b); if (wait) return wait + riskLimitsEdit() + stratSec(b, sectorFn(b), socCanWrite() && !shared()); // a desk that cannot read prices can still set the limits and the plan
   var rk = S.fund.rk, su = riskSetup(b), R = riskRun(su), conf = rk.conf === '99' ? 0.99 : 0.95, z = conf === 0.99 ? 2.326 : 1.645, hz = { '1': 1, '5': 5, '21': 21 }[rk.hz] || 21, hzName = { 1: 'one day', 5: 'one week', 21: 'one month' }[hz];
   var varPct = z * R.vol * Math.sqrt(hz / 252), mkt = R.factorIds.indexOf('MKT') >= 0 ? R.expo[R.factorIds.indexOf('MKT')] : null, top = R.holdings.slice().sort(function (x, y) { return y.contrib - x.contrib; })[0];
   var h = '<section class="sec"><h2>Fund risk</h2><p class="lede">' + lede + '</p>' + socBanner(b);
@@ -6093,7 +6124,7 @@ function vFrisk() {
     { k: 'Shared factors', v: pct(R.factorShare, 0), s: 'of the risk; ' + pct(R.idioShare, 0) + ' is particular to the holdings' },
     { k: 'Market loading', v: mkt === null ? DASH : f2(mkt), s: mkt === null ? 'market factor is switched off' : 'a 10% market fall costs about ' + fm(Math.abs(mkt) * 0.1 * b.nav) },
     { k: 'Biggest risk', v: top ? esc(bareTicker(top.id)) : DASH, s: top ? pct(top.contrib, 0) + ' of the fund’s risk' : '' }]) +
-    '<div class="controls"><div class="field"><span>How sure</span>' + seg('rkconf', 'fund.rk.conf', [['95', '1 in 20'], ['99', '1 in 100']], conf === 0.99 ? '99' : '95') + '</div><div class="field"><span>Over</span>' + seg('rkhz', 'fund.rk.hz', [['1', 'A day'], ['5', 'A week'], ['21', 'A month']], String(hz)) + '</div><div class="field"><span>Take it away</span><button class="btn" data-act="rk-xlsx">Download as Excel</button></div></div><p class="note" id="rk-xl-msg">The Excel file has a sheet each for the summary and limits, every holding’s attribution, the fund’s factor attribution and stress tests, the guide weights, the cash, dividend and option ledgers, the pods, and the model itself.</p>' + riskJump() + '</section>' + riskLimitsSec(b, su, R) + riskVarSec(b, R) + riskModelSec(b, su, R);
+    '<div class="controls"><div class="field"><span>How sure</span>' + seg('rkconf', 'fund.rk.conf', [['95', '1 in 20'], ['99', '1 in 100']], conf === 0.99 ? '99' : '95') + '</div><div class="field"><span>Over</span>' + seg('rkhz', 'fund.rk.hz', [['1', 'A day'], ['5', 'A week'], ['21', 'A month']], String(hz)) + '</div><div class="field"><span>Take it away</span><button class="btn" data-act="rk-xlsx">Download as Excel</button></div></div><p class="note" id="rk-xl-msg">The Excel file has a sheet each for the summary and limits, every holding’s attribution, the fund’s factor attribution and stress tests, the guide weights, the cash, dividend and option ledgers, the pods, the model itself, and the SAA and TAA plan.</p>' + riskJump() + '</section>' + riskLimitsSec(b, su, R) + stratSec(b, sectorFn(b), socCanWrite() && !shared(), su, R) + riskVarSec(b, R) + riskModelSec(b, su, R);
   // factors
   var maxC = Math.max.apply(null, R.factors.map(function (f) { return Math.abs(f.contrib); }).concat([R.idioShare, 1e-9]));
   h += '<section class="sec" id="rk-where"><h2>Where the risk comes from</h2><p class="lede">Each holding’s moves over the last year are split into the part explained by shared factors and the part that is its own. This is the Fama and French approach, with funds you can trade standing in for their factors. The factors come in three families on top of the market itself: style, sector and macro.</p>' +
@@ -6910,7 +6941,7 @@ function logCsv(list, base) {
   })).join('\r\n') + '\r\n';
 }
 function logWhat(r) { // one desk record in a sentence
-  var t = r.t, c = r.cash, names = { name: 'the fund’s name', capital: 'starting money', desks: 'the desk names', bench: 'the benchmark’s name', benchTicker: 'the benchmark’s ticker', feed: 'the price sheet', salt: 'the website lock', check: 'the website lock', base: 'the home currency', riskLimits: 'the risk limits', podSplit: 'the split between the pods', saaTargets: 'the SAA pod’s targets', cpi: 'the inflation rate', cpiAsOf: 'the inflation rate' };
+  var t = r.t, c = r.cash, names = { name: 'the fund’s name', capital: 'starting money', desks: 'the desk names', bench: 'the benchmark’s name', benchTicker: 'the benchmark’s ticker', feed: 'the price sheet', salt: 'the website lock', check: 'the website lock', base: 'the home currency', riskLimits: 'the risk limits', podSplit: 'the split between the pods', saaTargets: 'the SAA pod’s targets', saaPolicy: 'the SAA and TAA plan', cpi: 'the inflation rate', cpiAsOf: 'the inflation rate' };
   if (t) return { k: 'trade', what: 'Trade', text: (t.side === 'B' ? 'Bought ' : 'Sold ') + fqty(t.qty) + ' ' + posName(t) + ' at ' + fpx(t, t.px) };
   if (c) return { k: 'cash', what: 'Cash', text: (c.kind === 'div' ? 'Dividend or interest of ' : (c.amt < 0 ? 'Money taken out: ' : 'Money paid in: ')) + fm(Math.abs(c.amt)) + (c.note ? ' · ' + c.note : '') };
   if (r.marks || r.fx || r.bench !== undefined) return { k: 'price', what: 'Prices', text: 'Prices recorded' + (r.marks && r.marks.length ? ' for ' + r.marks.length + (r.marks.length === 1 ? ' holding' : ' holdings') : '') + (r.fx ? ', with ' + Object.keys(r.fx).length + ' exchange ' + (Object.keys(r.fx).length === 1 ? 'rate' : 'rates') : '') };
@@ -8133,7 +8164,7 @@ function podSec(b, sectorOf, can) {
   if (!b.pooled || !b.events.length) { PODV = null; return ''; }
   var sp = podSplitNow(), R = podView(b, sectorOf), P = R.pods, podOf = podOfFn(b), nav = b.nav, put = R.put, fundRet = put > 0 ? b.pnl / put : null, showNone = R.unassigned > 0 || Math.abs(P.none.pnl) > 0.005;
   R.book = b; PODV = R;
-  var h = '<section class="sec" id="pod-sec"><h2>Pods</h2><p class="lede">The fund in two parts. <b>SAA</b>, strategic asset allocation, is the long-term core: holdings meant to be kept, near target weights. <b>TAA</b>, tactical asset allocation, is the shorter-term trades made around that core. Each holding sits in one pod.</p>';
+  var h = '<section class="sec" id="pod-sec"><h2>Pods: the same fund as two pots</h2><p class="lede">A second, bookkeeping view of the one portfolio above, not two separate portfolios. Each holding is marked as part of the long-term core (the <b>SAA</b> pod) or as a shorter-term trade (the <b>TAA</b> pod), and the fund’s money is split between the two on paper, so each can be given its own profit and return.</p>';
   h += '<div class="controls flow podctl"><label class="field"><span>SAA’s share of the fund’s money, %</span><input type="number" id="pod-split" data-set="fund.pod.split" min="0" max="100" step="1" value="' + esc(String(String(podState().split || '').trim() !== '' ? podState().split : sp.saved)) + '"></label>' +
     '<div class="field"><span>TAA has the rest</span><b class="podrest" id="pod-rest">' + podTidy(100 - sp.use) + '%</b></div>' +
     (can ? '<div class="field"><span>&nbsp;</span><button class="btn" data-act="pod-split-save"' + (sp.tried ? '' : ' disabled') + '>Save this split</button></div>' : '') +
@@ -8243,6 +8274,103 @@ function podLine(dates, id) {
   return path.map(function (v) { return v / q.alloc; });
 }
 
+/* ---------- SAA and TAA on one portfolio ----------
+   The plan (SAA) is a target for each exposure, weight and objective, with a range around it. The tactical position (TAA) is
+   how far the fund stands from a target now. One portfolio: nothing is split. The plan is a setting the committee saves.
+   Exposures and volatility come from the factor model, so they are measured only where the page can read prices. */
+var PLAN = { msg: null, draft: null };
+var PLAN_START = { 'F:MKT': { t: 0.3, r: 0.1 } }; // a starting line, from the example the fund's own lead gave, until the committee saves its plan
+var PLAN_GROUPS = [['x', 'Exposures', 'How much the fund moves when a factor moves 1%, from the factor model on the Fund risk page.'], ['w', 'Capital weights', 'Shares of the fund’s value.'], ['o', 'Objectives', 'What the fund as a whole is aiming for.']];
+function stratSaved() { var P = FUND.cfg.saaPolicy; return P && typeof P === 'object' ? { P: P, own: true } : { P: PLAN_START, own: false }; }
+function stratReady() { return !!(online && FUND.cfg.feed && PXF.order.length && HALL.at); } // the factor model needs a year of daily prices
+function stratDefs(b, su, sectorOf) { // every measure the plan can carry a target for
+  var out = [], P = stratSaved().P, secW = {};
+  su.defs.forEach(function (f) { if (f.g === 'market' || f.g === 'style' || f.g === 'macro') out.push({ key: 'F:' + f.id, fid: f.id, grp: 'x', unit: 'x', name: f.id === 'MKT' ? 'Market beta' : f.name, what: f.id === 'MKT' ? 'How much of a market move the fund takes. Also called the market loading.' : f.what }); });
+  b.positions.forEach(function (p) { if (Math.abs(p.qty) > 1e-9) { var s = sectorOf(p); secW[s] = (secW[s] || 0) + (b.nav > 0 ? Math.abs(p.exposure) / b.nav : 0); } });
+  uniq(podSectors(b, null, sectorOf).concat(Object.keys(secW), Object.keys(P).filter(function (k) { return /^W:/.test(k); }).map(function (k) { return k.slice(2); }))).forEach(function (s) { out.push({ key: 'W:' + s, grp: 'w', unit: '%', name: s, now: secW[s] || 0 }); });
+  out.push({ key: 'CASH', grp: 'w', unit: '%', name: 'Cash', now: b.nav > 0 ? b.cash / b.nav : null });
+  out.push({ key: 'VOL', grp: 'o', unit: '%', name: 'Volatility, a year', what: 'How far the fund typically swings in a year.' });
+  return out;
+}
+function stratDraft() { var d = {}, P = stratSaved().P; Object.keys(P).forEach(function (k) { d[k] = { t: String(P[k].t), r: P[k].r === undefined ? '' : String(P[k].r), n: P[k].n || '' }; }); return d; }
+function stratRows(b, su, R, sectorOf) {
+  var P = stratSaved().P;
+  return stratDefs(b, su, sectorOf).map(function (d) {
+    var now = d.now === undefined ? null : d.now, e = P[d.key] || null, pctU = d.unit === '%';
+    if (d.grp === 'x') { var k = R ? R.factorIds.indexOf(d.fid) : -1; now = k >= 0 ? R.expo[k] : null; }
+    if (d.key === 'VOL') now = R ? R.vol : null;
+    var rd = E.policyRead(now, e ? (pctU ? e.t / 100 : e.t) : null, e && e.r !== undefined ? (pctU ? e.r / 100 : e.r) : null, pctU ? 0.005 : 0.02, pctU ? 0.001 : 0.01);
+    return { d: d, e: e, rd: rd, now: now };
+  });
+}
+function stratNum(d, v, sign) { return v === null ? DASH : (d.unit === '%' ? (sign ? (Math.abs(v) < 0.0005 ? '0.0 pts' : podPts(v, true)) : pct(v, 1)) : (sign ? (v > 0.004999 ? '+' : (v < -0.004999 ? MINUS : '')) + Math.abs(v).toFixed(2) : f2(v))); }
+function stratWord(r, ready) {
+  var st = r.rd.status;
+  if (st === 'none') return 'No target set';
+  if (st === 'unknown') return ready ? 'Not in the model' : (online ? 'Waiting for a year of prices' : 'Measured on the website');
+  if (st === 'on') return 'On target';
+  if (st === 'tilt') return 'Tactical shift' + (r.rd.range === null ? ', no range set' : ', inside the range');
+  return 'Outside the range';
+}
+function stratBand(r) { // the range as a bar: the target in the middle, the allowed band shaded, a mark where the fund stands
+  var rd = r.rd; if (rd.status === 'none' || rd.status === 'unknown' || rd.range === null || !(rd.range > 0)) return '';
+  var half = 2 * rd.range, x = Math.max(-1, Math.min(1, rd.shift / half)), pos = 50 + 50 * x;
+  return '<span class="sband ' + rd.status + '" aria-hidden="true"><i class="rng"></i><i class="tgt"></i><i class="now" style="left:' + pos.toFixed(1) + '%"></i></span>';
+}
+function stratSec(b, sectorOf, can, su, R) {
+  if (!b.pooled || !b.events.length) return '';
+  su = su || riskSetup(b); var ready = stratReady(); if (R === undefined) R = ready && su.hold.length ? riskRun(su) : null;
+  var SV = stratSaved(), rows = stratRows(b, su, R, sectorOf); PLAN.names = {}; rows.forEach(function (r) { PLAN.names[r.d.key] = r.d.name; });
+  var set = rows.filter(function (r) { return r.rd.status !== 'none'; }), cnt = { on: 0, tilt: 0, out: 0, unknown: 0 }, d = PLAN.draft || stratDraft();
+  set.forEach(function (r) { cnt[r.rd.status]++; });
+  var mk = rows.filter(function (r) { return r.d.key === 'F:MKT'; })[0];
+  var h = '<section class="sec" id="strat-sec"><h2>SAA and TAA</h2><p class="lede">One portfolio, steered in two ways. <b>SAA</b>, strategic asset allocation, is the plan: a target for each exposure and weight, and how far the fund may move from it. <b>TAA</b>, tactical asset allocation, is the move itself: a short-term shift away from a target, inside that range, made on a view. A plan of 0.30 for market beta with a range of 0.10, for instance, lets a short-term view run it at 0.40.</p>';
+  h += figs([
+    { k: 'Market beta now', v: mk && mk.now !== null ? f2(mk.now) : DASH, s: mk && mk.now !== null ? 'the fund moves this much for a 1% market move' : (ready ? 'the market factor is switched off' : 'measured on the society’s website, which can read prices') },
+    { k: 'The plan for it', v: mk && mk.rd.target !== null ? f2(mk.rd.target) : DASH, s: mk && mk.rd.target !== null ? (mk.rd.range !== null ? 'range ' + f2(mk.rd.lo) + ' to ' + f2(mk.rd.hi) : 'no range set') + (SV.own ? '' : ' · a starting figure') : 'no target set' },
+    { k: 'Tactical shift', v: mk && mk.rd.shift !== null ? stratNum(mk.d, mk.rd.shift, true) : DASH, c: mk && mk.rd.status === 'out' ? 'neg' : '', s: mk ? stratWord(mk, ready).toLowerCase() : '' },
+    { k: 'Across the plan', v: set.length ? String(set.length) + (set.length === 1 ? ' target' : ' targets') : 'None', s: set.length ? cnt.on + ' on target · ' + cnt.tilt + ' shifted · ' + cnt.out + ' outside' + (cnt.unknown ? ' · ' + cnt.unknown + ' not measured here' : '') : 'no targets are set yet' }]);
+  h += '<div class="tw"><table class="t tight strat" id="strat-table"><thead><tr><th class="l">Measure</th><th>SAA target</th><th>TAA range, either way</th><th>Allowed band</th><th>Now</th><th>TAA shift</th><th class="l">Where it stands</th>' + (can ? '' : '<th class="l">Why</th>') + '</tr></thead><tbody>' +
+    PLAN_GROUPS.map(function (g) {
+      var mine = rows.filter(function (r) { return r.d.grp === g[0] && (can || r.rd.status !== 'none' || r.d.grp === 'x' || r.d.key === 'CASH' || Math.abs(r.now || 0) > 1e-9); }); if (!mine.length) return '';
+      return '<tr class="fam"><td class="name l" colspan="' + (can ? 7 : 8) + '">' + g[1] + '<small>' + g[2] + '</small></td></tr>' + mine.map(function (r, i) {
+        var k = r.d.key, dv = d[k] || { t: '', r: '', n: '' }, rd = r.rd, id = 'strat-' + g[0] + i, pc = r.d.unit === '%' ? ' %' : '', step = r.d.unit === '%' ? '0.5' : '0.05';
+        return '<tr data-key="' + esc(k) + '"><td class="name l"' + (r.d.what ? tip([r.d.name, r.d.what]) : '') + '>' + esc(r.d.name) + (can ? '<input type="text" class="swhy" maxlength="140" id="' + id + '-n" data-strat="' + esc(k) + '|n" value="' + esc(dv.n) + '" placeholder="Why it is where it is: the view, and when to look again" aria-label="Why, for ' + esc(r.d.name) + '">' : '') + '</td>' +
+          '<td>' + (can ? '<input type="number" step="' + step + '" id="' + id + '-t" data-strat="' + esc(k) + '|t" value="' + esc(dv.t) + '" placeholder="none" aria-label="Target for ' + esc(r.d.name) + '">' + pc : stratNum(r.d, rd.target)) + (!SV.own && r.e ? '<small>starting figure</small>' : '') + '</td>' +
+          '<td>' + (can ? PLUSMINUS + ' <input type="number" min="0" step="' + step + '" id="' + id + '-r" data-strat="' + esc(k) + '|r" value="' + esc(dv.r) + '" placeholder="none" aria-label="Range for ' + esc(r.d.name) + '">' + pc : (rd.range === null ? DASH : PLUSMINUS + (r.d.unit === '%' ? podPts(rd.range) : f2(rd.range)))) + '</td>' +
+          '<td>' + (rd.lo === null ? DASH : stratNum(r.d, rd.lo) + ' to ' + stratNum(r.d, rd.hi)) + '</td><td><b>' + stratNum(r.d, r.now) + '</b></td><td class="' + (rd.status === 'out' ? 'neg' : '') + '">' + stratNum(r.d, rd.shift, true) + '</td>' +
+          '<td class="txt l sst ' + rd.status + '">' + (rd.status === 'out' ? '▲ ' : '') + esc(stratWord(r, ready)) + stratBand(r) + '</td>' + (can ? '' : '<td class="txt l swhyv">' + esc(r.e && r.e.n ? r.e.n : '') + '</td>') + '</tr>';
+      }).join('');
+    }).join('') + '</tbody></table></div>' +
+    (can ? '<div class="row"><button class="btn" data-act="strat-save">Save the plan</button>' + (PLAN.draft ? ' <button class="btn sm" data-act="strat-reset">Undo what is typed</button>' : '') + '</div>' : '') +
+    '<p class="note">The <b>target</b> is where the plan wants a measure to sit. The <b>range</b> is how far a tactical shift may take it, up or down. <b>Now</b> less the target is the <b>TAA shift</b>. A shift inside the range is tactics at work; one outside it means either trading back or changing the plan. An empty target is no target. Weights and ranges for weights are in per cent of the fund; exposures are loadings.' +
+    (ready ? '' : ' Exposures and volatility come from the factor model, which needs a year of daily prices; here they show once prices can be read, and on the society’s website they are always measured.') +
+    (SV.own ? '' : ' The market beta line is a starting figure taken from an example, to be replaced by the committee’s own.') + (can ? ' Saving is logged under your name.' : ' The committee sets the plan on its own desk.') + '</p>' +
+    '<p class="' + (PLAN.msg && PLAN.msg.err ? 'err' : 'note') + '" id="strat-msg">' + (PLAN.msg ? esc(PLAN.msg.text) : '') + '</p></section>';
+  return h;
+}
+function stratSave() {
+  if (!socCanWrite() || shared()) return;
+  var d = PLAN.draft || stratDraft(), out = {}, bad = '';
+  Object.keys(d).forEach(function (k) {
+    var x = d[k], rawT = String(x.t == null ? '' : x.t).trim(), rawR = String(x.r == null ? '' : x.r).trim(), t = parseFloat(rawT), r = parseFloat(rawR), name = (PLAN.names && PLAN.names[k]) || k.replace(/^[FW]:/, '');
+    if (rawT === '') { if (rawR !== '' || String(x.n || '').trim() !== '') bad = bad || 'The line for ' + name + ' has a range or a note but no target.'; return; }
+    if (!fin(t) || Math.abs(t) > 1000) { bad = bad || 'The target for ' + name + ' is not a number.'; return; }
+    if (/^W:|^CASH$|^VOL$/.test(k) && (t < 0 || t > 100)) { bad = bad || 'The target for ' + name + ' is a per cent from 0 to 100.'; return; }
+    if (rawR !== '' && (!fin(r) || r < 0 || r > 1000)) { bad = bad || 'The range for ' + name + ' is a number from 0 upwards.'; return; }
+    var e = { t: +t.toFixed(3) }; if (rawR !== '') e.r = +r.toFixed(3); if (String(x.n || '').trim()) e.n = clip(String(x.n).trim(), 140); out[k] = e;
+  });
+  if (bad) { PLAN.msg = { text: bad, err: true }; fundRepaint(); return; }
+  socWrite([{ cfg: { saaPolicy: out } }], function (err) { PLAN.msg = err ? { text: err, err: true } : { text: Object.keys(out).length ? 'The plan is saved.' : 'The plan is cleared.' }; if (!err) PLAN.draft = null; fundRepaint(); });
+}
+document.addEventListener('change', function (ev) {
+  var t = ev.target; if (!t || !t.getAttribute || !t.hasAttribute('data-strat')) return;
+  var a = t.getAttribute('data-strat').split('|'), k = a[0], f = a[1];
+  if (!PLAN.draft) PLAN.draft = stratDraft();
+  if (!PLAN.draft[k]) PLAN.draft[k] = { t: '', r: '', n: '' };
+  PLAN.draft[k][f] = clip(String(t.value), f === 'n' ? 140 : 10); // a form being filled in: the boxes are left alone until it is saved
+});
+
 /* ---------- more risk tools, and a page for dividend and option cash ----------
    Options are run through the factor model as so many shares of what they are written on (their delta). The fund's limits are
    settings the committee saves and every reader sees checked. The Black-Litterman table is a guide to weights from the
@@ -8298,6 +8426,16 @@ function riskLimitsSec(b, su, R) {
     '<p class="note">A bad day is the loss the model expects about one day in twenty (value at risk at 95% over a day), as a share of the fund; a bad month is the same over a month. The market loading is how much of a market move the fund takes: 0.50 means 5% for a 10% move. Amber starts part-way to each limit. An empty box is no limit.' + (riskLimSaved().own ? '' : ' These are starting limits, round numbers to begin from, until the committee saves its own.') + (can ? '' : ' The committee sets the limits on its own desk.') + '</p>' +
     '<p class="' + (RKX.msg && RKX.msg.err ? 'err' : 'note') + '" id="rk-lim-msg">' + (RKX.msg ? esc(RKX.msg.text) : '') + '</p></section>';
   return h;
+}
+function riskLimitsEdit() { // the limits as a form alone, for a desk that cannot read prices: they can still be set there
+  if (!socCanWrite() || shared()) return '';
+  var d = RKX.lim || riskLimDraft(), own = riskLimSaved().own;
+  return '<section class="sec" id="rk-limits"><h2>Limits</h2><p class="lede">The lines the fund has agreed not to cross. They are set here. Where the fund stands against each one is worked out on the society’s website, which can read prices.</p>' +
+    '<div class="tw"><table class="t tight rklim" id="rk-lim-table"><thead><tr><th class="l">Measure</th><th>Limit</th><th class="l">Kind</th></tr></thead><tbody>' + RK_LIMITS.map(function (x) {
+      return '<tr id="rk-lim-' + x[0] + '"><td class="name">' + esc(x[1]) + '</td><td><input type="number" min="0" max="1000" step="' + (x[5] === '%' ? '0.5' : '0.05') + '" data-rklim="' + x[0] + '" id="rk-lim-in-' + x[0] + '" value="' + esc(String(d[x[0]] === undefined ? '' : d[x[0]])) + '" placeholder="none" aria-label="Limit for ' + esc(x[1]) + (x[5] === '%' ? ', per cent' : '') + '">' + (x[5] === '%' ? ' %' : '') + (own ? '' : '<small>starting limit</small>') + '</td><td class="txt l">' + (x[2] === 'max' ? 'The most allowed' : 'The least allowed') + '</td></tr>';
+    }).join('') + '</tbody></table></div><div class="row"><button class="btn" data-act="rk-lim-save">Save the limits</button></div>' +
+    '<p class="note">A bad day is the loss the model expects about one day in twenty, as a share of the fund; a bad month is the same over a month. The market loading is how much of a market move the fund takes. An empty box is no limit.' + (own ? '' : ' These are starting limits, round numbers to begin from, until the committee saves its own.') + '</p>' +
+    '<p class="' + (RKX.msg && RKX.msg.err ? 'err' : 'note') + '" id="rk-lim-msg">' + (RKX.msg ? esc(RKX.msg.text) : '') + '</p></section>';
 }
 function riskLimSave() {
   if (!socCanWrite() || shared()) return;
@@ -8415,6 +8553,10 @@ function riskWorkbook(b, su, R) { // the fund's risk, attribution, guide and cas
     [[], [B('How the factors move together (correlation)')], [H('')].concat(R.factorIds.map(function (id) { return H(riskFacShort(fn[id] || { name: id })); }))], R.factorIds.map(function (id, i) { return [riskFacShort(fn[id] || { name: id })].concat(C7[i].map(function (v) { return N(v); })); }),
     [[], [B('The fit, holding by holding')], [H('Holding'), H('Sector factor'), H('Days fitted on'), H('Explained (R squared)'), H('Own risk, a year'), H('Alpha, a year (shown, not used)'), H('Fitted')]], R.holdings.map(function (x, i) { var hd = su.hold[i]; return [hd.label, hd.sec && fn[hd.sec] ? riskFacShort(fn[hd.sec]) : '', { v: x.n, s: 'n' }, P(x.r2), P(x.idio), P(x.alpha), x.fitted ? 'Yes' : 'No: too little price history, own risk assumed']; }),
     [[], ['Each holding’s loadings are on the sheet 2_Individual_Attribution.']]) });
+  var SR = stratRows(b, su, R, sectorFn(b)), sw = function (r, v) { return v === null ? null : (r.d.unit === '%' ? P(v) : N(v)); }, grpName = { x: 'Exposure: ', w: 'Weight: ', o: 'Objective: ' };
+  sheets.push({ name: '8_SAA_and_TAA', widths: [36, 14, 20, 12, 12, 12, 12, 32, 60], freeze: 1, rows: [[H('Measure'), H('SAA target'), H('TAA range, either way'), H('Band from'), H('Band to'), H('Now'), H('TAA shift'), H('Where it stands'), H('Why')]].concat(
+    SR.filter(function (r) { return r.rd.status !== 'none' || r.d.grp === 'x' || r.d.key === 'CASH'; }).map(function (r) { return [grpName[r.d.grp] + r.d.name, sw(r, r.rd.target), sw(r, r.rd.range), sw(r, r.rd.lo), sw(r, r.rd.hi), sw(r, r.now), sw(r, r.rd.shift), stratWord(r, true), r.e && r.e.n ? r.e.n : '']; }),
+    [[], ['One portfolio. SAA is the plan: a target for each measure and how far a tactical shift may take it. TAA is the shift from the target now. Exposures are loadings; weights and volatility are shares.' + (stratSaved().own ? '' : ' The market beta line is a starting figure, not yet the committee’s own.')]]) });
   return sheets;
 }
 function riskXlsx() {
@@ -8629,7 +8771,7 @@ function riskModelSec(b, su, R) {
   return h + '</section>';
 }
 function riskJump() { // a line of jumps down a long page
-  return '<p class="rkjump" id="rk-jump">On this page: ' + [['rk-limits', 'Limits'], ['rk-var', 'A bad spell'], ['rk-model', 'The model'], ['rk-where', 'Where the risk comes from'], ['rk-holdings', 'Holding by holding'], ['rk-attr', 'Where the return came from'], ['rk-bl', 'Guide weights']].map(function (x) { return '<button class="link" data-act="rk-jump" data-id="' + x[0] + '">' + x[1] + '</button>'; }).join(' · ') + '</p>';
+  return '<p class="rkjump" id="rk-jump">On this page: ' + [['rk-limits', 'Limits'], ['strat-sec', 'SAA and TAA'], ['rk-var', 'A bad spell'], ['rk-model', 'The model'], ['rk-where', 'Where the risk comes from'], ['rk-holdings', 'Holding by holding'], ['rk-attr', 'Where the return came from'], ['rk-bl', 'Guide weights']].map(function (x) { return '<button class="link" data-act="rk-jump" data-id="' + x[0] + '">' + x[1] + '</button>'; }).join(' · ') + '</p>';
 }
 
 /* ---------- shared view pieces ---------- */
@@ -9241,6 +9383,8 @@ document.addEventListener('click', function (ev) {
   else if (/^arc-/.test(act)) arcAct(act);
   else if (/^pod-/.test(act)) podAct(act);
   else if (act === 'rk-xlsx') riskXlsx();
+  else if (act === 'strat-save') stratSave();
+  else if (act === 'strat-reset') { PLAN.draft = null; PLAN.msg = null; fundRepaint(); }
   else if (act === 'rk-jump') { var rkj = $(t.getAttribute('data-id')); if (rkj && rkj.scrollIntoView) rkj.scrollIntoView({ block: 'start' }); }
   else if (act === 'rk-to-limits') { var rkl = $('rk-limits'); if (rkl && rkl.scrollIntoView) rkl.scrollIntoView({ block: 'start' }); }
   else if (act === 'rk-bl-add' || act === 'rk-bl-rm') riskBlPair(act, id);
