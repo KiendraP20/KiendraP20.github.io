@@ -672,6 +672,19 @@ input[type="time"] { font: 500 13px var(--f-mono); }
 
 .t.rk tr.fam td { background: var(--panel); border-top: 1px solid var(--ink); font-weight: 600; } .t.rk tr.fam td small { display: block; font-weight: 400; color: var(--ink-2); white-space: normal; max-width: 60ch; }
 
+.rkeq { max-width: 860px; border-bottom: 1px solid var(--rule); margin: 6px 0 10px; }
+.rkeq p { display: grid; grid-template-columns: 20px minmax(150px, 230px) 1fr; gap: 0 10px; align-items: baseline; margin: 0; padding: 7px 0; border-top: 1px solid var(--rule-2); }
+.rkeq p:first-child { border-top: 1px solid var(--rule); }
+.rkeq i { font: 500 15px var(--f-mono); font-style: normal; color: var(--muted); text-align: center; }
+.rkeq b { font-weight: 600; } .rkeq span { color: var(--ink-2); font-size: 14px; }
+.rkmath { font: 500 13px/1.9 var(--f-mono); color: var(--ink); background: var(--panel); border: 1px solid var(--rule-2); border-radius: 3px; padding: 8px 12px; max-width: 860px; overflow-x: auto; white-space: nowrap; }
+.rkmath sub { font-size: 0.78em; }
+.rkfit { font: 500 14px/1.7 var(--f-mono); background: var(--panel); border: 1px solid var(--rule-2); border-radius: 3px; padding: 9px 12px; margin: 4px 0 10px; max-width: 1000px; overflow-wrap: anywhere; }
+.rkfit b { font-weight: 700; }
+.rkjump { margin: 10px 0 0; font-size: 14px; color: var(--ink-2); } .rkjump button.link { color: var(--brass); }
+#rk-model h3 { margin-top: 18px; }
+@media (max-width: 560px) { .rkeq p { grid-template-columns: 16px 1fr; } .rkeq span { grid-column: 2; } }
+
 </style>
 </head>
 <body>
@@ -3508,7 +3521,7 @@ function defaults() {
     cls: {}, lim: { pos: 0.2, grp: 0.4, tvol: 0.2 }, perf: { lev: 'mix' }, base: 'USD', fx: {}, fxAt: null, map: {},
     plat: { nav: D.PLATFORM.nav, cap: {}, off: {}, skill: D.PLATFORM.skill, crowd: D.PLATFORM.crowd, cut: D.PLATFORM.cut, stop: D.PLATFORM.stop, bad: D.PLATFORM.bad, payout: D.PLATFORM.payout, pass: D.PLATFORM.pass, fee: D.PLATFORM.fee, hedge: 'off', you: 'off', sel: 'tmt' },
     desk: { hit: 0.53, win: 0.12, loss: 0.08, n: 60, size: 0.03, pa: 'NVDA', pb: 'AMD' },
-    fund: { tk: tkDefaults(), local: [], who: '', board: 'poly', q: '', idea: ideaDraft(), task: taskDraft(), rf: { stage: '', who: '' }, tf: { show: 'open' }, calc: { amt: '', ccy: '' }, cash: { kind: 'div', amt: '', note: '' }, cfg: null, paste: '', mk: '', mr: '6M', mq: '', ms: { k: '', d: 0 }, rk: { use: {}, scale: {}, idio: {}, shock: {}, conf: '95', hz: '21', extra: '', add: { id: '', amt: '' }, bl: { v: {}, c: {} } }, hg: { id: '', amt: '', hz: '3', mu: '', short: '', vol: '', r: '', cut: '50', sort: 'eff', pick: '', tgt: '', all: '' }, op: { id: '', exp: '', vol: '', r: '', mu: '', strat: 'pput', sym: '', xid: '', gk: '', fg: 'open', fv: 'up', ft: '', fb: '', fmp: '33', fr: 'ev', fn: false, fm: false, fpk: '', fbk: '', fq: '', cn: '', cp: '', bl: null }, cmp: null, cpx: '', cpy: '', pod: { split: '', tg: null }, inc: null, xq: '', nw: calFilters(), cal: calDraft(), view: '', lg: logFilters(), con: conState() } };
+    fund: { tk: tkDefaults(), local: [], who: '', board: 'poly', q: '', idea: ideaDraft(), task: taskDraft(), rf: { stage: '', who: '' }, tf: { show: 'open' }, calc: { amt: '', ccy: '' }, cash: { kind: 'div', amt: '', note: '' }, cfg: null, paste: '', mk: '', mr: '6M', mq: '', ms: { k: '', d: 0 }, rk: { use: {}, scale: {}, idio: {}, shock: {}, conf: '95', hz: '21', extra: '', add: { id: '', amt: '' }, bl: { v: {}, c: {} }, eq: '' }, hg: { id: '', amt: '', hz: '3', mu: '', short: '', vol: '', r: '', cut: '50', sort: 'eff', pick: '', tgt: '', all: '' }, op: { id: '', exp: '', vol: '', r: '', mu: '', strat: 'pput', sym: '', xid: '', gk: '', fg: 'open', fv: 'up', ft: '', fb: '', fmp: '33', fr: 'ev', fn: false, fm: false, fpk: '', fbk: '', fq: '', cn: '', cp: '', bl: null }, cmp: null, cpx: '', cpy: '', pod: { split: '', tg: null }, inc: null, xq: '', nw: calFilters(), cal: calDraft(), view: '', lg: logFilters(), con: conState() } };
 }
 var KINDS = { STK: 1, OPT: 1, OTHER: 1, BOND: 1, FUT: 1, FX: 1, CUSTOM: 1 }, ISO = /^\d{4}-\d{2}-\d{2}$/;
 function cleanCcy(c) { c = String(c || 'USD').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3); return c.length === 3 ? c : 'USD'; }
@@ -6080,10 +6093,10 @@ function vFrisk() {
     { k: 'Shared factors', v: pct(R.factorShare, 0), s: 'of the risk; ' + pct(R.idioShare, 0) + ' is particular to the holdings' },
     { k: 'Market loading', v: mkt === null ? DASH : f2(mkt), s: mkt === null ? 'market factor is switched off' : 'a 10% market fall costs about ' + fm(Math.abs(mkt) * 0.1 * b.nav) },
     { k: 'Biggest risk', v: top ? esc(bareTicker(top.id)) : DASH, s: top ? pct(top.contrib, 0) + ' of the fund’s risk' : '' }]) +
-    '<div class="controls"><div class="field"><span>How sure</span>' + seg('rkconf', 'fund.rk.conf', [['95', '1 in 20'], ['99', '1 in 100']], conf === 0.99 ? '99' : '95') + '</div><div class="field"><span>Over</span>' + seg('rkhz', 'fund.rk.hz', [['1', 'A day'], ['5', 'A week'], ['21', 'A month']], String(hz)) + '</div><div class="field"><span>Take it away</span><button class="btn" data-act="rk-xlsx">Download as Excel</button></div></div><p class="note" id="rk-xl-msg">The Excel file has a sheet each for the summary and limits, every holding’s attribution, the fund’s factor attribution and stress tests, the guide weights, the cash, dividend and option ledgers, and the pods.</p></section>' + riskLimitsSec(b, su, R) + riskVarSec(b, R);
+    '<div class="controls"><div class="field"><span>How sure</span>' + seg('rkconf', 'fund.rk.conf', [['95', '1 in 20'], ['99', '1 in 100']], conf === 0.99 ? '99' : '95') + '</div><div class="field"><span>Over</span>' + seg('rkhz', 'fund.rk.hz', [['1', 'A day'], ['5', 'A week'], ['21', 'A month']], String(hz)) + '</div><div class="field"><span>Take it away</span><button class="btn" data-act="rk-xlsx">Download as Excel</button></div></div><p class="note" id="rk-xl-msg">The Excel file has a sheet each for the summary and limits, every holding’s attribution, the fund’s factor attribution and stress tests, the guide weights, the cash, dividend and option ledgers, the pods, and the model itself.</p>' + riskJump() + '</section>' + riskLimitsSec(b, su, R) + riskVarSec(b, R) + riskModelSec(b, su, R);
   // factors
   var maxC = Math.max.apply(null, R.factors.map(function (f) { return Math.abs(f.contrib); }).concat([R.idioShare, 1e-9]));
-  h += '<section class="sec"><h2>Where the risk comes from</h2><p class="lede">Each holding’s moves over the last year are split into the part explained by shared factors and the part that is its own. This is the Fama and French approach, with funds you can trade standing in for their factors. The factors come in three families on top of the market itself: style, sector and macro.</p>' +
+  h += '<section class="sec" id="rk-where"><h2>Where the risk comes from</h2><p class="lede">Each holding’s moves over the last year are split into the part explained by shared factors and the part that is its own. This is the Fama and French approach, with funds you can trade standing in for their factors. The factors come in three families on top of the market itself: style, sector and macro.</p>' +
     figs(riskFams(su, R).map(function (x) { return { k: esc(x.name), v: pct(x.share, 0), s: x.top ? 'of the fund’s risk · most from ' + esc(x.top.name) : 'of the fund’s risk' }; }).concat([{ k: 'The holdings’ own', v: pct(R.idioShare, 0), s: 'of the fund’s risk · company news' }])) +
     '<div class="tw"><table class="t tight rk" id="rk-factors"><thead><tr><th class="l">Use</th><th class="l">Factor</th><th>Fund loading</th><th>Factor volatility</th><th>Scale it</th><th>Share of fund risk</th><th>Shock it by</th><th>Fund makes</th></tr></thead><tbody>' +
     riskFamRows(su, R, function (f) {
@@ -6101,7 +6114,7 @@ function vFrisk() {
     '<p class="note">A loading is how much the fund moves when the factor moves 1%. A negative share means that exposure offsets the others. “Scale it” asks what happens if a factor becomes that many times as volatile. A shock is a one-off move you type in, in per cent. Measured on two-day moves over ' + R.n + ' trading days, so that markets which close at different hours line up.</p></section>';
   // holdings
   var names = deskNames(b), maxH = Math.max.apply(null, R.holdings.map(function (x) { return Math.abs(x.contrib); }).concat([1e-9]));
-  h += '<section class="sec"><h2>Holding by holding</h2><div class="tw"><table class="t tight rk"><thead><tr><th class="l">Holding</th><th>Weight</th><th>Volatility</th><th>Explained</th>' + R.factorIds.map(function (id) { var f = su.on.filter(function (x) { return x.id === id; })[0]; return '<th' + tip([f.name, f.what]) + '>' + esc(f.s || f.name.split(' ')[0]) + '</th>'; }).join('') + '<th>Own risk</th><th>Set it</th><th>Share of fund risk</th></tr></thead><tbody>' +
+  h += '<section class="sec" id="rk-holdings"><h2>Holding by holding</h2><div class="tw"><table class="t tight rk"><thead><tr><th class="l">Holding</th><th>Weight</th><th>Volatility</th><th>Explained</th>' + R.factorIds.map(function (id) { var f = su.on.filter(function (x) { return x.id === id; })[0]; return '<th' + tip([f.name, f.what]) + '>' + esc(f.s || f.name.split(' ')[0]) + '</th>'; }).join('') + '<th>Own risk</th><th>Set it</th><th>Share of fund risk</th></tr></thead><tbody>' +
     R.holdings.map(function (x, i) {
       var hd = su.hold[i];
       return '<tr><td class="name">' + mkLink(hd.id, hd.label) + '<small>' + esc(names.of(hd.sid || hd.id) !== hd.label ? names.of(hd.sid || hd.id) : '') + (hd.opt ? ' option: counted as ' + f2(hd.opt.delta) + ' of a share of ' + esc(bareTicker(hd.opt.sym)) + ' for each share it covers' : '') + (x.fitted ? '' : (hd.sid ? ' too little history to split' : ' no price history: risk assumed')) + '</small></td><td>' + pct(x.w, 1) + '</td><td>' + (x.vol === null ? DASH : pct(x.vol, 0)) + '</td><td>' + (x.r2 === null ? DASH : pct(x.r2, 0)) + '</td>' +
@@ -8393,6 +8406,15 @@ function riskWorkbook(b, su, R) { // the fund's risk, attribution, guide and cas
     [H('Dividends and interest'), H('Entered by'), H('Note'), null, H('Amount')]].concat(divs.map(function (r) { return [when(r.ev.at), r.ev.who, r.ev.cash.note, null, M(r.amt)]; }), [[],
     [H('Option trades'), H('Entered by'), H('Trade'), H('Contracts'), H('Premium'), H('Cash'), H('P&L'), H('Note')]], optRows.map(function (r) { var t = r.ev.t; return [when(r.ev.at), r.ev.who, (t.side === 'B' ? 'Buy ' : 'Sell ') + t.id, { v: t.qty, s: 'n' }, { v: t.px, s: 'n' }, M((t.side === 'S' ? 1 : -1) * r.usd), M(r.realised), t.note]; })) });
   if (b.pooled) { var PV = podView(b, sectorFn(b)), PP = PV.pods; sheets.push({ name: '6_Pods', widths: [16, 16, 16, 16, 16, 14, 14, 12], freeze: 1, rows: [[H('Pod'), H('Money given'), H('In holdings'), H('Cash'), H('Value'), H('Share of the fund'), H('P&L'), H('Return')]].concat(['saa', 'taa'].map(function (id) { var q = PP[id]; return [q.name, M(q.alloc), M(q.held), M(q.cash), M(q.value), P(q.weight), M(q.pnl), P(q.ret)]; }), PV.unassigned || Math.abs(PP.none.pnl) > 0.005 ? [['Not in a pod', null, M(PP.none.held), null, null, null, M(PP.none.pnl), null]] : [], [['The fund', M(PV.put), M(PP.saa.held + PP.taa.held + PP.none.held), M(b.cash), M(nav), P(1), M(b.pnl), PV.put > 0 ? P(b.pnl / PV.put) : null]]) }); }
+  var C7 = riskCorr(R), fam7 = {}; RISK_FAMS.forEach(function (x) { fam7[x[0]] = x[1]; });
+  sheets.push({ name: '7_Factor_Model', widths: [34, 30, 44, 40, 18, 14, 18].concat(R.factorIds.map(function () { return 12; })), rows: [[B('The factor model')],
+    ['A holding’s two-day return = its own drift (alpha) + loading x the market + loadings x the style factors + loading x its own sector’s factor + loadings x the macro factors + what is left (its own, or idiosyncratic).'],
+    ['Fitted by ordinary least squares on two-day returns over ' + R.n + ' trading days, in ' + base + '. A holding is fitted on its own sector’s factor only.'],
+    ['Fund loading on a factor = sum of weight x holding loading. Fund variance = loadings x factor covariance x loadings + sum of weight squared x own variance.'], [],
+    [H('Family'), H('Factor'), H('Buys'), H('Sells'), H('Volatility, a year'), H('Fund loading'), H('Share of fund risk')]].concat(R.factors.map(function (f) { var d = fn[f.id] || { name: f.id, legs: [] }, L = riskLegs(d); return [fam7[d.g || 'other'] || '', d.name, L.buy, L.sell, P(f.vol), N(f.expo), P(f.contrib)]; }),
+    [[], [B('How the factors move together (correlation)')], [H('')].concat(R.factorIds.map(function (id) { return H(riskFacShort(fn[id] || { name: id })); }))], R.factorIds.map(function (id, i) { return [riskFacShort(fn[id] || { name: id })].concat(C7[i].map(function (v) { return N(v); })); }),
+    [[], [B('The fit, holding by holding')], [H('Holding'), H('Sector factor'), H('Days fitted on'), H('Explained (R squared)'), H('Own risk, a year'), H('Alpha, a year (shown, not used)'), H('Fitted')]], R.holdings.map(function (x, i) { var hd = su.hold[i]; return [hd.label, hd.sec && fn[hd.sec] ? riskFacShort(fn[hd.sec]) : '', { v: x.n, s: 'n' }, P(x.r2), P(x.idio), P(x.alpha), x.fitted ? 'Yes' : 'No: too little price history, own risk assumed']; }),
+    [[], ['Each holding’s loadings are on the sheet 2_Individual_Attribution.']]) });
   return sheets;
 }
 function riskXlsx() {
@@ -8521,6 +8543,93 @@ function incAct(act, id) {
     if (!E.fundClean(sh.t, FUND.cfg.base)) { incSay('The shares of ' + oi.sym + ' could not be booked.', true); fundRepaint(); return; }
     socWrite([shut(0, p.qty > 0 ? 'Exercised' : 'Assigned'), sh], done(m.id + (p.qty > 0 ? ' exercised: ' : ' assigned: ') + (buy ? 'bought ' : 'sold ') + fqty(Math.abs(p.qty) * m.mult) + ' ' + oi.sym + ' at ' + qpx(oi.k) + '.'));
   }
+}
+
+/* ---------- the model itself, written out: the equation, what each factor is built from, how the factors move together, and the fit for one holding or the fund ---------- */
+function riskLegName(id) { var r = PXF.rows[id], t = bareTicker(id); return r && r.name && r.name.toUpperCase() !== t ? r.name + ' (' + t + ')' : t; }
+function riskLegs(f) { // what a factor buys and what it sells, in plain names
+  function side(a) { return a.length ? a.map(function (l) { return riskLegName(l[0]); }).join(' and ') + (a.length === 2 ? ', half each' : (a.length > 2 ? ', in equal parts' : '')) : ''; }
+  return { buy: side(f.legs.filter(function (l) { return l[1] > 0; })), sell: side(f.legs.filter(function (l) { return l[1] < 0; })) };
+}
+function riskFacShort(f) { return f.sector ? f.s + ' sector' : f.name; }
+function riskFamOf(f) { var g = f.g || 'other', k = 0; RISK_FAMS.forEach(function (x, n) { if (x[0] === g) k = n; }); return k; }
+function riskCorr(R) { return R.cov.map(function (row, i) { return row.map(function (v, j) { var d = Math.sqrt(R.cov[i][i] * R.cov[j][j]); return d > 0 ? v / d : 0; }); }); }
+function riskEq(su, R, key) { // the fitted equation for one holding, or for the whole fund when no holding is picked
+  var K = R.K, i = -1; su.hold.forEach(function (h, n) { if (key && h.key === key && i < 0) i = n; });
+  var hd = i >= 0 ? su.hold[i] : null, x = hd ? R.holdings[i] : null, beta = x ? x.beta : R.expo, own2 = 0;
+  if (x) own2 = x.idio * x.idio; else R.holdings.forEach(function (h) { own2 += h.w * h.w * h.idio * h.idio; });
+  var Sb = K ? E.matVec(R.cov, beta) : [], fVar = K ? Math.max(E.dot(beta, Sb), 0) : 0, tot = fVar + own2, rows = [];
+  su.on.forEach(function (f) { var k = R.factorIds.indexOf(f.id); if (k < 0 || (hd && f.sector && hd.sec !== f.id)) return; rows.push({ f: f, fam: riskFamOf(f), beta: beta[k], share: tot > 0 ? beta[k] * Sb[k] / tot : 0 }); });
+  rows.sort(function (p, q) { return p.fam - q.fam; });
+  return { key: hd ? hd.key : '', hd: hd, label: hd ? hd.label : 'The fund', rows: rows, own: tot > 0 ? own2 / tot : 0, vol: Math.sqrt(tot), idio: Math.sqrt(own2), alpha: x ? x.alpha : null, r2: x ? x.r2 : null, fitted: x ? x.fitted : true, n: x ? x.n : R.n };
+}
+function riskEqLine(q) { // "X ≈ 1.10 × Market + 0.30 × Momentum − 0.20 × Value + its own"
+  var terms = q.rows.filter(function (r) { return Math.abs(r.beta) >= 0.05; }), s = '<b>' + esc(q.label) + '</b> ≈ ';
+  terms.forEach(function (r, n) { s += (n ? (r.beta < 0 ? ' ' + MINUS + ' ' : ' + ') : (r.beta < 0 ? MINUS : '')) + Math.abs(r.beta).toFixed(2) + ' ' + TIMES + ' ' + esc(riskFacShort(r.f)); });
+  return s + (terms.length ? ' + ' : '') + (q.hd ? 'its own' : 'the holdings’ own');
+}
+function riskModelSec(b, su, R) {
+  var rk = S.fund.rk, fams = {}, famName = {}, names = deskNames(b), q = riskEq(su, R, rk.eq || ''), C = riskCorr(R), on = su.on.filter(function (f) { return R.factorIds.indexOf(f.id) >= 0; });
+  RISK_FAMS.forEach(function (x) { famName[x[0]] = x[1]; });
+  su.on.forEach(function (f) { if (R.factorIds.indexOf(f.id) >= 0) (fams[f.g || 'other'] = fams[f.g || 'other'] || []).push(f.sector ? f.s : f.name); });
+  function line(op, what, small) { return '<p><i>' + op + '</i><b>' + what + '</b><span>' + small + '</span></p>'; }
+  var h = '<section class="sec" id="rk-model"><h2>The model</h2><p class="lede">The fund’s factor model, written out: the equation every holding is fitted to, what each factor is built from, how the factors move together, and what the fit found for one holding or for the fund.</p>' +
+    '<h3>The equation</h3><div class="rkeq" id="rk-eq">' + line('', 'A holding’s return', 'over two trading days, in ' + esc(ccyPlain(FUND.cfg.base))) +
+    line('=', 'its own drift', 'called alpha: what it earns when no factor moves') +
+    (fams.market ? line('+', 'loading ' + TIMES + ' the market', esc(fams.market.join(', ')) + ': the S&amp;P 500') : '') +
+    (fams.style ? line('+', 'loadings ' + TIMES + ' style', esc(fams.style.join(', '))) : '') +
+    (fams.sector ? line('+', 'loading ' + TIMES + ' sector', 'its own sector only, less the market: ' + esc(fams.sector.join(', '))) : '') +
+    (fams.macro ? line('+', 'loadings ' + TIMES + ' macro', esc(fams.macro.join(', '))) : '') +
+    (fams.other ? line('+', 'loading ' + TIMES + ' your own factor', esc(fams.other.join(', '))) : '') +
+    line('+', 'what is left', 'the holding’s own moves, called idiosyncratic or specific: company news') + '</div>' +
+    '<p class="rkmath" id="rk-math">r<sub>i</sub> = α<sub>i</sub> + β<sub>i,M</sub>·MKT + Σ β<sub>i,s</sub>·STYLE<sub>s</sub> + β<sub>i,sec</sub>·SECTOR<sub>sec(i)</sub> + Σ β<sub>i,m</sub>·MACRO<sub>m</sub> + ε<sub>i</sub><br>b = Σ w<sub>i</sub>·β<sub>i</sub> &nbsp;·&nbsp; fund variance = b′Σb + Σ w<sub>i</sub>²·σ²(ε<sub>i</sub>)</p>' +
+    '<ul class="plain"><li>A loading (the β above, also called a beta) is how much the holding moves when the factor moves 1%.</li>' +
+    '<li>Each holding is fitted by ordinary least squares, the standard straight-line fit, on two-day returns over the last ' + R.n + ' trading days. Two-day returns are used so that markets which close at different hours line up.</li>' +
+    '<li>A holding is fitted on the market, every style and macro factor, and the factor of its own sector alone. The sector comes from the tag it has on the Fund page.</li>' +
+    '<li>The fund’s loading on a factor (b) is each holding’s loading times its weight (w), added up. The fund’s risk is those loadings run through how the factors move together (Σ), plus each holding’s own risk.</li>' +
+    '<li>An option goes in as the number of shares it behaves like, its delta. A holding with no price history gets no loadings and an assumed own risk of 30% a year.</li></ul>';
+  // what each factor is built from
+  var missing = RISK_BASE.filter(function (f) { return !su.all.some(function (a) { return a.id === f.id; }); }).map(function (f) { return f.name; });
+  h += '<h3>What each factor is built from</h3><div class="tw"><table class="t tight rk" id="rk-model-facs"><thead><tr><th class="l">Factor</th><th class="l">Buys</th><th class="l">Sells</th><th>Volatility a year</th><th class="l">In the model</th></tr></thead><tbody>' +
+    RISK_FAMS.map(function (fm0) {
+      var mine = su.all.filter(function (d) { return (d.g || 'other') === fm0[0]; }); if (!mine.length) return '';
+      return '<tr class="fam"><td class="name l" colspan="5">' + esc(fm0[1]) + '<small>' + esc(fm0[2]) + '</small></td></tr>' + mine.map(function (f) {
+        var k = R.factorIds.indexOf(f.id), L = riskLegs(f), used = k >= 0;
+        return '<tr' + (used ? '' : ' class="off"') + '><td class="name l">' + esc(f.name) + '</td><td class="l txt">' + esc(L.buy || DASH) + '</td><td class="l txt">' + esc(L.sell || 'Nothing: the factor is the price itself') + '</td><td>' + (used ? pct(R.factors[k].vol, 1) : DASH) + '</td><td class="l txt">' + (used ? 'Yes' : (rk.use[f.id] === false ? 'Switched off' : 'Too little data')) + '</td></tr>';
+      }).join('');
+    }).join('') + '</tbody></table></div><p class="note">Every factor is made from funds and indices on the society’s price sheet, so each one could in principle be traded. A factor that buys one thing and sells another measures the gap between them.' + (missing.length ? ' Left out because the price sheet has no prices for it: ' + esc(missing.join(', ')) + '.' : '') + ' Factors are switched on and off in the table under “Where the risk comes from”.</p>';
+  // how the factors move together
+  if (on.length > 1) {
+    h += '<h3>How the factors move together</h3><div class="tw"><table class="heat pods" id="rk-corr"><thead><tr><th></th>' + on.map(function (f, i) { return '<th' + tip([f.name]) + '>' + (i + 1) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      on.map(function (f, i) {
+        var ki = R.factorIds.indexOf(f.id);
+        return '<tr><th' + tip([f.name]) + '>' + (i + 1) + ' ' + esc(riskFacShort(f)) + '</th>' + on.map(function (g, j) {
+          var c = C[ki][R.factorIds.indexOf(g.id)], a = Math.min(Math.abs(c), 1);
+          return '<td class="' + (a > 0.62 ? 'hi' : '') + '" style="background:color-mix(in oklab, var(' + (c >= 0 ? '--div-pos' : '--div-neg') + ') ' + Math.round(a * 100) + '%, var(--well))"' + (i === j ? '' : tip([f.name + ' and ' + g.name, 'Correlation ' + num(c, 2)])) + '>' + (i === j ? '' : num(c, 2).replace('0.', '.')) + '</td>';
+        }).join('') + '</tr>';
+      }).join('') + '</tbody></table></div><p class="note">Correlation runs from ' + MINUS + '1 (always opposite) through 0 (unrelated) to 1 (always together). This table is the Σ in the formula once each factor’s volatility is put back in. Factors that move together share risk, which is why the shares of risk further down are not simply loading times volatility.</p>';
+  }
+  // the fit, for one holding or the fund
+  var maxS = Math.max.apply(null, q.rows.map(function (r) { return Math.abs(r.share); }).concat([q.own, 1e-9]));
+  h += '<h3>The fit, written out</h3><div class="controls"><label class="field wide"><span>Write it out for</span><select id="rk-eq-pick" data-set="fund.rk.eq"><option value="">The whole fund</option>' +
+    su.hold.map(function (hd) { return '<option value="' + esc(hd.key) + '"' + (hd.key === q.key ? ' selected' : '') + '>' + esc(hd.label + (names.of(hd.sid || hd.id) !== hd.label ? ' · ' + names.of(hd.sid || hd.id) : '')) + '</option>'; }).join('') + '</select></label></div>';
+  if (!q.fitted) h += '<p class="note" id="rk-eq-fit">' + esc(q.label) + ' has too little price history to fit, so it has no loadings. Its own risk is ' + (R.holdings[su.hold.indexOf(q.hd)].idioSet ? 'the figure typed for it' : 'assumed') + ': ' + pct(q.idio, 0) + ' a year.</p>';
+  else {
+    h += '<p class="rkfit" id="rk-eq-fit">' + riskEqLine(q) + '</p><div class="tw"><table class="t tight" id="rk-eq-table"><thead><tr><th class="l">Family</th><th class="l">Factor</th><th>Loading</th><th>If the factor rises 10%</th><th>Share of its swings</th></tr></thead><tbody>' +
+      q.rows.map(function (r) {
+        return '<tr><td class="l txt">' + esc(famName[r.f.g || 'other']) + '</td><td class="name l">' + esc(riskFacShort(r.f)) + '</td><td class="' + (Math.abs(r.beta) < 0.05 ? 'dim' : '') + '">' + f2(r.beta) + '</td><td class="' + retCls(r.beta) + '">' + (q.hd ? pct(r.beta * 0.1, 1, true) : fm(r.beta * 0.1 * b.nav, true)) + '</td><td>' + pct(r.share, 1) + meter(Math.abs(r.share) / maxS * (r.share < 0 ? -1 : 1)) + '</td></tr>';
+      }).join('') +
+      '<tr><td class="l txt">' + (q.hd ? 'Its own' : 'The holdings’ own') + '</td><td class="name l">What the factors do not explain</td><td>' + DASH + '</td><td>' + DASH + '</td><td>' + pct(q.own, 1) + meter(q.own / maxS) + '</td></tr>' +
+      '<tr class="total"><td class="l txt">All of it</td><td class="name l">Volatility ' + pct(q.vol, 1) + ' a year</td><td></td><td></td><td>100%</td></tr></tbody></table></div>' +
+      '<p class="note">' + (q.hd ?
+        (q.r2 === null ? '' : 'Over the ' + q.n + ' two-day moves it was fitted on, the factors account for ' + pct(q.r2, 0) + ' of ' + esc(q.label) + '’s movement. That figure is its R², the usual measure of how well a model fits. ') + 'Its own risk is ' + pct(q.idio, 0) + ' a year.' + (q.alpha === null ? '' : ' The drift left over, alpha, came out at ' + pct(q.alpha, 1, true) + ' a year; over a single year that is mostly luck, so it is shown here and used nowhere.') + (q.hd.opt ? ' This is an option, so the loadings are those of the share it is written on; the fund counts it as ' + f2(q.hd.opt.delta) + ' of a share for each share it covers.' : '') + ' “If the factor rises 10%” is the move in the holding itself, before its weight in the fund.'
+        : 'The fund’s loading on each factor is its holdings’ loadings, each times its weight, added up. “If the factor rises 10%” is in money on today’s fund. The shares are the same as “Share of fund risk” in the next section.') +
+      ' The one-line version leaves out loadings smaller than 0.05. A negative share means that exposure offsets the others.</p>';
+  }
+  return h + '</section>';
+}
+function riskJump() { // a line of jumps down a long page
+  return '<p class="rkjump" id="rk-jump">On this page: ' + [['rk-limits', 'Limits'], ['rk-var', 'A bad spell'], ['rk-model', 'The model'], ['rk-where', 'Where the risk comes from'], ['rk-holdings', 'Holding by holding'], ['rk-attr', 'Where the return came from'], ['rk-bl', 'Guide weights']].map(function (x) { return '<button class="link" data-act="rk-jump" data-id="' + x[0] + '">' + x[1] + '</button>'; }).join(' · ') + '</p>';
 }
 
 /* ---------- shared view pieces ---------- */
@@ -9132,6 +9241,7 @@ document.addEventListener('click', function (ev) {
   else if (/^arc-/.test(act)) arcAct(act);
   else if (/^pod-/.test(act)) podAct(act);
   else if (act === 'rk-xlsx') riskXlsx();
+  else if (act === 'rk-jump') { var rkj = $(t.getAttribute('data-id')); if (rkj && rkj.scrollIntoView) rkj.scrollIntoView({ block: 'start' }); }
   else if (act === 'rk-to-limits') { var rkl = $('rk-limits'); if (rkl && rkl.scrollIntoView) rkl.scrollIntoView({ block: 'start' }); }
   else if (act === 'rk-bl-add' || act === 'rk-bl-rm') riskBlPair(act, id);
   else if (act === 'rk-lim-save') riskLimSave();
