@@ -592,13 +592,17 @@ input[type="time"] { font: 500 13px var(--f-mono); }
 .arc-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; } .arc-top h2 { font: 600 19px/1.2 var(--f-display); margin: 0; }
 .arc-top .arc-out { margin-left: auto; border-color: var(--ink); }
 .arc-foot { margin-top: 14px; }
-.arc-hud { display: flex; align-items: flex-end; gap: 22px; margin: 16px 0 12px; width: var(--bs); max-width: 100%; }
+.arc-hud { display: flex; align-items: flex-end; gap: 22px; margin: 16px 0 12px; width: var(--bs); max-width: 100%; flex-wrap: wrap; row-gap: 6px; }
 .arc-n span { display: block; font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .arc-n b { display: block; font: 600 26px/1.15 var(--f-mono); font-variant-numeric: tabular-nums; }
-.arc-b { margin-left: auto; display: flex; align-items: center; gap: 8px; }
-.arc-run { font-size: 12.5px; color: var(--pos); font-weight: 600; }
+.arc-b { margin-left: auto; display: flex; flex: 1 1 auto; justify-content: flex-end; align-items: center; gap: 8px; } .arc-b .btn { white-space: nowrap; }
+.arc-run { font-size: 12.5px; color: var(--pos); font-weight: 600; } .arc-info { font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .arc-over { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; border-radius: 4px; background: color-mix(in srgb, var(--bg) 84%, transparent); }
 .arc-over[hidden] { display: none; }
+.arc-over.soft { background: color-mix(in srgb, var(--bg) 60%, transparent); pointer-events: none; }
+.cvw { position: relative; width: var(--bs); max-width: 100%; touch-action: none; }
+.cv { display: block; width: 100%; aspect-ratio: 1; border: 1px solid var(--rule); border-radius: 4px; background: var(--well); }
+.cv:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
 .arc-over b { font: 600 24px/1.2 var(--f-display); } .arc-over span { color: var(--ink-2); }
 .arc-over .btn.sm { border-color: var(--ink); background: var(--bg); }
 .mb, .kb { position: relative; background: var(--well); border: 1px solid var(--rule); border-radius: 4px; aspect-ratio: 1; }
@@ -633,7 +637,10 @@ input[type="time"] { font: 500 13px var(--f-mono); }
 .ks { display: grid; pointer-events: none; } .ks > i { border-radius: 2px; }
 #arc-drag { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; opacity: 0.92; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25)); }
 @media (max-width: 640px) {
-  .arc.blk { --bs: max(230px, min(100%, calc(100vh - 370px))); --bs: max(230px, min(100%, calc(100dvh - 370px))); }
+  .arc { --bs: max(230px, min(100%, calc(100vh - 185px))); --bs: max(230px, min(100%, calc(100dvh - 185px))); }
+  .arc.blk { --bs: max(230px, min(100%, calc(100vh - 250px))); --bs: max(230px, min(100%, calc(100dvh - 250px))); }
+  .arc-root { min-height: 100vh; min-height: 100dvh; scroll-margin-top: 0; } .arc-hud { margin-top: 10px; }
+  .arc-top .seg { order: 3; flex: 1 1 100%; } .arc-top .seg label { flex: 1; text-align: center; }
   .kg { grid-template-columns: 1fr; gap: 12px; } .kt { grid-template-rows: none; grid-template-columns: repeat(3, 1fr); width: var(--bs); } .kp { min-height: 88px; }
   .tt { font-size: 24px; } .tt.d3 { font-size: 21px; } .tt.d4 { font-size: 17px; } .tt.d5, .tt.d6 { font-size: 13px; } .arc-hud { gap: 16px; }
 }
@@ -3020,6 +3027,176 @@ E.chainCheck = function (rows, S, r, T, refVol) {
 };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
+/* Orrery engine, part five: the rules of the arcade's two moving games. Pure functions: no DOM, no clock, no storage.
+   The page draws what these return, and the tests play whole games with a seeded dice. Neither game knows anything about the fund. */
+(function (root) {
+'use strict';
+var E = root.OrreryEngine;
+var DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+
+/* ---- Maze: collect every dot while three chasers hunt you ----
+   A fresh maze every level. Rooms sit on the odd squares of a 19 by 19 grid; the left half is carved at random and mirrored,
+   then every dead end is opened up, so there is always a second way out of anywhere. Corridors are one square wide. */
+E.mazeMake = function (rand, W, H) {
+  W = W || 19; H = H || 19;
+  var t = [], mid = (W - 1) / 2, cols = (mid + 1) / 2, rows = (H - 1) / 2, x, y, i;
+  for (i = 0; i < W * H; i++) t.push(0);
+  function open(ax, ay) { t[ay * W + ax] = 1; t[ay * W + (W - 1 - ax)] = 1; }
+  function room(ax, ay) { return ax >= 1 && ax <= W - 2 && ay >= 1 && ay <= H - 2; }
+  var first = [1 + 2 * Math.floor(rand() * cols), 1 + 2 * Math.floor(rand() * rows)], seen = {}, stack = [first];
+  seen[first] = 1; open(first[0], first[1]);
+  while (stack.length) {
+    var c = stack[stack.length - 1], opts = DIRS.filter(function (d) { var nx = c[0] + 2 * d[0], ny = c[1] + 2 * d[1]; return nx >= 1 && nx <= mid && ny >= 1 && ny <= H - 2 && !seen[[nx, ny]]; });
+    if (!opts.length) { stack.pop(); continue; }
+    var d = opts[Math.floor(rand() * opts.length)], n = [c[0] + 2 * d[0], c[1] + 2 * d[1]];
+    open(c[0] + d[0], c[1] + d[1]); open(n[0], n[1]); seen[n] = 1; stack.push(n);
+  }
+  function ways(ax, ay) { var k = 0; DIRS.forEach(function (q) { if (t[(ay + q[1]) * W + ax + q[0]]) k++; }); return k; }
+  for (var pass = 0; pass < 8; pass++) { // no dead ends
+    var changed = false;
+    for (y = 1; y < H - 1; y += 2) for (x = 1; x < W - 1; x += 2) {
+      if (ways(x, y) > 1) continue;
+      var shut = DIRS.filter(function (q) { return room(x + 2 * q[0], y + 2 * q[1]) && !t[(y + q[1]) * W + x + q[0]]; });
+      if (shut.length) { var k2 = shut[Math.floor(rand() * shut.length)]; open(x + k2[0], y + k2[1]); changed = true; }
+    }
+    if (!changed) break;
+  }
+  for (i = 0; i < 4; i++) { // and a few more openings
+    var cx = 1 + 2 * Math.floor(rand() * cols), cy = 1 + 2 * Math.floor(rand() * rows), q2 = DIRS[Math.floor(rand() * 4)];
+    if (room(cx + 2 * q2[0], cy + 2 * q2[1])) open(cx + q2[0], cy + q2[1]);
+  }
+  return { w: W, h: H, t: t };
+};
+function mazeOpen(G, x, y) { return x >= 0 && y >= 0 && x < G.w && y < G.h && G.t[y * G.w + x] === 1; }
+function mazeReset(G) { // everyone back to where they start; the chasers leave home one after another
+  G.p = { x: G.start[0], y: G.start[1], dx: 0, dy: 0, f: 0, want: null };
+  G.ch = [0, 1, 2].map(function (k) { return { x: G.home[0] + (k === 1 ? -2 : (k === 2 ? 2 : 0)), y: G.home[1], dx: 0, dy: 0, f: 0, kind: k, out: 1 + 2.5 * k }; });
+  G.shield = 0;
+}
+E.mazeNew = function (rand, prev) {
+  var m = E.mazeMake(rand), W = m.w, H = m.h, mid = (W - 1) / 2, dots = [], left = 0, i;
+  var G = { w: W, h: H, t: m.t, dots: dots, left: 0, level: prev ? prev.level + 1 : 1, score: prev ? prev.score : 0, lives: prev ? prev.lives : 3, state: 'ready', timer: 0, shield: 0, hedge: null, hedgeIn: 6, start: [mid, H - 2], home: [mid, (H - 1) / 2], p: null, ch: [] };
+  for (i = 0; i < W * H; i++) { dots.push(m.t[i] && i !== G.start[1] * W + G.start[0] ? 1 : 0); left += dots[i]; }
+  G.left = left; mazeReset(G); return G;
+};
+function mazeEat(G, rand) {
+  var P = G.p, i = P.y * G.w + P.x;
+  if (G.dots[i]) { G.dots[i] = 0; G.left--; G.score += 10; }
+  if (G.hedge && G.hedge[0] === P.x && G.hedge[1] === P.y) { G.hedge = null; G.hedgeIn = 9 + 5 * rand(); G.shield = Math.max(3, 6.5 - 0.5 * G.level); G.score += 50; }
+}
+function mazeTurn(G, c, rand) { // a chaser at the middle of a square picks its next step; it turns back only when there is no other way
+  var P = G.p, px = P.x + P.dx * P.f, py = P.y + P.dy * P.f, moving = c.dx || c.dy;
+  var opts = DIRS.filter(function (d) { return mazeOpen(G, c.x + d[0], c.y + d[1]) && !(moving && d[0] === -c.dx && d[1] === -c.dy); });
+  if (!opts.length) opts = DIRS.filter(function (d) { return mazeOpen(G, c.x + d[0], c.y + d[1]); });
+  if (!opts.length) { c.dx = 0; c.dy = 0; return; }
+  var tx = px + (c.kind === 1 ? 3 * P.dx : 0), ty = py + (c.kind === 1 ? 3 * P.dy : 0), pick = opts[0], best = null; // the second one aims ahead of you
+  if (G.shield <= 0 && rand() < (c.kind === 2 ? 0.6 : 0.12)) pick = opts[Math.floor(rand() * opts.length)]; // the third mostly wanders; the others now and then
+  else opts.forEach(function (d) { var q = Math.pow(c.x + d[0] - tx, 2) + Math.pow(c.y + d[1] - ty, 2); if (G.shield > 0) q = -q; if (best === null || q < best) { best = q; pick = d; } });
+  c.dx = pick[0]; c.dy = pick[1];
+}
+function mazeTick(G, dt, rand) {
+  var P = G.p, w = P.want, lv = G.level, vp = Math.min(8, 6.2 + 0.2 * lv), vc = G.shield > 0 ? 3.4 : Math.min(7.4, 5.2 + 0.3 * lv), dist = vp * dt, guard = 0, s, k, c;
+  if (w && (P.dx || P.dy) && P.f > 1e-9 && w[0] === -P.dx && w[1] === -P.dy) { P.x += P.dx; P.y += P.dy; P.dx = -P.dx; P.dy = -P.dy; P.f = 1 - P.f; } // turn back mid-square
+  if (w && P.f < 1e-9 && mazeOpen(G, P.x + w[0], P.y + w[1])) { P.dx = w[0]; P.dy = w[1]; }
+  while (dist > 1e-9 && guard++ < 8) {
+    if (!P.dx && !P.dy) break;
+    if (P.f < 1e-9 && !mazeOpen(G, P.x + P.dx, P.y + P.dy)) { P.dx = 0; P.dy = 0; break; }
+    s = Math.min(dist, 1 - P.f); P.f += s; dist -= s;
+    if (P.f >= 1 - 1e-9) {
+      P.x += P.dx; P.y += P.dy; P.f = 0; mazeEat(G, rand);
+      if (w && mazeOpen(G, P.x + w[0], P.y + w[1])) { P.dx = w[0]; P.dy = w[1]; }
+      else if (!mazeOpen(G, P.x + P.dx, P.y + P.dy)) { P.dx = 0; P.dy = 0; }
+    }
+  }
+  for (k = 0; k < G.ch.length; k++) {
+    c = G.ch[k]; if (c.out > 0) { c.out -= dt; continue; }
+    dist = vc * dt; guard = 0;
+    while (dist > 1e-9 && guard++ < 8) {
+      if (!c.dx && !c.dy) mazeTurn(G, c, rand);
+      if (!c.dx && !c.dy) break;
+      s = Math.min(dist, 1 - c.f); c.f += s; dist -= s;
+      if (c.f >= 1 - 1e-9) { c.x += c.dx; c.y += c.dy; c.f = 0; mazeTurn(G, c, rand); }
+    }
+  }
+  var px = P.x + P.dx * P.f, py = P.y + P.dy * P.f;
+  for (k = 0; k < G.ch.length; k++) {
+    c = G.ch[k]; if (c.out > 0) continue; // one still waiting at home cannot hurt you
+    if (Math.abs(c.x + c.dx * c.f - px) + Math.abs(c.y + c.dy * c.f - py) < 0.6) {
+      if (G.shield > 0) { c.x = G.home[0] + (c.kind === 1 ? -2 : (c.kind === 2 ? 2 : 0)); c.y = G.home[1]; c.dx = 0; c.dy = 0; c.f = 0; c.out = 3; G.score += 100; }
+      else { G.lives--; G.state = 'hit'; G.timer = 0.9; return; }
+    }
+  }
+  if (G.shield > 0) G.shield = Math.max(0, G.shield - dt);
+  if (!G.hedge) {
+    G.hedgeIn -= dt;
+    if (G.hedgeIn <= 0) for (k = 0; k < 40 && !G.hedge; k++) { var hx = Math.floor(rand() * G.w), hy = Math.floor(rand() * G.h); if (mazeOpen(G, hx, hy) && Math.abs(hx - P.x) + Math.abs(hy - P.y) >= 6) G.hedge = [hx, hy]; }
+  }
+  if (G.left <= 0) { var N = E.mazeNew(rand, G); N.score = G.score + 200; Object.keys(N).forEach(function (key) { G[key] = N[key]; }); } // a new maze, a little faster
+}
+/* want: [dx, dy] or null. States: ready (waiting for the first move), play, hit (a short freeze after being caught), over. */
+E.mazeStep = function (G, dt, want, rand) {
+  if (want && G.p && Math.abs(want[0]) + Math.abs(want[1]) === 1) G.p.want = [want[0], want[1]];
+  if (G.state === 'over' || !(dt > 0)) return G;
+  if (G.state === 'ready') { if (!want) return G; G.state = 'play'; }
+  if (G.state === 'hit') { G.timer -= dt; if (G.timer <= 0) { if (G.lives <= 0) G.state = 'over'; else { mazeReset(G); G.state = 'ready'; } } return G; }
+  var n = Math.max(1, Math.ceil(dt / 0.012)), i, level = G.level;
+  for (i = 0; i < n && G.state === 'play' && G.level === level; i++) mazeTick(G, dt / n, rand);
+  return G;
+};
+
+/* ---- Runner: three lanes, things in the way, coins ----
+   Distances are in metres along the track; z is how far ahead of you something is. Each row of obstacles leaves at least one
+   lane you can get through, and rows are far enough apart that a jump or a duck is over before the next one arrives.
+   In a row: 0 clear, 1 a low hurdle (jump it), 2 a high bar (duck under it), 3 a block (go round it). */
+var R_JUMP = 0.6, R_DUCK = 0.6, R_PEAK = 1.5;
+E.runNew = function () { return { state: 'ready', t: 0, dist: 0, speed: 16, coins: 0, score: 0, lane: 1, lx: 1, jump: -1, duck: 0, hgt: 0, rows: [], cs: [], lastZ: 30, hit: null }; };
+function runSpawn(R, rand) {
+  var gap = Math.max(12, R.speed * 0.78), z = R.lastZ + gap, hard = Math.min(1, R.t / 90), l = [0, 0, 0], order = [0, 1, 2], i, q, tmp;
+  var n = rand() < 0.12 * hard ? 3 : (rand() < 0.25 + 0.45 * hard ? 2 : 1);
+  for (i = 2; i > 0; i--) { q = Math.floor(rand() * (i + 1)); tmp = order[i]; order[i] = order[q]; order[q] = tmp; }
+  for (i = 0; i < n; i++) l[order[i]] = 1 + Math.floor(rand() * 3);
+  if (l[0] === 3 && l[1] === 3 && l[2] === 3) l[order[0]] = 1 + Math.floor(rand() * 2);
+  R.rows.push({ z: z, l: l });
+  var free = [0, 1, 2].filter(function (k) { return l[k] === 0; }), low = [0, 1, 2].filter(function (k) { return l[k] === 1; });
+  if (free.length && rand() < 0.7) { var ln = free[Math.floor(rand() * free.length)]; for (i = -2; i <= 2; i++) R.cs.push({ z: z + i * 2.2, lane: ln, air: false, got: false }); }
+  else if (low.length && rand() < 0.8) R.cs.push({ z: z, lane: low[0], air: true, got: false });
+  R.lastZ = z;
+}
+function runTick(R, h, rand) {
+  R.t += h; R.speed = 16 + Math.min(18, R.t * 0.14);
+  var dz = R.speed * h, d = R.lane - R.lx, mv = 9 * h, j, row, c, ty;
+  R.dist += dz; R.lx = Math.abs(d) <= mv ? R.lane : R.lx + (d > 0 ? mv : -mv);
+  if (R.jump >= 0) { R.jump += h; if (R.jump >= R_JUMP) { R.jump = -1; R.hgt = 0; } else { var u = R.jump / R_JUMP; R.hgt = 4 * R_PEAK * u * (1 - u); } } else R.hgt = 0;
+  if (R.duck > 0) R.duck = Math.max(0, R.duck - h);
+  var li = Math.round(R.lx);
+  for (j = 0; j < R.rows.length; j++) {
+    row = R.rows[j]; row.z -= dz;
+    if (row.z < 0.7 && row.z > -0.7) { ty = row.l[li]; if (ty === 3 || (ty === 1 && R.hgt < 0.55) || (ty === 2 && !(R.duck > 0 && R.hgt === 0))) { R.state = 'over'; R.hit = { lane: li, type: ty }; } }
+  }
+  for (j = 0; j < R.cs.length; j++) { c = R.cs[j]; c.z -= dz; if (!c.got && c.z < 0.8 && c.z > -0.8 && c.lane === li && (c.air ? R.hgt > 0.5 : R.hgt < 0.9)) { c.got = true; R.coins++; } }
+  while (R.rows.length && R.rows[0].z < -8) R.rows.shift();
+  while (R.cs.length && R.cs[0].z < -8) R.cs.shift();
+  R.lastZ -= dz;
+  while (R.lastZ < 80) runSpawn(R, rand);
+  R.score = Math.floor(R.dist) + 10 * R.coins;
+}
+/* inputs: a list of 'L', 'R', 'J' (jump) and 'D' (duck) pressed since the last step. */
+E.runStep = function (R, dt, inputs, rand) {
+  inputs = inputs || [];
+  if (R.state === 'over' || !(dt >= 0)) return R;
+  if (R.state === 'ready') { if (!inputs.length) return R; R.state = 'play'; }
+  inputs.forEach(function (k) {
+    if (k === 'L') R.lane = Math.max(0, R.lane - 1);
+    else if (k === 'R') R.lane = Math.min(2, R.lane + 1);
+    else if (k === 'J') { if (R.jump < 0) { R.jump = 0; R.duck = 0; } }
+    else if (k === 'D') { R.jump = -1; R.hgt = 0; R.duck = R_DUCK; } // ducking in the air drops you straight down
+  });
+  var n = Math.max(1, Math.ceil(dt / 0.012)), i;
+  for (i = 0; i < n && R.state === 'play'; i++) runTick(R, dt / n, rand);
+  return R;
+};
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
 </script>
 <script>
 /* Orrery app: state, rendering, live sync. */
@@ -3086,7 +3263,16 @@ function ticks(lo, hi, n) {
   return out;
 }
 function fmtDate(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); if (!m) return ''; return (+m[3]) + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2] - 1] + ' ' + m[1]; }
-function fmtTime(ms) { var d = new Date(ms); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ', ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); }
+var TZN = {};
+function tzName(ms) { // the reader's own time zone at that moment, in short: GMT, BST, CET, or GMT-5 where there is no short name. Every clock time on these pages carries it.
+  var d = new Date(typeof ms === 'number' && isFinite(ms) ? ms : Date.now()), off = d.getTimezoneOffset(), out = '', i;
+  if (TZN[off] !== undefined) return TZN[off];
+  try { var parts = new Intl.DateTimeFormat('en-GB', { timeZoneName: 'short' }).formatToParts(d); for (i = 0; i < parts.length; i++) if (parts[i].type === 'timeZoneName') out = String(parts[i].value || ''); } catch (e) { out = ''; }
+  if (!/^[A-Za-z+\-−:0-9 ]{2,12}$/.test(out)) { var o = -off, a = Math.abs(o); out = 'GMT' + (o ? (o < 0 ? '-' : '+') + Math.floor(a / 60) + (a % 60 ? ':' + (a % 60 < 10 ? '0' : '') + (a % 60) : '') : ''); }
+  return (TZN[off] = out);
+}
+function fmtClock(ms) { return new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + ' ' + tzName(ms); }
+function fmtTime(ms) { var d = new Date(ms); return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ', ' + fmtClock(ms); }
 
 /* ---------- state ---------- */
 function defaults() {
@@ -4292,7 +4478,7 @@ function fundLoad(force) { // the public ledger, when it is switched on: every i
   (function next() {
     getJson('https://api.github.com/repos/' + repo + '/issues?state=all&per_page=100&sort=created&direction=asc&page=' + page).then(function (r) {
       if (!r.ok || !Array.isArray(r.json)) {
-        if ((r.status === 403 || r.status === 429) && r.left === '0') return done('GitHub lets one network address read the ledger 60 times an hour without signing in, and that allowance is used up' + (r.reset ? ' until ' + new Date(r.reset * 1000).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '') + '.');
+        if ((r.status === 403 || r.status === 429) && r.left === '0') return done('GitHub lets one network address read the ledger 60 times an hour without signing in, and that allowance is used up' + (r.reset ? ' until ' + fmtClock(r.reset * 1000) : '') + '.');
         return done(r.status === 404 ? 'GitHub has no public repository called ' + repo + '.' : 'GitHub answered with an error (' + r.status + ').');
       }
       r.json.forEach(function (i) { if (i && !i.pull_request && typeof i.body === 'string' && i.body.indexOf('```json') >= 0) out.push({ number: i.number, body: i.body.slice(0, 20000), user: { login: i.user && i.user.login }, created_at: i.created_at, updated_at: i.updated_at, state: i.state, comments: i.comments, labels: (i.labels || []).map(function (l) { return { name: l && l.name }; }), html_url: i.html_url }); });
@@ -5857,7 +6043,7 @@ function vOptionsLive() {
       { k: 'It has been moving', v: ref ? pct(ref, 0) : DASH, s: 'a year, over the last 30 days' },
       { k: 'So options look', v: ratio === null ? DASH : (ratio > 1.2 ? 'Dear' : (ratio < 0.85 ? 'Cheap' : 'In line')), c: ratio === null ? '' : (ratio > 1.2 ? 'neg' : (ratio < 0.85 ? 'pos' : '')), s: ratio === null ? 'not enough to say' : (ratio > 1 ? pct(ratio - 1, 0) + ' above' : pct(1 - ratio, 0) + ' below') + ' how the share has moved' },
       { k: 'Expiry', v: Math.round(T * 365) + ' days', s: esc(fmtDate(OPTQ.exp)) },
-      { k: 'Read', v: esc(new Date(OPTQ.at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })), s: /DELAYED/.test(OPTQ.status) ? 'delayed quotes' + (/FROZEN/.test(OPTQ.status) ? ', market shut' : '') : (/FROZEN/.test(OPTQ.status) ? 'last quotes, market shut' : 'live quotes') }]).replace('<div class="figs">', '<div class="figs mkf">') + '</section>';
+      { k: 'Read', v: esc(fmtClock(OPTQ.at)), s: /DELAYED/.test(OPTQ.status) ? 'delayed quotes' + (/FROZEN/.test(OPTQ.status) ? ', market shut' : '') : (/FROZEN/.test(OPTQ.status) ? 'last quotes, market shut' : 'live quotes') }]).replace('<div class="figs">', '<div class="figs mkf">') + '</section>';
   // what looks out of line
   h += '<section class="sec"><h2>What looks out of line</h2>';
   var notes = [];
@@ -5921,7 +6107,8 @@ function calPrefsSave() {
 function calTz() { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; } }
 function calD(c) { var d = new Date(c.at); return c.day ? new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 12) : d; } // an all-day date keeps its calendar day in every time zone
 function calDate(c, year) { var d = calD(c); return CAL_DOW[d.getDay()] + ' ' + d.getDate() + ' ' + CAL_MON[d.getMonth()] + (year ? ' ' + d.getFullYear() : ''); }
-function calTime(c) { if (c.day) return 'All day'; var d = new Date(c.at); return cal2(d.getHours()) + ':' + cal2(d.getMinutes()); }
+function calClock(c) { var d = new Date(c.at); return cal2(d.getHours()) + ':' + cal2(d.getMinutes()); } // the bare clock, for the time box of the form
+function calTime(c) { if (c.day) return 'All day'; return calClock(c) + ' ' + tzName(c.at); }
 function calMidnight(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
 function calDays(c, now) { return Math.round((calMidnight(calD(c)) - calMidnight(new Date(now))) / 86400000); } // whole calendar days from today, in the reader's own time zone
 function calWhen(c, now) {
@@ -6259,7 +6446,7 @@ function calEdit(id, focus) {
   var x = (socAll().state.cal || []).filter(function (y) { return y.cal.id === id; })[0]; if (!x) return;
   var c = x.cal, d = calDraft(), dt = calD(c);
   Object.keys(d).forEach(function (k) { if (c[k] !== undefined) d[k] = c[k]; });
-  d.date = dt.getFullYear() + '-' + cal2(dt.getMonth() + 1) + '-' + cal2(dt.getDate()); d.time = c.day ? '' : calTime(c);
+  d.date = dt.getFullYear() + '-' + cal2(dt.getMonth() + 1) + '-' + cal2(dt.getDate()); d.time = c.day ? '' : calClock(c);
   var g = x.fig ? x.fig.fig : null; if (g) { g.nums.slice(0, 3).forEach(function (r, i) { d['n' + i] = r.n; d['f' + i] = r.f; d['p' + i] = r.p; d['a' + i] = r.a; }); d.fsrc = g.src || ''; }
   S.fund.cal = d; calSay(null); fundRepaint();
   var f = $('cal-form'); if (f && f.scrollIntoView) f.scrollIntoView({ block: 'start' });
@@ -7169,14 +7356,14 @@ function optFind(text) { // a ticker or a name typed into the find box: the shar
    It opens three ways: five quick clicks on the fund's name, the word "arcade" in the Console, or an old cheat code typed on the
    Fund page. Once a device has found it, a small link stays on the Fund page until "Hide the arcade again" is pressed.
    Game state lives here and in this browser's own storage; nothing is written to the desk. */
-var ARC = { on: false, next: false, found: false, game: 'm', m: null, k: null, taps: [], keys: [], drag: null, swipe: null, sel: -1, cur: [3, 3], kb: false, gh: [], flash: null, noClick: false };
-var ARC_KEY = 'orrery.arcade', ARC_CODE = 'ArrowUp,ArrowUp,ArrowDown,ArrowDown,ArrowLeft,ArrowRight,ArrowLeft,ArrowRight,b,a';
+var ARC = { on: false, next: false, found: false, game: 'm', m: null, k: null, taps: [], keys: [], drag: null, swipe: null, sel: -1, cur: [3, 3], kb: false, gh: [], flash: null, noClick: false, z: null, r: null, zb: 0, rb: 0, raf: 0, ts: 0, tick: 0, pause: false, inp: [], want: null, cols: null, shown: null };
+var ARC_GAMES = ['m', 'k', 'z', 'r'], ARC_KEY = 'orrery.arcade', ARC_CODE = 'ArrowUp,ArrowUp,ArrowDown,ArrowDown,ArrowLeft,ArrowRight,ArrowLeft,ArrowRight,b,a';
 function arcInt(x) { return typeof x === 'number' && isFinite(x) && Math.floor(x) === x; }
-function arcSave() { try { localStorage.setItem(ARC_KEY, JSON.stringify({ v: 1, found: ARC.found, game: ARC.game, m: ARC.m && { tiles: ARC.m.tiles, score: ARC.m.score, best: ARC.m.best, keep: ARC.m.keep }, k: ARC.k && { g: ARC.k.g, tray: ARC.k.tray, score: ARC.k.score, best: ARC.k.best, streak: ARC.k.streak } })); } catch (e) { /* storage is a convenience only */ } }
+function arcSave() { try { localStorage.setItem(ARC_KEY, JSON.stringify({ v: 1, found: ARC.found, game: ARC.game, m: ARC.m && { tiles: ARC.m.tiles, score: ARC.m.score, best: ARC.m.best, keep: ARC.m.keep }, k: ARC.k && { g: ARC.k.g, tray: ARC.k.tray, score: ARC.k.score, best: ARC.k.best, streak: ARC.k.streak }, zb: ARC.zb, rb: ARC.rb })); } catch (e) { /* storage is a convenience only */ } }
 function arcLoad() {
   var x = null; try { x = JSON.parse(localStorage.getItem(ARC_KEY) || 'null'); } catch (e) { x = null; }
   if (!x || x.v !== 1) return;
-  ARC.found = x.found === true; ARC.game = x.game === 'k' ? 'k' : 'm';
+  ARC.found = x.found === true; ARC.game = ARC_GAMES.indexOf(x.game) >= 0 ? x.game : 'm'; ARC.zb = arcScore(x.zb); ARC.rb = arcScore(x.rb);
   ARC.m = mClean(x.m); ARC.k = kClean(x.k);
 }
 function arcScore(v) { return typeof v === 'number' && v >= 0 && v < 1e9 ? Math.floor(v) : 0; }
@@ -7376,18 +7563,141 @@ function arcDragEnd(drop) {
   if (!(drop && d.at && kPlace(d.i, d.at[0], d.at[1]))) { var kp = document.querySelector('[data-kp="' + d.i + '"]'); if (kp) kp.classList.remove('drag'); }
 }
 
+/* ---- Maze and Runner: the rules live in the engine; this draws them on one canvas and feeds them the keys ----
+   Both are drawn on a 100 by 100 sheet scaled to the canvas, in the page's own colours, read from its style sheet. */
+function arcCols() { var cs = getComputedStyle(document.documentElement), g = function (n) { return (cs.getPropertyValue(n) || '').trim() || '#888888'; }; return { bg: g('--bg'), panel: g('--panel'), well: g('--well'), ink: g('--ink'), muted: g('--muted'), rule: g('--rule'), brass: g('--brass'), pos: g('--pos'), neg: g('--neg'), c2: g('--c2'), c4: g('--c4'), c7: g('--c7') }; }
+function cvHtml(score, best, info, label, note) {
+  return arcHud(score, best, '<span class="arc-info" id="cv-info">' + info + '</span><button class="btn sm" id="cv-pause" data-act="arc-pause">' + (ARC.pause ? 'Resume' : 'Pause') + '</button>') +
+    '<div class="cvw" id="cv-wrap"><canvas id="arc-cv" class="cv" tabindex="0" role="img" aria-label="' + label + '"></canvas><div class="arc-over" id="cv-over" hidden></div></div><p class="note">' + note + '</p>';
+}
+function cvOver(key, html, soft) { // the message over the board is rewritten only when it changes
+  if (ARC.shown === key) return; ARC.shown = key;
+  var o = $('cv-over'); if (!o) return;
+  o.className = 'arc-over' + (soft ? ' soft' : '');
+  if (html) { o.innerHTML = html; o.hidden = false; } else { o.hidden = true; o.innerHTML = ''; }
+}
+function cvHud(score, best, info, data) {
+  var s = $('arc-score'), b = $('arc-best'), i = $('cv-info'), cv = $('arc-cv');
+  if (s && s.textContent !== String(score)) s.textContent = score;
+  if (b && b.textContent !== String(best)) b.textContent = best;
+  if (i && i.textContent !== info) i.textContent = info;
+  if (cv) Object.keys(data).forEach(function (k) { var v = String(data[k]); if (cv.getAttribute('data-' + k) !== v) cv.setAttribute('data-' + k, v); });
+}
+function cvPlaying() { return (ARC.game === 'z' && ARC.z && ARC.z.state === 'play') || (ARC.game === 'r' && ARC.r && ARC.r.state === 'play'); }
+function arcPause(on) { ARC.pause = !!on && cvPlaying(); var b = $('cv-pause'); if (b) b.textContent = ARC.pause ? 'Resume' : 'Pause'; }
+function cvInput(dir) { // 0 left, 1 up, 2 right, 3 down
+  if (ARC.pause) arcPause(false);
+  if (ARC.game === 'z') ARC.want = [[-1, 0], [0, -1], [1, 0], [0, 1]][dir];
+  else if (ARC.game === 'r' && ARC.r && ARC.r.state !== 'over') ARC.inp.push(['L', 'J', 'R', 'D'][dir]);
+}
+function cvTap() { if (ARC.pause) return arcPause(false); if (ARC.game === 'r' && ARC.r && ARC.r.state !== 'over') ARC.inp.push('J'); }
+function zInfo(G) { return 'Maze ' + G.level + ' · ' + G.lives + (G.lives === 1 ? ' life' : ' lives'); }
+function zHtml() {
+  var G = ARC.z || (ARC.z = E.mazeNew(Math.random));
+  return cvHtml(G.score, Math.max(ARC.zb, G.score), zInfo(G), 'The maze. Arrow keys steer.', 'Arrow keys or W A S D, or swipe. Collect every dot and keep clear of the three squares. A green ring is a shield: for a few seconds you can send them home. Each maze is new. Space or P pauses.');
+}
+function zFrame(g, dt) {
+  var G = ARC.z, was = G.state, C = ARC.cols, u = 100 / G.w, x, y, i, now = ARC.ts / 1000;
+  if (!ARC.pause) E.mazeStep(G, dt, ARC.want, Math.random);
+  ARC.want = null;
+  if (G.state === 'over' && was !== 'over') { if (G.score > ARC.zb) ARC.zb = G.score; arcSave(); }
+  g.fillStyle = C.rule; g.fillRect(0, 0, 100, 100);
+  g.fillStyle = C.bg; for (y = 0; y < G.h; y++) for (x = 0; x < G.w; x++) if (G.t[y * G.w + x]) g.fillRect(x * u - 0.05, y * u - 0.05, u + 0.1, u + 0.1);
+  g.fillStyle = C.muted; for (i = 0; i < G.dots.length; i++) if (G.dots[i]) { x = i % G.w; y = (i - x) / G.w; g.fillRect((x + 0.5) * u - 0.5, (y + 0.5) * u - 0.5, 1, 1); }
+  if (G.hedge) { g.strokeStyle = C.pos; g.lineWidth = 0.9; g.beginPath(); g.arc((G.hedge[0] + 0.5) * u, (G.hedge[1] + 0.5) * u, u * (0.3 + 0.05 * Math.sin(now * 6)), 0, 6.2832); g.stroke(); }
+  var fading = G.shield > 0 && G.shield < 1.5 && Math.floor(now * 6) % 2 === 0;
+  G.ch.forEach(function (c, k) { // the chasers: three plain squares, hollow while your shield is up, faint while still at home
+    var cx = (c.x + c.dx * c.f + 0.5) * u, cy = (c.y + c.dy * c.f + 0.5) * u, r = u * 0.36;
+    g.globalAlpha = c.out > 0 ? 0.3 : 1;
+    if (G.shield > 0 && c.out <= 0 && !fading) { g.strokeStyle = C.muted; g.lineWidth = 0.7; g.strokeRect(cx - r + 0.35, cy - r + 0.35, 2 * r - 0.7, 2 * r - 0.7); }
+    else { g.fillStyle = [C.neg, C.c2, C.c7][k % 3]; g.fillRect(cx - r, cy - r, 2 * r, 2 * r); }
+    g.globalAlpha = 1;
+  });
+  var P = G.p, px = (P.x + P.dx * P.f + 0.5) * u, py = (P.y + P.dy * P.f + 0.5) * u, pr = u * 0.47; // you: a diamond
+  g.fillStyle = G.state === 'hit' || G.state === 'over' ? C.neg : C.brass; g.beginPath(); g.moveTo(px, py - pr); g.lineTo(px + pr, py); g.lineTo(px, py + pr); g.lineTo(px - pr, py); g.closePath(); g.fill();
+  if (G.shield > 0 && !fading) { g.strokeStyle = C.pos; g.lineWidth = 0.8; g.beginPath(); g.arc(px, py, u * 0.66, 0, 6.2832); g.stroke(); }
+  var best = Math.max(ARC.zb, G.score), hint = 'Press an arrow key, or swipe.';
+  cvHud(G.score, best, zInfo(G), { state: ARC.pause ? 'paused' : G.state, score: G.score, lives: G.lives, level: G.level, left: G.left, px: P.x, py: P.y });
+  if (G.state === 'over') cvOver('over', '<b>Caught.</b><span>Score ' + G.score + ', maze ' + G.level + '.</span><div><button class="btn sm" data-act="arc-new">New game</button></div>');
+  else if (ARC.pause) cvOver('pause', '<b>Paused.</b><span>Any arrow key carries on.</span>', true);
+  else if (G.state === 'ready') cvOver('ready' + G.level + '-' + G.lives, '<b>' + (G.level === 1 && G.lives === 3 && G.score === 0 ? 'Ready.' : 'Maze ' + G.level + ', ' + G.lives + (G.lives === 1 ? ' life' : ' lives') + ' left.') + '</b><span>' + hint + '</span>', true);
+  else cvOver('', '');
+}
+function rInfo(R) { return R.coins + (R.coins === 1 ? ' coin' : ' coins'); }
+function rHtml() {
+  var R = ARC.r || (ARC.r = E.runNew());
+  return cvHtml(R.score, Math.max(ARC.rb, R.score), rInfo(R), 'The track. Left and right change lane, up jumps, down ducks.', 'Left and right change lane, up jumps, down ducks; or swipe, and a tap jumps. Jump the low orange hurdles, duck under the purple bars, go round the tall red blocks. A coin is worth 10, and it gets faster. P pauses.');
+}
+function rFrame(g, dt) {
+  var R = ARC.r, was = R.state, inp = ARC.inp, C = ARC.cols, HZ = 13, BT = 87, K = 19, LW = 25, M = 12.5, i, z, s; // horizon, the line you stand on, depth, lane width at your feet, units to a metre
+  ARC.inp = [];
+  if (!ARC.pause) E.runStep(R, dt, inp, Math.random);
+  if (R.state === 'over' && was !== 'over') { if (R.score > ARC.rb) ARC.rb = R.score; arcSave(); }
+  function sc(zz) { return 1 / (1 + zz / K); }
+  function sy(zz) { return HZ + (BT - HZ) * sc(zz); }
+  function box(lane, zz, wM, h0, h1, col, off) { var q = sc(zz), w = wM * M * q, x = 50 + ((lane - 1) * LW + (off || 0) * M) * q - w / 2, yb = sy(zz) - h0 * M * q, yt = sy(zz) - h1 * M * q; g.fillStyle = col; g.fillRect(x, yt, w, yb - yt); g.fillStyle = 'rgba(255,255,255,0.24)'; g.fillRect(x, yt, w, Math.min(1.1 * q, (yb - yt) * 0.3)); }
+  var zf = 80, zn = -2.2, sf = sc(zf), sn = sc(zn);
+  g.fillStyle = C.bg; g.fillRect(0, 0, 100, 100);
+  g.fillStyle = C.panel; g.beginPath(); g.moveTo(50 - 1.5 * LW * sf, sy(zf)); g.lineTo(50 + 1.5 * LW * sf, sy(zf)); g.lineTo(50 + 1.5 * LW * sn, sy(zn)); g.lineTo(50 - 1.5 * LW * sn, sy(zn)); g.closePath(); g.fill();
+  g.strokeStyle = C.rule; g.lineWidth = 0.35;
+  [-1.5, -0.5, 0.5, 1.5].forEach(function (e) { g.beginPath(); g.moveTo(50 + e * LW * sf, sy(zf)); g.lineTo(50 + e * LW * sn, sy(zn)); g.stroke(); });
+  for (i = 0; i < 14; i++) { z = i * 6 - (R.dist % 6); if (z < zn) continue; s = sc(z); g.globalAlpha = Math.max(0, Math.min(1, 1.3 - z / 62)); g.beginPath(); g.moveTo(50 - 1.5 * LW * s, sy(z)); g.lineTo(50 + 1.5 * LW * s, sy(z)); g.stroke(); } // lines across the track, so speed shows
+  g.globalAlpha = 1;
+  var things = [{ z: 0, me: true }];
+  R.rows.forEach(function (row) { if (row.z > -3 && row.z < zf) things.push({ z: row.z, row: row }); });
+  R.cs.forEach(function (c) { if (!c.got && c.z > -3 && c.z < zf) things.push({ z: c.z + 0.01, coin: c }); });
+  things.sort(function (a, b) { return b.z - a.z; }); // far to near
+  things.forEach(function (t) {
+    g.globalAlpha = Math.max(0, Math.min(1, (zf - t.z) / 12));
+    if (t.row) t.row.l.forEach(function (ty, lane) {
+      if (ty === 1) box(lane, t.z, 1.7, 0, 0.5, C.c2);
+      else if (ty === 2) { box(lane, t.z, 0.14, 0, 1.08, C.c7, -0.88); box(lane, t.z, 0.14, 0, 1.08, C.c7, 0.88); box(lane, t.z, 1.9, 1.08, 1.5, C.c7); }
+      else if (ty === 3) box(lane, t.z, 1.7, 0, 2, C.neg);
+    });
+    else if (t.coin) { s = sc(t.z); g.fillStyle = C.c4; g.beginPath(); g.arc(50 + (t.coin.lane - 1) * LW * s, sy(t.z) - (t.coin.air ? 1.5 : 0.6) * M * s, 0.24 * M * s, 0, 6.2832); g.fill(); }
+    else { // you, seen from behind: a block with a head, flat when ducking, lifted when jumping
+      g.globalAlpha = 1;
+      var x = 50 + (R.lx - 1) * LW, low = R.duck > 0 && R.hgt === 0, h = (low ? 0.8 : 1.35) * M, w = (low ? 1.15 : 0.9) * M, top = BT - R.hgt * M - h;
+      g.fillStyle = 'rgba(0,0,0,0.16)'; g.beginPath(); g.ellipse(x, BT + 0.6, 6.2 * (1 - R.hgt / 4), 1.5, 0, 0, 6.2832); g.fill();
+      g.fillStyle = R.state === 'over' ? C.neg : C.brass; g.fillRect(x - w / 2, top, w, h);
+      if (!low) { g.beginPath(); g.arc(x, top - 0.3 * M, 0.3 * M, 0, 6.2832); g.fill(); }
+      g.fillStyle = 'rgba(255,255,255,0.24)'; g.fillRect(x - w / 2, top, w, 1.1);
+    }
+  });
+  g.globalAlpha = 1;
+  cvHud(R.score, Math.max(ARC.rb, R.score), rInfo(R), { state: ARC.pause ? 'paused' : R.state, score: R.score, lane: R.lane, air: R.hgt > 0 ? 1 : 0, duck: R.duck > 0 ? 1 : 0, coins: R.coins });
+  if (R.state === 'over') cvOver('over', '<b>Tripped.</b><span>Score ' + R.score + ': ' + Math.floor(R.dist) + ' m and ' + rInfo(R) + '.</span><div><button class="btn sm" data-act="arc-new">Run again</button></div>');
+  else if (ARC.pause) cvOver('pause', '<b>Paused.</b><span>Any arrow key carries on.</span>', true);
+  else if (R.state === 'ready') cvOver('ready', '<b>Ready.</b><span>Press an arrow key, or tap.</span>', true);
+  else cvOver('', '');
+}
+function arcLoop(ts) {
+  ARC.raf = 0; var cv = $('arc-cv');
+  if (!ARC.on || !cv || S.view !== 'fund' || (ARC.game !== 'z' && ARC.game !== 'r')) return;
+  var dt = ARC.ts ? Math.min(0.05, Math.max(0, (ts - ARC.ts) / 1000)) : 0; ARC.ts = ts;
+  var px = Math.max(100, Math.round(cv.getBoundingClientRect().width * Math.min(2, window.devicePixelRatio || 1)));
+  if (cv.width !== px) { cv.width = px; cv.height = px; }
+  if (!ARC.cols || ARC.tick++ % 90 === 0) ARC.cols = arcCols(); // re-read now and then, so a change of theme is picked up
+  var g = cv.getContext('2d'); g.setTransform(px / 100, 0, 0, px / 100, 0, 0);
+  if (ARC.game === 'z') zFrame(g, dt); else rFrame(g, dt);
+  ARC.raf = requestAnimationFrame(arcLoop);
+}
+function arcRun() { if (!ARC.raf && (ARC.game === 'z' || ARC.game === 'r') && $('arc-cv')) { ARC.ts = 0; ARC.raf = requestAnimationFrame(arcLoop); } }
+
 /* ---- the page ---- */
 function arcHud(score, best, extra) { return '<div class="arc-hud"><div class="arc-n"><span>Score</span><b id="arc-score">' + score + '</b></div><div class="arc-n"><span>Best</span><b id="arc-best">' + best + '</b></div><div class="arc-b">' + (extra || '') + '<button class="btn sm" data-act="arc-new">New game</button></div></div>'; }
-function arcGame() { if (!ARC.m) ARC.m = mNew(0); if (!ARC.k) ARC.k = kNew(0); return ARC.game === 'k' ? kHtml() : mHtml(); }
+function arcGame() { if (!ARC.m) ARC.m = mNew(0); if (!ARC.k) ARC.k = kNew(0); return ARC.game === 'k' ? kHtml() : (ARC.game === 'z' ? zHtml() : (ARC.game === 'r' ? rHtml() : mHtml())); }
+function arcBoard() { return ARC.game === 'k' ? 'k-board' : (ARC.game === 'm' ? 'm-board' : 'arc-cv'); }
 function arcPaint(focus) {
   var root = $('arc-root'); if (!root) return;
-  var a = document.activeElement, fid = focus || (a && (a.id === 'k-board' || a.id === 'm-board') ? a.id : '');
+  var a = document.activeElement, fid = focus || (a && (a.id === 'k-board' || a.id === 'm-board' || a.id === 'arc-cv') ? arcBoard() : '');
   var sec = $('arc'); if (sec) sec.classList.toggle('blk', ARC.game === 'k');
-  ARC.gh = []; root.innerHTML = arcGame();
+  ARC.gh = []; ARC.shown = null; root.innerHTML = arcGame();
   if (fid && $(fid)) { try { $(fid).focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+  arcRun();
 }
 function vArcade() {
-  return '<section class="sec arc' + (ARC.game === 'k' ? ' blk' : '') + '" id="arc"><div class="arc-top"><h2>Arcade</h2><span class="seg" role="radiogroup" aria-label="Game">' + [['m', '2048'], ['k', 'Blocks']].map(function (o, i) { return '<label><input type="radio" name="arcg" id="arcg-' + i + '" data-arc="game" value="' + o[0] + '"' + (ARC.game === o[0] ? ' checked' : '') + '><span>' + o[1] + '</span></label>'; }).join('') + '</span>' +
+  return '<section class="sec arc' + (ARC.game === 'k' ? ' blk' : '') + '" id="arc"><div class="arc-top"><h2>Arcade</h2><span class="seg" role="radiogroup" aria-label="Game">' + [['m', '2048'], ['k', 'Blocks'], ['z', 'Maze'], ['r', 'Runner']].map(function (o, i) { return '<label><input type="radio" name="arcg" id="arcg-' + i + '" data-arc="game" value="' + o[0] + '"' + (ARC.game === o[0] ? ' checked' : '') + '><span>' + o[1] + '</span></label>'; }).join('') + '</span>' +
     '<button class="btn sm arc-out" data-act="arc-back">Back to the fund</button></div>' +
     '<div id="arc-root" class="arc-root">' + arcGame() + '</div>' +
     '<p class="note arc-foot">Off the books: nothing here touches the fund, and Esc takes you straight back to it. <button type="button" class="arc-door" data-act="arc-hide">Hide the arcade again</button></p></section>';
@@ -7396,26 +7706,30 @@ function arcDoor() { return ARC.found ? ' <button type="button" class="arc-door"
 function arcHolds() { return S.view === 'fund' && ARC.on && !!$('arc-root'); } // the arcade paints itself; a background repaint of the Fund page leaves it alone
 function arcOpen() {
   ARC.found = true; ARC.keys = []; ARC.taps = []; arcSave();
-  if (S.view === 'fund') { ARC.on = true; render(); arcFocus(); arcTop(); }
+  if (S.view === 'fund') { ARC.on = true; ARC.shown = null; ARC.pause = cvPlaying(); render(); arcFocus(); arcTop(); arcRun(); }
   else { ARC.next = true; location.hash = '#fund'; }
 }
-function arcTop() { var el = $('arc'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); } // bring the board and the pieces onto one screen
-function arcFocus() { var b = $(ARC.game === 'k' ? 'k-board' : 'm-board'); if (b) { try { b.focus({ preventScroll: true }); } catch (e) { /* ignore */ } } }
-function arcClose() { ARC.on = false; arcDragEnd(false); ARC.sel = -1; ARC.kb = false; ARC.flash = null; render(); }
+function arcTop() { var el = $(window.innerWidth <= 640 ? 'arc-root' : 'arc'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); } // bring the board and the pieces onto one screen
+function arcFocus() { var b = $(arcBoard()); if (b) { try { b.focus({ preventScroll: true }); } catch (e) { /* ignore */ } } }
+function arcClose() { ARC.on = false; ARC.inp = []; ARC.want = null; arcDragEnd(false); ARC.sel = -1; ARC.kb = false; ARC.flash = null; render(); }
 function arcAct(act) {
   if (act === 'arc-open') return arcOpen();
   if (act === 'arc-back') return arcClose();
   if (act === 'arc-hide') { ARC.found = false; arcSave(); return arcClose(); }
   var M = ARC.m;
-  if (act === 'arc-new') { if (ARC.game === 'k') { ARC.k = kNew(ARC.k ? ARC.k.best : 0); ARC.sel = -1; ARC.kb = false; ARC.flash = null; } else ARC.m = mNew(M ? M.best : 0); }
+  if (act === 'arc-pause') return arcPause(!ARC.pause);
+  if (act === 'arc-new' && ARC.game === 'z') { ARC.z = E.mazeNew(Math.random); ARC.pause = false; ARC.want = null; }
+  else if (act === 'arc-new' && ARC.game === 'r') { ARC.r = E.runNew(); ARC.pause = false; ARC.inp = []; }
+  else if (act === 'arc-new') { if (ARC.game === 'k') { ARC.k = kNew(ARC.k ? ARC.k.best : 0); ARC.sel = -1; ARC.kb = false; ARC.flash = null; } else ARC.m = mNew(M ? M.best : 0); }
   else if (act === 'arc-undo' && M && M.prev) { M.tiles = M.prev.tiles; M.score = M.prev.score; M.nid = M.prev.nid; M.prev = null; M.over = false; M.won = !M.keep && M.tiles.some(function (t) { return t.v >= 2048; }); }
   else if (act === 'arc-keep' && M) { M.keep = true; M.won = false; }
   else return;
-  arcSave(); arcPaint(ARC.game === 'k' ? 'k-board' : 'm-board');
+  arcSave(); arcPaint(arcBoard());
 }
 arcLoad();
-window.addEventListener('hashchange', function () { ARC.on = ARC.next && (location.hash || '').slice(1) === 'fund'; ARC.next = false; arcDragEnd(false); ARC.sel = -1; ARC.kb = false; if (ARC.on) setTimeout(function () { arcFocus(); arcTop(); }, 0); }); // registered ahead of the router, so the Fund tab always opens as the fund unless the arcade was asked for
-document.addEventListener('change', function (ev) { var t = ev.target; if (t && t.getAttribute && t.getAttribute('data-arc') === 'game') { ARC.game = t.value === 'k' ? 'k' : 'm'; ARC.sel = -1; ARC.kb = false; arcSave(); arcPaint(ARC.game === 'k' ? 'k-board' : 'm-board'); } });
+window.addEventListener('hashchange', function () { ARC.on = ARC.next && (location.hash || '').slice(1) === 'fund'; ARC.next = false; arcDragEnd(false); ARC.sel = -1; ARC.kb = false; ARC.inp = []; ARC.want = null; if (ARC.on) { ARC.shown = null; ARC.pause = cvPlaying(); setTimeout(function () { arcFocus(); arcTop(); arcRun(); }, 0); } }); // registered ahead of the router, so the Fund tab always opens as the fund unless the arcade was asked for
+document.addEventListener('change', function (ev) { var t = ev.target; if (t && t.getAttribute && t.getAttribute('data-arc') === 'game') { ARC.game = ARC_GAMES.indexOf(t.value) >= 0 ? t.value : 'm'; ARC.sel = -1; ARC.kb = false; ARC.inp = []; ARC.want = null; ARC.pause = cvPlaying(); arcSave(); arcPaint(arcBoard()); arcTop(); } });
+document.addEventListener('visibilitychange', function () { if (document.hidden && ARC.on) arcPause(true); });
 document.addEventListener('click', function (ev) {
   var t = ev.target; if (!t || !t.closest) return;
   if (!ARC.on) {
@@ -7438,6 +7752,7 @@ document.addEventListener('pointerdown', function (ev) {
   var kp = ev.target.closest('[data-kp]');
   if (kp && ARC.game === 'k' && ARC.k && !ARC.k.over) { ARC.drag = { i: +kp.getAttribute('data-kp'), x0: ev.clientX, y0: ev.clientY, moved: false, touch: ev.pointerType !== 'mouse', pid: ev.pointerId, at: null }; return; }
   if (ARC.game === 'm' && ev.target.closest('#m-board') && !ev.target.closest('button')) ARC.swipe = { x: ev.clientX, y: ev.clientY, pid: ev.pointerId };
+  else if ((ARC.game === 'z' || ARC.game === 'r') && ev.target.closest('#cv-wrap') && !ev.target.closest('button')) ARC.swipe = { x: ev.clientX, y: ev.clientY, pid: ev.pointerId, cv: true, used: false };
 });
 document.addEventListener('pointermove', function (ev) {
   var d = ARC.drag;
@@ -7445,6 +7760,12 @@ document.addEventListener('pointermove', function (ev) {
     if (ev.pointerId !== d.pid) return;
     if (!d.moved) { if (Math.abs(ev.clientX - d.x0) + Math.abs(ev.clientY - d.y0) < 7) return; if (!kDragStart(d)) return; d.moved = true; }
     kDragMove(d, ev.clientX, ev.clientY); return;
+  }
+  var sw = ARC.swipe;
+  if (sw && sw.cv && ev.pointerId === sw.pid) { // each stroke of a finger is a new direction, without lifting it
+    var mx = ev.clientX - sw.x, my = ev.clientY - sw.y;
+    if (Math.max(Math.abs(mx), Math.abs(my)) >= 16) { cvInput(Math.abs(mx) > Math.abs(my) ? (mx < 0 ? 0 : 2) : (my < 0 ? 1 : 3)); sw.x = ev.clientX; sw.y = ev.clientY; sw.used = true; }
+    return;
   }
   if (ARC.on && ARC.game === 'k' && ARC.sel >= 0 && !ARC.kb && ev.pointerType === 'mouse' && ARC.k && ev.target.closest) { // a picked-up piece follows the mouse over the board
     var cell = ev.target.closest('#k-board > i'), s = K_SHAPES[ARC.k.tray[ARC.sel]];
@@ -7454,6 +7775,7 @@ document.addEventListener('pointermove', function (ev) {
 document.addEventListener('pointerup', function (ev) {
   if (ARC.drag && ev.pointerId === ARC.drag.pid) { arcDragEnd(true); return; }
   var sw = ARC.swipe; ARC.swipe = null;
+  if (sw && sw.cv) { if (ev.pointerId === sw.pid && !sw.used && ARC.on) cvTap(); return; }
   if (sw && ev.pointerId === sw.pid && ARC.on && ARC.game === 'm') { var dx = ev.clientX - sw.x, dy = ev.clientY - sw.y; if (Math.max(Math.abs(dx), Math.abs(dy)) >= 24) mMove(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 0 : 2) : (dy < 0 ? 1 : 3)); }
 });
 document.addEventListener('pointercancel', function () { arcDragEnd(false); ARC.swipe = null; });
@@ -7469,6 +7791,14 @@ document.addEventListener('keydown', function (ev) {
   if (key === 'Escape') return arcClose();
   var dir = { ArrowLeft: 0, ArrowUp: 1, ArrowRight: 2, ArrowDown: 3, a: 0, w: 1, d: 2, s: 3 }[key.length === 1 ? key.toLowerCase() : key];
   if (ARC.game === 'm') { if (dir !== undefined) { ev.preventDefault(); mMove(dir); } return; }
+  if (ARC.game === 'z' || ARC.game === 'r') {
+    var st = ARC.game === 'z' ? (ARC.z && ARC.z.state) : (ARC.r && ARC.r.state), onBtn = t && t.closest && t.closest('button,a,input,label,select');
+    if (key === 'p' || key === 'P') { ev.preventDefault(); arcPause(!ARC.pause); }
+    else if (st === 'over') { if ((key === 'Enter' || key === ' ') && !onBtn) { ev.preventDefault(); arcAct('arc-new'); } }
+    else if (dir !== undefined) { ev.preventDefault(); cvInput(dir); }
+    else if (key === ' ' && !onBtn) { ev.preventDefault(); if (ARC.game === 'r') cvInput(1); else arcPause(!ARC.pause); }
+    return;
+  }
   var K = ARC.k; if (!K || K.over) return;
   if (key === '1' || key === '2' || key === '3') { ev.preventDefault(); if (ARC.sel !== +key - 1 || !ARC.kb) { ARC.sel = -1; kSelect(+key - 1, true); } return; }
   if (ARC.sel < 0) return;
