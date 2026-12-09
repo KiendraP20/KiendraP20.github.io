@@ -696,6 +696,26 @@ input[type="time"] { font: 500 13px var(--f-mono); }
 .sband .now { position: absolute; width: 8px; height: 8px; top: 0; margin-left: -4px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--bg); }
 .sband.out .now { background: var(--neg); }
 
+.brief { margin: 14px 0 18px; border: 1px solid var(--rule); border-radius: 4px; background: var(--panel); padding: 12px 16px 10px; }
+.brbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 8px; }
+.brbar h3 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); } .brbar .chips { margin: 0; }
+.brcard { border-left: 4px solid var(--rule); padding-left: 14px; }
+.brcard.t-hawk, .brcard.t-miss { border-left-color: var(--div-neg); } .brcard.t-dove, .brcard.t-beat { border-left-color: var(--div-pos); }
+.brk { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin: 0 0 4px; font-size: 13px; color: var(--ink-2); }
+.tone { display: inline-block; font-weight: 700; font-size: 12.5px; padding: 1px 9px; border-radius: 10px; border: 1.5px solid var(--rule); color: var(--ink); background: var(--bg); white-space: nowrap; }
+.tone.hawk, .tone.miss { border-color: var(--div-neg); } .tone.dove, .tone.beat { border-color: var(--div-pos); }
+.brcard h4 { margin: 2px 0 6px; font-size: 19px; line-height: 1.3; max-width: 900px; }
+.brwhy { margin: 0 0 8px; max-width: 900px; }
+.brnum { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0 0 8px; font-size: 14px; color: var(--ink-2); } .brnum b { color: var(--ink); font: 600 15px var(--f-mono); }
+.brcols { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 28px; max-width: 1100px; } .brcols p { margin: 0 0 8px; }
+.brcard h5 { margin: 6px 0 3px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); font-weight: 600; }
+.brfx { list-style: none; margin: 0 0 8px; padding: 0; max-width: 1100px; }
+.brfx li { display: grid; grid-template-columns: 130px 130px 1fr; gap: 0 10px; padding: 5px 0; border-top: 1px solid var(--rule-2); align-items: baseline; }
+.brfx .dir { font-weight: 600; white-space: nowrap; }
+.brsrc { max-width: 1000px; } .brtodo, .brkey { margin: 8px 0 0; } .pn.brl .tone { margin-right: 6px; }
+.t.brin input[type=text] { width: 100%; min-width: 150px; } .t.brin td:nth-child(3) input { min-width: 320px; }
+@media (max-width: 760px) { .brcols { grid-template-columns: 1fr; } .brfx li { grid-template-columns: 1fr; gap: 2px; } .brcard h4 { font-size: 17px; } .brief { padding: 10px 12px 8px; } }
+
 </style>
 </head>
 <body>
@@ -2551,6 +2571,7 @@ E.deskRecord = function (x, base) {
   if (x.cfg) { r.cfg = E.cfgClean(x.cfg); return r.cfg ? r : null; }
   if (x.cal) { var cc = E.calClean(x.cal); if (!cc) return null; r.cal = cc; return r; }
   if (x.fig) { var fg = E.figClean(x.fig); if (!fg) return null; r.fig = fg; return r; }
+  if (x.brief) { var bf = E.briefClean(x.brief); if (!bf) return null; r.brief = bf; return r; }
   if (x.pod) { var pid = x.pod && typeof x.pod === 'object' ? (sym(x.pod.id) || txt(x.pod.id, 40).toUpperCase()) : '', pv = x.pod && x.pod.pod; if (!pid || (pv !== 'saa' && pv !== 'taa' && pv !== '')) return null; r.pod = { id: pid, pod: pv }; return r; }
   if (x.inst) { var iid = x.inst && typeof x.inst === 'object' ? (sym(x.inst.id) || txt(x.inst.id, 40).toUpperCase()) : ''; if (!iid) return null; r.inst = { id: iid, sector: txt(x.inst.sector, 40) }; return r; }
   if (x.cash) { var c = x.cash; if (!c || typeof c !== 'object' || !okNum(c.amt, -1e13, 1e13) || !c.amt) return null; r.cash = { kind: c.kind === 'div' ? 'div' : 'dep', amt: c.amt, note: txt(c.note, 140) }; return r; }
@@ -2616,6 +2637,29 @@ E.figClean = function (o) {
   }).filter(Boolean);
   var out = { id: id, nums: nums, src: txt(o.src, 40) };
   if (o.gone || !nums.length) out.gone = true; // nothing left to show withdraws it
+  return out;
+};
+/* What happened on one calendar date and what it means: a short write-up, kept apart from the date and its figures so that
+   correcting one never loses the others. tone says which way it leans: for a central bank or a data release towards higher
+   rates (hawk) or lower (dove); for a company's results better or worse than expected. */
+E.BRIEF_TONES = { hawk: 'Hawkish', dove: 'Dovish', neutral: 'Neutral', mixed: 'Mixed', beat: 'Better than expected', miss: 'Worse than expected', inline: 'In line with expectations' };
+E.BRIEF_DIRS = { up: 'up', down: 'down', flat: 'little changed', mixed: 'mixed' };
+E.briefClean = function (o) {
+  if (!o || typeof o !== 'object') return null;
+  var id = String(o.id || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60); if (!id) return null;
+  var fx = (Array.isArray(o.fx) ? o.fx : []).slice(0, 6).map(function (x) {
+    if (!x || typeof x !== 'object') return null;
+    var r = { a: txt(x.a, 28), d: E.BRIEF_DIRS[x.d] ? x.d : '', t: txt(x.t, 240) };
+    return r.a && (r.d || r.t) ? r : null;
+  }).filter(Boolean);
+  var src = (Array.isArray(o.src) ? o.src : []).slice(0, 4).map(function (x) {
+    if (!x || typeof x !== 'object') return null;
+    var r = { n: txt(x.n, 50), u: link(x.u) };
+    return r.n || r.u ? r : null;
+  }).filter(Boolean);
+  var out = { id: id, head: txt(o.head, 140), tone: E.BRIEF_TONES[o.tone] ? o.tone : '', why: txt(o.why, 260), sum: txt(o.sum, 700), means: txt(o.means, 700), fx: fx, src: src };
+  if (okNum(o.asof, Date.UTC(2020, 0, 1), Date.UTC(2040, 0, 1))) out.asof = Math.round(o.asof); // when the write-up was true as of, when that is not the moment it was saved
+  if (o.gone || !(out.head || out.sum || out.means)) out.gone = true; // nothing left to show withdraws it
   return out;
 };
 E.figNum = function (s) { // "3.7%", "-0.1%", "185K", "4.25%" as a number and the unit it was written in
@@ -2748,7 +2792,7 @@ E.calIcs = function (events, o) {
   return L.map(fold).join('\r\n') + '\r\n';
 };
 E.deskState = function (records) {
-  var ideas = {}, tasks = {}, cfg = {}, inst = {}, pods = {}, cal = {}, figs = {}, hist = null, rs = records.slice().sort(function (a, b) { return a.at - b.at; });
+  var ideas = {}, tasks = {}, cfg = {}, inst = {}, pods = {}, cal = {}, figs = {}, briefs = {}, hist = null, rs = records.slice().sort(function (a, b) { return a.at - b.at; });
   rs.forEach(function (r) {
     if (r.idea) { var a = ideas[r.idea.id]; ideas[r.idea.id] = { idea: r.idea, who: r.who, at: r.at, by: r.by, n: a ? a.n + 1 : 1, first: a ? a.first : r.at }; }
     else if (r.task) { var b = tasks[r.task.key]; tasks[r.task.key] = { task: r.task, who: r.who, at: r.at, by: r.by, n: b ? b.n + 1 : 1, first: b ? b.first : r.at }; }
@@ -2757,17 +2801,18 @@ E.deskState = function (records) {
     else if (r.pod) pods[r.pod.id] = { pod: r.pod.pod, who: r.who, at: r.at };
     else if (r.cal) cal[r.cal.id] = { cal: r.cal, who: r.who, at: r.at };
     else if (r.fig) figs[r.fig.id] = { fig: r.fig, who: r.who, at: r.at };
+    else if (r.brief) briefs[r.brief.id] = { brief: r.brief, who: r.who, at: r.at };
     else if (r.hist) hist = r.hist;
   });
   function live(x) { return !(x.idea || x.task).gone; } // the newest record can also withdraw the idea or task
-  return { ideas: Object.keys(ideas).map(function (k) { return ideas[k]; }).filter(live), tasks: Object.keys(tasks).map(function (k) { return tasks[k]; }).filter(live), cfg: cfg, hist: hist, inst: inst, pods: pods, cal: Object.keys(cal).map(function (k) { var x = cal[k], g = figs[k]; if (g && !g.fig.gone) x.fig = g; return x; }).filter(function (x) { return !x.cal.gone; }).sort(function (a, b) { return a.cal.at - b.cal.at; }) };
+  return { ideas: Object.keys(ideas).map(function (k) { return ideas[k]; }).filter(live), tasks: Object.keys(tasks).map(function (k) { return tasks[k]; }).filter(live), cfg: cfg, hist: hist, inst: inst, pods: pods, cal: Object.keys(cal).map(function (k) { var x = cal[k], g = figs[k], bq = briefs[k]; if (g && !g.fig.gone) x.fig = g; if (bq && !bq.brief.gone) x.brief = bq; return x; }).filter(function (x) { return !x.cal.gone; }).sort(function (a, b) { return a.cal.at - b.cal.at; }) };
 };
 
 /* One writer's records with what they themselves superseded dropped: older versions of the same idea or task, older settings, an older daily record. Trades, prices and cash are never dropped. */
 E.deskCompact = function (recs) {
   var seen = {}, cfg = null, out = [];
   for (var i = recs.length - 1; i >= 0; i--) {
-    var r = recs[i], k = r.idea ? 'i:' + String(r.idea.id).toUpperCase() : (r.task ? 't:' + (r.task.key || r.task.title) : (r.inst ? 'n:' + String(r.inst.id).toUpperCase() : (r.pod ? 'p:' + String(r.pod.id).toUpperCase() : (r.cal ? 'c:' + r.cal.id : (r.fig ? 'g:' + r.fig.id : (r.hist ? 'h' : null))))));
+    var r = recs[i], k = r.idea ? 'i:' + String(r.idea.id).toUpperCase() : (r.task ? 't:' + (r.task.key || r.task.title) : (r.inst ? 'n:' + String(r.inst.id).toUpperCase() : (r.pod ? 'p:' + String(r.pod.id).toUpperCase() : (r.cal ? 'c:' + r.cal.id : (r.fig ? 'g:' + r.fig.id : (r.brief ? 'b:' + r.brief.id : (r.hist ? 'h' : null)))))));
     if (r.cfg) { if (!cfg) { cfg = { rid: r.rid, at: r.at, who: r.who, cfg: {} }; out.push(cfg); } Object.keys(r.cfg).forEach(function (f) { if (cfg.cfg[f] === undefined) cfg.cfg[f] = r.cfg[f]; }); continue; }
     if (k) { if (seen[k]) continue; seen[k] = 1; }
     out.push(r);
@@ -6435,11 +6480,11 @@ function calWhen(c, now) {
 function calLine(c, now) { return calDate(c) + (c.day ? '' : ', ' + calTime(c)) + ' · ' + calWhen(c, now); }
 function calKind(k) { return '<span class="ktag k-' + esc(k) + '"><i></i>' + esc(E.CAL_KINDS[k] || 'Other') + '</span>'; }
 function calData(b) { // the desk's dates, joined to what the fund holds and what it is watching
-  var D = { now: Date.now(), evs: [], meta: {}, none: {}, held: {}, watch: {}, by: {}, fig: {} };
+  var D = { now: Date.now(), evs: [], meta: {}, none: {}, held: {}, watch: {}, by: {}, fig: {}, brief: {} };
   (b.desk.state.cal || []).forEach(function (x) {
     var c = x.cal, k = c.ticker ? bareTicker(c.ticker) : '';
     if (c.none) { if (k) D.none[k] = x; return; }
-    D.evs.push(c); D.meta[c.id] = x; if (x.fig) D.fig[c.id] = x.fig.fig;
+    D.evs.push(c); D.meta[c.id] = x; if (x.fig) D.fig[c.id] = x.fig.fig; if (x.brief) D.brief[c.id] = x.brief;
     if (c.kind === 'earn' && k) (D.by[k] = D.by[k] || []).push(c);
   });
   b.positions.forEach(function (p) { if (p.meta.k === 'STK' && Math.abs(p.qty) > 1e-9) D.held[bareTicker(p.meta.id)] = p; });
@@ -6591,8 +6636,8 @@ function calBlock(c, D, can, open) { // one date in full, for the side panel
   return '<div class="pev' + (open ? ' on' : '') + '" id="pev-' + esc(c.id) + '"><div class="ph"><span class="tm">' + calTime(c) + '</span>' + calKind(c.kind) + '<span class="cd2" data-cd="' + c.at + '|' + (c.day ? 1 : 0) + '">' + esc(calWhen(c, D.now)) + '</span></div>' +
     '<p class="pt"><b>' + esc(c.title) + '</b>' + (k ? ' ' + mkLink(c.ticker, k) : '') + '</p>' +
     ((held || watch || c.tbc || c.region) ? '<p class="pf">' + (held ? '<span class="tag held">Fund holds it' + (D.nav > 0 ? ' · ' + pct(Math.abs(held.exposure) / D.nav, 1) : '') + '</span> ' : (watch ? '<span class="tag">Watchlist</span> ' : '')) + (c.tbc ? '<span class="tag ok">Provisional</span> ' : '') + (c.region ? '<span class="tag ok">' + esc(CAL_REG[c.region] || c.region) + '</span>' : '') + '</p>' : '') +
-    calFigs(D, c) + (c.note ? '<p class="pn">' + esc(c.note) + '</p>' : '') + (src ? '<p class="pn"><b>Source.</b> ' + src + '</p>' : '') +
-    '<div class="row"><button class="btn sm" data-act="nw-ics" data-id="' + esc(c.id) + '">Add to my own calendar</button>' + (can ? '<button class="btn sm" data-act="nw-edit" data-id="' + esc(c.id) + '"' + (c.at < D.now && !calNums(D, c).some(function (r) { return r.a; }) && c.kind !== 'earn' && c.kind !== 'other' ? ' data-focus="dc-a0">Enter the result' : '>Edit') + '</button>' : '') + '</div></div>';
+    calFigs(D, c) + (D.brief[c.id] ? '<p class="pn brl">' + briefTone(D.brief[c.id].brief.tone) + ' <button class="link" data-act="nw-brief" data-id="' + esc(c.id) + '">' + esc(D.brief[c.id].brief.head || 'What happened') + '</button></p>' : '') + (c.note ? '<p class="pn">' + esc(c.note) + '</p>' : '') + (src ? '<p class="pn"><b>Source.</b> ' + src + '</p>' : '') +
+    '<div class="row"><button class="btn sm" data-act="nw-ics" data-id="' + esc(c.id) + '">Add to my own calendar</button>' + (can ? '<button class="btn sm" data-act="nw-edit" data-id="' + esc(c.id) + '"' + (c.at < D.now && !calNums(D, c).some(function (r) { return r.a; }) && c.kind !== 'earn' && c.kind !== 'other' ? ' data-focus="dc-a0">Enter the result' : '>Edit') + '</button>' + (c.at < D.now ? '<button class="btn sm" data-act="br-edit" data-id="' + esc(c.id) + '">' + (D.brief[c.id] ? 'Edit the write-up' : 'Write up what happened') + '</button>' : '') : '') + '</div></div>';
 }
 function calSide(D, f, R, evs, byDay, can) { // beside the grid: the day picked, or else everything on show
   var sel = calParseDay(f.day), h;
@@ -6662,6 +6707,79 @@ function calAlerts(nShown) {
     '<div class="row"><button class="btn pri" data-act="nw-ics" data-id="">Download the calendar file</button><span class="note inline">' + nShown + (nShown === 1 ? ' date' : ' dates') + ' still to come that match the calendar’s filters, each with the reminders ticked here.</span></div>' +
     '<p class="note">The calendar file ends in <code>.ics</code> and opens in Apple, Google and Outlook calendars. It is a copy made now: if a date moves on the desk later, download it again. On a phone, alerts from a web page are unreliable, so use the calendar file there.</p>' + calNote('alerts') + '</section>';
 }
+/* ---------- what just happened: a write-up of each date once it is out ---------- */
+var BRIEF_GLYPH = { hawk: '▲', dove: '▼', neutral: '=', mixed: '◆', beat: '▲', miss: '▼', inline: '=' }, BRIEF_DIRG = { up: '▲', down: '▼', flat: '=', mixed: '◆' };
+var BRIEF_DAYS = 45, BRIEF_MAX = 6; // how far back the panel looks, and how many it offers
+function briefTone(t) { return E.BRIEF_TONES[t] ? '<span class="tone ' + t + '">' + BRIEF_GLYPH[t] + ' ' + esc(E.BRIEF_TONES[t]) + '</span>' : ''; }
+function briefList(D) { return D.evs.filter(function (c) { return D.brief[c.id] && c.at <= D.now + CAL_GRACE && c.at > D.now - BRIEF_DAYS * 864e5; }).sort(function (a, b) { return b.at - a.at; }).slice(0, BRIEF_MAX); }
+function briefShort(c) { // a short name for a tab: "Fed", "US inflation", "NFLX results"
+  var t = String(c.title || ''), k = c.ticker ? bareTicker(c.ticker) : '';
+  if (c.kind === 'earn' && k) return k + ' results';
+  return clip(t.replace(/ interest-rate decision$/i, '').replace(/\s*\(.*?\)/g, '').replace(/,.*$/, ''), 26);
+}
+function briefPick(id) {
+  S.fund.nw.br = String(id || ''); fundRepaint();
+  var el = $('nw-brief'); if (el && el.scrollIntoView) { var r = el.getBoundingClientRect(); if (r.top < 60 || r.top > window.innerHeight - 160) el.scrollIntoView({ block: 'start' }); }
+}
+function briefCard(D, c, can) {
+  var x = D.brief[c.id], q = x.brief, rows = calNums(D, c).filter(function (r) { return r.a; }), when = q.asof || x.at;
+  var nums = rows.length ? '<p class="brnum">' + rows.slice(0, 3).map(function (r) { var v = calVerdict(r); return '<span><b>' + esc(r.a) + '</b> ' + esc(r.n || 'Figure') + (r.f ? ' · expected ' + esc(r.f) : '') + (r.p ? ' · before ' + esc(r.p) : '') + (v ? ' <small class="vd ' + v.c + '">' + v.g + ' ' + esc(v.t) + '</small>' : '') + '</span>'; }).join('') + '</p>' : '';
+  return '<article class="brcard' + (q.tone ? ' t-' + q.tone : '') + '" id="br-card" data-id="' + esc(c.id) + '">' +
+    '<p class="brk">' + calKind(c.kind) + '<span>' + esc(c.title) + '</span><span>' + calDate(c, new Date(c.at).getFullYear() !== new Date(D.now).getFullYear()) + (c.day ? '' : ', ' + calTime(c)) + '</span>' + briefTone(q.tone) + '</p>' +
+    (q.head ? '<h4 id="br-head">' + esc(q.head) + '</h4>' : '') + (q.why ? '<p class="brwhy"><b>' + (E.BRIEF_TONES[q.tone] ? 'Why ' + esc(E.BRIEF_TONES[q.tone].toLowerCase()) + '.' : 'In short.') + '</b> ' + esc(q.why) + '</p>' : '') + nums +
+    '<div class="brcols">' + (q.sum ? '<div><h5>What happened</h5><p>' + esc(q.sum) + '</p></div>' : '') + (q.means ? '<div><h5>What it means</h5><p>' + esc(q.means) + '</p></div>' : '') + '</div>' +
+    (q.fx.length ? '<h5>What it could do to markets</h5><ul class="brfx" id="br-fx">' + q.fx.map(function (f) { return '<li><b>' + esc(f.a) + '</b>' + (f.d ? '<span class="dir ' + f.d + '">' + BRIEF_DIRG[f.d] + ' ' + esc(E.BRIEF_DIRS[f.d]) + '</span>' : '<span class="dir"></span>') + '<span class="tx">' + esc(f.t) + '</span></li>'; }).join('') + '</ul>' : '') +
+    '<p class="pn brsrc">' + (q.src.length ? '<b>Sources.</b> ' + q.src.map(function (s2) { return s2.u ? '<a href="' + esc(s2.u) + '" target="_blank" rel="noopener noreferrer">' + esc(s2.n || 'Link') + '</a>' : esc(s2.n); }).join(' · ') + '. ' : '') + 'Written ' + fmtTime(when) + (x.who ? ' by ' + esc(x.who) : '') + '. A reading of public reports as they stood then, not advice; markets can move the other way.</p>' +
+    '<div class="row"><button class="btn sm" data-act="nw-ev" data-id="' + esc(c.id) + '">Show it on the calendar</button>' + (can ? '<button class="btn sm" data-act="br-edit" data-id="' + esc(c.id) + '">Edit the write-up</button>' : '') + '</div></article>';
+}
+function briefPanel(D, can) {
+  var list = briefList(D), f = S.fund.nw, cur = list.filter(function (c) { return c.id === f.br; })[0] || list[0];
+  var todo = can ? D.evs.filter(function (c) { return !D.brief[c.id] && c.at <= D.now && c.at > D.now - 10 * 864e5 && c.kind !== 'other'; }).sort(function (a, b) { return b.at - a.at; }).slice(0, 4) : [];
+  if (!list.length && !todo.length) return can ? '<div class="brief" id="nw-brief"><div class="brbar"><h3>What just happened</h3></div><p class="note">Nothing has been written up yet. Once a date on the calendar has passed, “Write up what happened” appears beside it.</p></div>' : '';
+  var h = '<div class="brief" id="nw-brief"><div class="brbar"><h3>What just happened</h3>' + (list.length > 1 ? '<div class="chips" role="tablist" aria-label="Recent write-ups">' + list.map(function (c) { var on = cur && c.id === cur.id, d = calD(c); return '<button class="chip' + (on ? ' on' : '') + '" role="tab" aria-selected="' + on + '" data-act="nw-brief" data-id="' + esc(c.id) + '">' + esc(briefShort(c)) + ' · ' + d.getDate() + ' ' + CAL_MON[d.getMonth()] + '</button>'; }).join('') + '</div>' : '') + '</div>';
+  if (cur) h += briefCard(D, cur, can);
+  if (todo.length) h += '<p class="note brtodo">Out, and not written up yet: ' + todo.map(function (c) { return '<button class="link" data-act="br-edit" data-id="' + esc(c.id) + '">' + esc(briefShort(c)) + ', ' + calDate(c) + '</button>'; }).join(' · ') + '</p>';
+  return h + (cur ? '<p class="note brkey"><b>Hawkish</b> means leaning towards higher interest rates, to hold prices down. <b>Dovish</b> means leaning towards lower rates, to support jobs and growth.</p>' : '') + '</div>';
+}
+function briefDraft(id) { var d = { id: id || '', head: '', tone: '', why: '', sum: '', means: '' }; [0, 1, 2, 3].forEach(function (i) { d['a' + i] = ['Interest rates', 'Shares', 'US dollar', 'Gold'][i]; d['d' + i] = ''; d['t' + i] = ''; }); [0, 1, 2].forEach(function (i) { d['sn' + i] = ''; d['su' + i] = ''; }); return d; }
+function briefEdit(id) {
+  var x = (socAll().state.cal || []).filter(function (y) { return y.cal.id === id; })[0]; if (!x || !socCanWrite()) return;
+  var d = briefDraft(id), q = x.brief ? x.brief.brief : null;
+  if (q) { ['head', 'tone', 'why', 'sum', 'means'].forEach(function (k) { d[k] = q[k] || ''; }); [0, 1, 2, 3].forEach(function (i) { var f = q.fx[i]; d['a' + i] = f ? f.a : ''; d['d' + i] = f ? f.d : ''; d['t' + i] = f ? f.t : ''; }); [0, 1, 2].forEach(function (i) { var s2 = q.src[i]; d['sn' + i] = s2 ? s2.n : ''; d['su' + i] = s2 ? s2.u : ''; }); }
+  S.fund.br = d; calSay(null); fundRepaint();
+  var fm = $('br-form'); if (fm && fm.scrollIntoView) fm.scrollIntoView({ block: 'start' });
+  var t = $('bf-head'); if (t && t.focus) t.focus();
+}
+function briefForm(D) {
+  var d = S.fund.br; if (!d || !d.id || !D.meta[d.id]) return '';
+  var c = D.meta[d.id].cal, known = !!D.brief[d.id], cb = c.kind === 'earn';
+  return '<section class="sec" id="br-form"><h2>' + (known ? 'Edit the write-up' : 'Write up what happened') + '</h2><p class="lede"><b>' + esc(c.title) + '</b>, ' + calDate(c, true) + (c.day ? '' : ', ' + calTime(c)) + '. A few plain sentences a member can read in a minute: what came out, which way it leans, and what it could do to markets. Say what is known, name the sources, and leave out advice.</p><div class="controls ticket">' +
+    dField('Headline', dInput('bf-head', 'fund.br.head', d.head, 'type="text" maxlength="140" placeholder="The Fed holds rates and signals one cut next year"'), 'full') +
+    dField('Which way it leans', dSelect('bf-tone', 'fund.br.tone', [['', 'Not said']].concat((cb ? ['beat', 'miss', 'inline', 'mixed'] : ['hawk', 'dove', 'neutral', 'mixed']).concat(cb ? ['hawk', 'dove', 'neutral'] : ['beat', 'miss', 'inline']).map(function (k) { return [k, E.BRIEF_TONES[k]]; })), d.tone)) +
+    dField('Why it leans that way, in a line', dInput('bf-why', 'fund.br.why', d.why, 'type="text" maxlength="260"'), 'wide') +
+    dField('What happened', dArea('bf-sum', 'fund.br.sum', d.sum, 700, 'The decision or the figures, the vote, what changed'), 'full') +
+    dField('What it means', dArea('bf-means', 'fund.br.means', d.means, 700, 'In plain words, for someone who was not watching'), 'full') + '</div>' +
+    '<h3>What it could do to markets</h3><div class="tw"><table class="t tight figin brin"><thead><tr><th class="l">What</th><th class="l">Which way</th><th class="l">In a sentence</th></tr></thead><tbody>' + [0, 1, 2, 3].map(function (i) {
+      return '<tr><td class="l">' + dInput('bf-a' + i, 'fund.br.a' + i, d['a' + i], 'type="text" maxlength="28" aria-label="Market ' + (i + 1) + '"') + '</td><td class="l">' + dSelect('bf-d' + i, 'fund.br.d' + i, [['', 'Not said'], ['up', 'Up'], ['down', 'Down'], ['flat', 'Little changed'], ['mixed', 'Mixed']], d['d' + i]) + '</td><td class="l">' + dInput('bf-t' + i, 'fund.br.t' + i, d['t' + i], 'type="text" maxlength="240" aria-label="What it could do to market ' + (i + 1) + '"') + '</td></tr>';
+    }).join('') + '</tbody></table></div><h3>Sources</h3><div class="controls ticket">' + [0, 1, 2].map(function (i) {
+      return dField('Source ' + (i + 1), dInput('bf-sn' + i, 'fund.br.sn' + i, d['sn' + i], 'type="text" maxlength="50" placeholder="' + ['Federal Reserve', 'Reuters', ''][i] + '"')) + dField('Its link', dInput('bf-su' + i, 'fund.br.su' + i, d['su' + i], 'type="url" maxlength="400" placeholder="https://"'), 'wide');
+    }).join('') + '</div><div class="row"><button class="btn pri" data-act="br-save">' + (known ? 'Save the changes' : 'Save the write-up') + '</button><button class="btn" data-act="br-cancel">Cancel</button>' + (known ? '<button class="btn" data-act="br-rm">' + (CONFIRM === 'br-rm' ? 'Press again to remove it' : 'Remove the write-up') + '</button>' : '') + '</div>' + calNote('brief') + '</section>';
+}
+function briefSave(gone) {
+  var d = S.fund.br; if (!d || !d.id || !socCanWrite()) return;
+  function no(text) { calSay('brief', text, true); fundRepaint(); }
+  var srcs = [0, 1, 2].map(function (i) { return { n: String(d['sn' + i] || '').trim(), u: String(d['su' + i] || '').trim() }; });
+  if (!gone) {
+    if (!String(d.head || '').trim() && !String(d.sum || '').trim()) return no('Give it a headline or say what happened first.');
+    if (srcs.some(function (s2) { return s2.u && !/^https:\/\/\S{4,}$/.test(s2.u); })) return no('A source’s link must start with https://');
+  }
+  var q = E.briefClean({ id: d.id, head: d.head, tone: d.tone, why: d.why, sum: d.sum, means: d.means, fx: [0, 1, 2, 3].map(function (i) { return { a: d['a' + i], d: d['d' + i], t: d['t' + i] }; }), src: srcs, gone: !!gone });
+  if (!q) return no('That could not be saved.');
+  socWrite([{ brief: q }], function (err) {
+    if (err) calSay('brief', err, true); else { S.fund.br = null; S.fund.nw.br = gone ? '' : q.id; calSay(null); }
+    fundRepaint(); if (!err) { var el = $('nw-brief'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start' }); }
+  });
+}
 function calForm(D) {
   var d = S.fund.cal, known = d.id && D.meta[d.id], tz = calTz();
   return '<section class="sec" id="cal-form"><h2>' + (known ? 'Edit the date' : 'Add a date') + '</h2><p class="lede">Anything the society wants to watch: a data release, a central-bank meeting, a company’s results, a pitch deadline. Leave the time empty for an all-day date.</p><div class="controls ticket">' +
@@ -6688,7 +6806,7 @@ function vNews() {
   var b = fundData(), D = calData(b), can = socCanWrite(), f = S.fund.nw, w = calWindow(f, D.now), list = calShown(D, f), tz = calTz();
   var up = D.evs.filter(function (c) { return c.at > D.now - CAL_GRACE; }), next = up[0], rate = up.filter(function (c) { return c.kind === 'rates'; })[0], R = calResults(D, b, can);
   function sub(c, none) { return c ? esc(c.title) + (c.day ? '' : ', ' + calTime(c)) + ' · <span data-cd="' + c.at + '|' + (c.day ? 1 : 0) + '">' + esc(calWhen(c, D.now)) + '</span>' : none; }
-  var h = '<section class="sec"><h2>News and dates</h2><p class="lede">The dates that move markets, in one place: central-bank interest-rate decisions, inflation and jobs figures, growth, and the results day of every share the fund holds. Times are shown in ' + (tz ? 'your own time zone (' + esc(tz.replace(/_/g, ' ')) + ')' : 'your own time zone') + '.</p>' + socBanner(b) +
+  var h = '<section class="sec"><h2>News and dates</h2><p class="lede">The dates that move markets, in one place: central-bank interest-rate decisions, inflation and jobs figures, growth, and the results day of every share the fund holds. Times are shown in ' + (tz ? 'your own time zone (' + esc(tz.replace(/_/g, ' ')) + ')' : 'your own time zone') + '.</p>' + socBanner(b) + briefPanel(D, can) +
     figs([
       { k: 'Next date', v: next ? calDate(next) : DASH, s: sub(next, 'nothing on the calendar') },
       { k: 'Next rate decision', v: rate ? calDate(rate) : DASH, s: sub(rate, 'none on the calendar') },
@@ -6713,7 +6831,7 @@ function vNews() {
       '<p class="note">The time shown is the call with investors; the figures themselves usually come out shortly before it. A provisional date is the expected one and can move until the company confirms it.</p>' + calNote('res') + '</section>';
   }
   h += calAlerts(calPick(D, f).filter(function (c) { return c.at > D.now - CAL_GRACE; }).length);
-  if (can) h += calForm(D);
+  if (can) h += briefForm(D) + calForm(D);
   h += '<section class="sec"><h2>Where the dates come from</h2><p class="note">Release and meeting dates were taken from each publisher’s own calendar: the US Federal Reserve, the US Bureau of Labor Statistics and Bureau of Economic Analysis, the Bank of England, the UK Office for National Statistics, the European Central Bank and Eurostat. Results days come from Quartr, a service that tracks company events. Publishers and companies do move dates, so check the source link before relying on one' + (can ? ', and correct it here when it changes' : '') + '. This page does not carry headlines or the figures themselves.</p></section>';
   return h;
 }
@@ -6949,6 +7067,7 @@ function logWhat(r) { // one desk record in a sentence
   if (r.task) return { k: 'task', what: 'Task', text: (r.task.gone ? 'Removed: ' : '') + r.task.title + (r.task.status && !r.task.gone ? ' · ' + r.task.status : '') };
   if (r.cal) return { k: 'cal', what: 'Calendar', text: r.cal.none ? bareTicker(r.cal.ticker || '') + (r.cal.gone ? ' is no longer marked as a fund' : ' marked as a fund with no results day') : (r.cal.gone ? 'Removed: ' : '') + r.cal.title };
   if (r.fig) return { k: 'cal', what: 'Calendar', text: (r.fig.gone ? 'Figures cleared for ' : 'Figures entered for ') + r.fig.id };
+  if (r.brief) return { k: 'cal', what: 'Calendar', text: (r.brief.gone ? 'Write-up removed for ' : 'Wrote up what happened: ') + (r.brief.gone ? r.brief.id : (r.brief.head || r.brief.id)) };
   if (r.inst) return { k: 'set', what: 'Sector', text: bareTicker(r.inst.id) + ' set to ' + r.inst.sector };
   if (r.pod) return { k: 'set', what: 'Pod', text: bareTicker(r.pod.id) + (r.pod.pod ? ' put in the ' + E.POD_NAMES[r.pod.pod] + ' pod' : ' taken out of its pod') };
   if (r.hist) return { k: 'price', what: 'Daily record', text: 'Daily record of the fund’s value brought in' + (Array.isArray(r.hist) ? ', ' + r.hist.length + ' days' : '') };
@@ -9344,6 +9463,11 @@ document.addEventListener('click', function (ev) {
   else if (act === 'nw-save') calSave(false);
   else if (act === 'nw-clear') { S.fund.cal = calDraft(); calSay(null); fundRepaint(); }
   else if (act === 'nw-rm') { if (CONFIRM !== 'nw-rm') { CONFIRM = 'nw-rm'; fundRepaint(); } else { CONFIRM = null; calSave(true); } }
+  else if (act === 'nw-brief') briefPick(id);
+  else if (act === 'br-edit') briefEdit(id);
+  else if (act === 'br-save') briefSave(false);
+  else if (act === 'br-cancel') { S.fund.br = null; calSay(null); fundRepaint(); }
+  else if (act === 'br-rm') { if (CONFIRM !== 'br-rm') { CONFIRM = 'br-rm'; fundRepaint(); } else { CONFIRM = null; briefSave(true); } }
   else if (act === 'nw-alerts') { if (calPrefs().on && calSys() !== 'default') calAlertsOff(); else calAlertsOn(); }
   else if (act === 'nw-alerts-off') calAlertsOff();
   else if (act === 'nw-test') calTest();
@@ -9456,7 +9580,7 @@ document.addEventListener('change', function (ev) {
     if (fpth.indexOf('fund.cfg.') === 0 && !S.fund.cfg) S.fund.cfg = cfgDraft();
     var was = fpth.split('.').reduce(function (o, k) { return o == null ? o : o[k]; }, S);
     setPath(fpth, t.type === 'checkbox' ? t.checked : (fpth === 'fund.who' ? String(t.value).replace(/[^A-Za-z0-9 .\-]/g, '').slice(0, 39) : clip(String(t.value), /\.(cat|risk|details)$/.test(fpth) ? 1600 : 600)));
-    if (/^fund\.(idea|task|cfg|cash|cal)\./.test(fpth) || fpth === 'fund.who') { save(); if (fpth === 'fund.cash.kind') fundRepaint(); return; } // a form being filled in: keep it, and leave the boxes alone
+    if (/^fund\.(idea|task|cfg|cash|cal|br)\./.test(fpth) || fpth === 'fund.who') { save(); if (fpth === 'fund.cash.kind') fundRepaint(); return; } // a form being filled in: keep it, and leave the boxes alone
     if (fpth.indexOf('fund.calc.') === 0) { var co = $('calc-out'); if (co && was !== fpth.split('.').reduce(function (o, k) { return o[k]; }, S)) co.innerHTML = calcOut(fundData()); return; } // typing already redrew it: redrawing again here would swallow a click on one of its buttons
     if (fpth === 'fund.tk.k') { var o0 = S.fund.tk, n0 = S.fund.tk = tkDefaults(); n0.k = o0.k; n0.side = o0.side; n0.desk = o0.desk; n0.by = o0.by; n0.ccy = o0.ccy; if (n0.k === 'FX') { n0.ccy = 'EUR'; var u2 = usdPer('EUR'); if (u2) { n0.px = String(+u2.toPrecision(6)); n0.src = 'rates table'; } } }
     if (fpth === 'fund.tk.venue') { S.fund.tk.id = ''; S.fund.tk.name = ''; S.fund.tk.px = ''; S.fund.tk.src = 'typed'; S.fund.board = t.value; }
