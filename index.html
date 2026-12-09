@@ -646,6 +646,15 @@ input[type="time"] { font: 500 13px var(--f-mono); }
 }
 @media (prefers-reduced-motion: reduce) { .tt { transition: none; } .tt.new, .tt.mrg, .kb > i.clr { animation: none; } }
 
+/* ---------- pods ---------- */
+.podctl { margin-top: 10px; } .podctl input[type=number] { width: 110px; }
+.podrest { display: block; font: 600 18px/1.9 var(--f-mono); }
+.podwarn { color: var(--warn); }
+.t.pods td small { display: block; color: var(--muted); font-weight: 400; }
+.podsel select { max-width: 150px; } .t.podhold td.name small { display: block; color: var(--muted); font-weight: 400; }
+.controls.podtg { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); margin-top: 4px; } .controls.podtg input { width: 100%; }
+.t.poddrift td.txt, .t.podtilt td.txt { white-space: nowrap; }
+
 </style>
 </head>
 <body>
@@ -2463,6 +2472,8 @@ E.cfgClean = function (o) {
   if (typeof o.check === 'string' && /^[A-Za-z0-9+\/=]{8,24}$/.test(o.check)) c.check = o.check; // tells a right passphrase from a wrong one before a copy is locked
   if (okNum(o.cpi, -5, 50)) c.cpi = o.cpi; // the yearly rate of consumer-price inflation, in %, for the inflation-plus yardsticks
   if (typeof o.cpiAsOf === 'string' && txt(o.cpiAsOf, 60)) c.cpiAsOf = txt(o.cpiAsOf, 60);
+  if (okNum(o.podSplit, 0, 100)) c.podSplit = o.podSplit; // the SAA pod's share of the fund's money, in %; the TAA pod has the rest
+  if (Array.isArray(o.saaTargets)) c.saaTargets = o.saaTargets.slice(0, 40).map(function (x) { return x && typeof x === 'object' && txt(x.s, 40) && okNum(x.w, 0, 100) ? { s: txt(x.s, 40), w: x.w } : null; }).filter(Boolean); // the SAA pod's target weights by sector, in % of the pod
   return Object.keys(c).length ? c : null;
 };
 /* One stored record, whatever its kind, checked. base is needed to judge trades. Returns null when it fails. */
@@ -2477,6 +2488,7 @@ E.deskRecord = function (x, base) {
   if (x.cfg) { r.cfg = E.cfgClean(x.cfg); return r.cfg ? r : null; }
   if (x.cal) { var cc = E.calClean(x.cal); if (!cc) return null; r.cal = cc; return r; }
   if (x.fig) { var fg = E.figClean(x.fig); if (!fg) return null; r.fig = fg; return r; }
+  if (x.pod) { var pid = x.pod && typeof x.pod === 'object' ? (sym(x.pod.id) || txt(x.pod.id, 40).toUpperCase()) : '', pv = x.pod && x.pod.pod; if (!pid || (pv !== 'saa' && pv !== 'taa' && pv !== '')) return null; r.pod = { id: pid, pod: pv }; return r; }
   if (x.inst) { var iid = x.inst && typeof x.inst === 'object' ? (sym(x.inst.id) || txt(x.inst.id, 40).toUpperCase()) : ''; if (!iid) return null; r.inst = { id: iid, sector: txt(x.inst.sector, 40) }; return r; }
   if (x.cash) { var c = x.cash; if (!c || typeof c !== 'object' || !okNum(c.amt, -1e13, 1e13) || !c.amt) return null; r.cash = { kind: c.kind === 'div' ? 'div' : 'dep', amt: c.amt, note: txt(c.note, 140) }; return r; }
   if (Array.isArray(x.hist)) {
@@ -2621,7 +2633,7 @@ E.conParse = function (line) {
   if (w === 'log') { var n = num(rest[0] || ''); return { cmd: 'log', n: n > 0 ? Math.min(50, Math.round(n)) : 8 }; }
   if (w === 'go') return rest[0] ? { cmd: 'go', page: rest.join(' ').toLowerCase() } : { cmd: 'err', err: 'Say which page, for example: go fund' };
   if (w === 'ccy') { var c3 = (rest[0] || '').toUpperCase(); return /^[A-Z]{3}$/.test(c3) ? { cmd: 'ccy', ccy: c3 } : { cmd: 'err', err: 'Say which currency: ccy gbp, ccy usd or ccy eur' }; }
-  if (w === 'help' || w === 'pos' || w === 'pnl' || w === 'undo' || w === 'clear' || w === 'y' || w === 'n' || w === 'cashlog' || w === 'next') return { cmd: w };
+  if (w === 'help' || w === 'pos' || w === 'pnl' || w === 'pods' || w === 'undo' || w === 'clear' || w === 'y' || w === 'n' || w === 'cashlog' || w === 'next') return { cmd: w };
   if (w === 'arcade' && !rest.length) return { cmd: 'arcade' };
   return { cmd: 'err', err: 'I do not know “' + tk[0] + '”. Type help for the list.' };
 };
@@ -2673,30 +2685,112 @@ E.calIcs = function (events, o) {
   return L.map(fold).join('\r\n') + '\r\n';
 };
 E.deskState = function (records) {
-  var ideas = {}, tasks = {}, cfg = {}, inst = {}, cal = {}, figs = {}, hist = null, rs = records.slice().sort(function (a, b) { return a.at - b.at; });
+  var ideas = {}, tasks = {}, cfg = {}, inst = {}, pods = {}, cal = {}, figs = {}, hist = null, rs = records.slice().sort(function (a, b) { return a.at - b.at; });
   rs.forEach(function (r) {
     if (r.idea) { var a = ideas[r.idea.id]; ideas[r.idea.id] = { idea: r.idea, who: r.who, at: r.at, by: r.by, n: a ? a.n + 1 : 1, first: a ? a.first : r.at }; }
     else if (r.task) { var b = tasks[r.task.key]; tasks[r.task.key] = { task: r.task, who: r.who, at: r.at, by: r.by, n: b ? b.n + 1 : 1, first: b ? b.first : r.at }; }
     else if (r.cfg) Object.keys(r.cfg).forEach(function (k) { cfg[k] = r.cfg[k]; });
     else if (r.inst) inst[r.inst.id] = { sector: r.inst.sector, who: r.who, at: r.at };
+    else if (r.pod) pods[r.pod.id] = { pod: r.pod.pod, who: r.who, at: r.at };
     else if (r.cal) cal[r.cal.id] = { cal: r.cal, who: r.who, at: r.at };
     else if (r.fig) figs[r.fig.id] = { fig: r.fig, who: r.who, at: r.at };
     else if (r.hist) hist = r.hist;
   });
   function live(x) { return !(x.idea || x.task).gone; } // the newest record can also withdraw the idea or task
-  return { ideas: Object.keys(ideas).map(function (k) { return ideas[k]; }).filter(live), tasks: Object.keys(tasks).map(function (k) { return tasks[k]; }).filter(live), cfg: cfg, hist: hist, inst: inst, cal: Object.keys(cal).map(function (k) { var x = cal[k], g = figs[k]; if (g && !g.fig.gone) x.fig = g; return x; }).filter(function (x) { return !x.cal.gone; }).sort(function (a, b) { return a.cal.at - b.cal.at; }) };
+  return { ideas: Object.keys(ideas).map(function (k) { return ideas[k]; }).filter(live), tasks: Object.keys(tasks).map(function (k) { return tasks[k]; }).filter(live), cfg: cfg, hist: hist, inst: inst, pods: pods, cal: Object.keys(cal).map(function (k) { var x = cal[k], g = figs[k]; if (g && !g.fig.gone) x.fig = g; return x; }).filter(function (x) { return !x.cal.gone; }).sort(function (a, b) { return a.cal.at - b.cal.at; }) };
 };
 
 /* One writer's records with what they themselves superseded dropped: older versions of the same idea or task, older settings, an older daily record. Trades, prices and cash are never dropped. */
 E.deskCompact = function (recs) {
   var seen = {}, cfg = null, out = [];
   for (var i = recs.length - 1; i >= 0; i--) {
-    var r = recs[i], k = r.idea ? 'i:' + String(r.idea.id).toUpperCase() : (r.task ? 't:' + (r.task.key || r.task.title) : (r.inst ? 'n:' + String(r.inst.id).toUpperCase() : (r.cal ? 'c:' + r.cal.id : (r.fig ? 'g:' + r.fig.id : (r.hist ? 'h' : null)))));
+    var r = recs[i], k = r.idea ? 'i:' + String(r.idea.id).toUpperCase() : (r.task ? 't:' + (r.task.key || r.task.title) : (r.inst ? 'n:' + String(r.inst.id).toUpperCase() : (r.pod ? 'p:' + String(r.pod.id).toUpperCase() : (r.cal ? 'c:' + r.cal.id : (r.fig ? 'g:' + r.fig.id : (r.hist ? 'h' : null))))));
     if (r.cfg) { if (!cfg) { cfg = { rid: r.rid, at: r.at, who: r.who, cfg: {} }; out.push(cfg); } Object.keys(r.cfg).forEach(function (f) { if (cfg.cfg[f] === undefined) cfg.cfg[f] = r.cfg[f]; }); continue; }
     if (k) { if (seen[k]) continue; seen[k] = 1; }
     out.push(r);
   }
   return out.reverse();
+};
+
+/* ---------- pods: the fund split into a long-term core (SAA) and shorter-term trades (TAA) ----------
+   Each holding sits in one pod. A pod is given a share of the money put into the fund; its value is that share plus
+   everything its holdings have made or lost, and its cash is whatever of that value is not in holdings. Added up, with
+   anything not yet in a pod, the pods are the fund: values to the fund's value, cash to the fund's cash.
+   b: a book from E.fundBook. o: { podOf(meta) -> 'saa' | 'taa' | '', split: SAA's share 0..1, sectorOf(position), targets: [{ s, w }] in % of the SAA pod }. */
+E.POD_IDS = ['saa', 'taa'];
+E.POD_NAMES = { saa: 'SAA', taa: 'TAA', none: 'Not in a pod' };
+function podKey(v) { return v === 'saa' || v === 'taa' ? v : 'none'; }
+E.podBook = function (b, o) {
+  o = o || {};
+  var split = okNum(o.split, 0, 1) ? o.split : 0.7, put = b.capital + b.paidIn, podOf = typeof o.podOf === 'function' ? o.podOf : function () { return ''; }, sectorOf = typeof o.sectorOf === 'function' ? o.sectorOf : function () { return 'Unassigned'; };
+  var P = {}, byBare = {};
+  ['saa', 'taa', 'none'].forEach(function (id) { P[id] = { id: id, name: E.POD_NAMES[id], share: id === 'saa' ? split : (id === 'taa' ? 1 - split : 0), alloc: 0, realised: 0, unreal: 0, income: 0, pnl: 0, held: 0, gross: 0, net: 0, value: 0, cash: 0, ret: null, positions: [], closed: 0 }; });
+  P.saa.alloc = put * split; P.taa.alloc = put * (1 - split);
+  Object.keys(b.meta || {}).forEach(function (k) { var m = b.meta[k]; byBare[String(m.id).replace(/^[A-Z]{2,8}:/, '').toUpperCase()] = m; });
+  b.positions.forEach(function (p) { var q = P[podKey(podOf(p.meta))]; q.positions.push(p); q.unreal += p.unreal; q.held += p.value; q.gross += Math.abs(p.exposure); q.net += p.exposure; });
+  var open = {}; b.positions.forEach(function (p) { open[p.key] = 1; });
+  var shut = {}, closed = [];
+  (b.rows || []).forEach(function (r) { if (!r.realised) return; var m = b.meta[r.key], q = P[podKey(m ? podOf(m) : '')]; q.realised += r.realised; if (!open[r.key] && m) { if (!shut[r.key]) { shut[r.key] = { key: r.key, meta: m, realised: 0, pod: q.id }; closed.push(shut[r.key]); q.closed++; } shut[r.key].realised += r.realised; } });
+  (b.cashRows || []).forEach(function (c) { // a dividend goes to the pod of the holding its note names, when it names one
+    if (c.kind !== 'div') return;
+    var w = String((c.ev && c.ev.cash && c.ev.cash.note) || '').toUpperCase().split(/[^A-Z0-9.:\-]+/).filter(Boolean)[0] || '', m = w ? byBare[w.replace(/^[A-Z]{2,8}:/, '')] : null;
+    P[podKey(m ? podOf(m) : '')].income += c.amt;
+  });
+  ['saa', 'taa', 'none'].forEach(function (id) { var q = P[id]; q.pnl = q.realised + q.unreal + q.income; q.value = q.alloc + q.pnl; q.cash = q.value - q.held; q.ret = q.alloc > 0 ? q.pnl / q.alloc : null; q.weight = b.nav > 0 ? q.value / b.nav : 0; q.over = q.alloc > 0 && q.cash < -1e-6; });
+  // the SAA pod against its targets, sector by sector
+  var tg = {}, tsum = 0, any = false, S = P.saa, secs = {}, order = [];
+  (Array.isArray(o.targets) ? o.targets : []).forEach(function (x) { if (x && typeof x.s === 'string' && okNum(x.w, 0, 100) && tg[x.s] === undefined) { tg[x.s] = x.w / 100; tsum += x.w / 100; any = true; order.push(x.s); } });
+  function sec(name) { if (!secs[name]) { secs[name] = { sector: name, saa: 0, taa: 0, none: 0 }; if (order.indexOf(name) < 0) order.push(name); } return secs[name]; }
+  order.slice().forEach(sec);
+  ['saa', 'taa', 'none'].forEach(function (id) { P[id].positions.forEach(function (p) { sec(String(sectorOf(p) || 'Unassigned'))[id] += p.exposure; }); });
+  var drift = order.filter(function (n) { return tg[n] !== undefined || Math.abs(secs[n].saa) > 1e-9; }).map(function (n) {
+    var actual = S.value > 0 ? secs[n].saa / S.value : 0, target = tg[n] !== undefined ? tg[n] : (any ? 0 : null);
+    return { sector: n, target: target, actual: actual, money: secs[n].saa, drift: target === null ? null : actual - target, fix: target === null ? null : (target - actual) * S.value };
+  });
+  if (any || S.positions.length) { var ct = any ? Math.max(0, 1 - tsum) : null, ca = S.value > 0 ? S.cash / S.value : 0; drift.push({ sector: 'Cash', cash: true, target: ct, actual: ca, money: S.cash, drift: ct === null ? null : ca - ct, fix: null }); }
+  // the whole fund against the SAA targets: where the TAA pod (and anything not yet in a pod) leans it
+  var nav = b.nav > 0 ? b.nav : 0, tilts = order.filter(function (n) { return tg[n] !== undefined || Math.abs(secs[n].saa) + Math.abs(secs[n].taa) + Math.abs(secs[n].none) > 1e-9; }).map(function (n) {
+    var x = secs[n], policy = tg[n] !== undefined ? tg[n] * (nav ? S.value / nav : 0) : (any ? 0 : null), fund = nav ? (x.saa + x.taa + x.none) / nav : 0;
+    return { sector: n, policy: policy, saa: nav ? x.saa / nav : 0, taa: nav ? x.taa / nav : 0, none: nav ? x.none / nav : 0, fund: fund, off: policy === null ? null : fund - policy };
+  });
+  return { split: split, put: put, pods: P, drift: drift, tilts: tilts, targets: any, targetSum: tsum, closed: closed, unassigned: P.none.positions.length, assigned: P.saa.positions.length + P.taa.positions.length };
+};
+/* What each pod had made or lost by the end of each day, replaying the ledger as one shared book.
+   o: { base, podOf(meta), dates: ['YYYY-MM-DD', ...] oldest first, px(meta, date) -> that day's price in the holding's own currency or null,
+   fx(ccy, date) -> fund-currency units per one unit of ccy or null }. Where a day has no price, the last traded or recorded one stands in. */
+E.podPath = function (events, o) {
+  o = o || {};
+  var base = typeof o.base === 'string' ? o.base : 'USD', podOf = typeof o.podOf === 'function' ? o.podOf : function () { return ''; }, dates = Array.isArray(o.dates) ? o.dates : [];
+  var evs = (events || []).filter(function (e) { return e && !e.void; }).slice().sort(function (a, b) { return a.at - b.at || a.n - b.n; });
+  var book = {}, meta = {}, last = {}, lastFx = {}, extra = { saa: 0, taa: 0, none: 0 }, byBare = {}, out = { saa: [], taa: [], none: [] }, i = 0;
+  dates.forEach(function (d) {
+    var end = Date.parse(d + 'T00:00:00Z') + 86400000;
+    for (; i < evs.length && evs[i].at < end; i++) {
+      var ev = evs[i];
+      if (ev.type === 'mark') { (ev.marks || []).forEach(function (mk) { var k = E.fundKey(mk); if (meta[k]) last[k] = mk.px; }); if (ev.fx) Object.keys(ev.fx).forEach(function (c) { if (okNum(ev.fx[c], 1e-9, 1e6)) lastFx[c] = ev.fx[c]; }); continue; }
+      if (ev.type === 'cash') { var c = ev.cash; if (c && c.kind === 'div' && okNum(c.amt, -1e13, 1e13)) { var w = String(c.note || '').toUpperCase().split(/[^A-Z0-9.:\-]+/).filter(Boolean)[0] || '', dm = w ? byBare[w.replace(/^[A-Z]{2,8}:/, '')] : null; extra[podKey(dm ? podOf(dm) : '')] += c.amt; } continue; }
+      if (ev.type !== 'trade') continue;
+      var t = ev.t, k = E.fundKey(t), q = t.side === 'B' ? t.qty : -t.qty, unit = t.px * t.mult * t.fx, p = book[k] || (book[k] = { qty: 0, avg: 0 });
+      if (!meta[k]) { meta[k] = { key: k, k: t.k, id: t.id, venue: t.venue, out: t.out, ccy: t.ccy, mult: t.mult, name: t.name }; byBare[String(t.id).replace(/^[A-Z]{2,8}:/, '').toUpperCase()] = meta[k]; }
+      if (t.ccy !== base) lastFx[t.ccy] = t.fx;
+      last[k] = t.px;
+      if (p.qty === 0 || (p.qty > 0) === (q > 0)) { p.avg = (Math.abs(p.qty) * p.avg + Math.abs(q) * unit) / (Math.abs(p.qty) + Math.abs(q)); p.qty += q; }
+      else {
+        extra[podKey(podOf(meta[k]))] += Math.min(Math.abs(q), Math.abs(p.qty)) * (unit - p.avg) * (p.qty > 0 ? 1 : -1);
+        p.qty += q; if (Math.abs(p.qty) < 1e-9) { p.qty = 0; p.avg = 0; } else if ((p.qty > 0) === (q > 0)) p.avg = unit;
+      }
+    }
+    var tot = { saa: extra.saa, taa: extra.taa, none: extra.none };
+    Object.keys(book).forEach(function (k) {
+      var p = book[k], m = meta[k]; if (!p.qty) return;
+      var px = typeof o.px === 'function' ? o.px(m, d) : null, f = m.ccy === base ? 1 : (typeof o.fx === 'function' ? o.fx(m.ccy, d) : null);
+      if (!okNum(px, 0, 1e15)) px = last[k];
+      if (!okNum(f, 1e-12, 1e9)) f = m.ccy === base ? 1 : (lastFx[m.ccy] || 1);
+      tot[podKey(podOf(m))] += p.qty * (px * m.mult * f - p.avg);
+    });
+    out.saa.push(tot.saa); out.taa.push(tot.taa); out.none.push(tot.none);
+  });
+  return out;
 };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
 
@@ -3282,7 +3376,7 @@ function defaults() {
     cls: {}, lim: { pos: 0.2, grp: 0.4, tvol: 0.2 }, perf: { lev: 'mix' }, base: 'USD', fx: {}, fxAt: null, map: {},
     plat: { nav: D.PLATFORM.nav, cap: {}, off: {}, skill: D.PLATFORM.skill, crowd: D.PLATFORM.crowd, cut: D.PLATFORM.cut, stop: D.PLATFORM.stop, bad: D.PLATFORM.bad, payout: D.PLATFORM.payout, pass: D.PLATFORM.pass, fee: D.PLATFORM.fee, hedge: 'off', you: 'off', sel: 'tmt' },
     desk: { hit: 0.53, win: 0.12, loss: 0.08, n: 60, size: 0.03, pa: 'NVDA', pb: 'AMD' },
-    fund: { tk: tkDefaults(), local: [], who: '', board: 'poly', q: '', idea: ideaDraft(), task: taskDraft(), rf: { stage: '', who: '' }, tf: { show: 'open' }, calc: { amt: '', ccy: '' }, cash: { kind: 'div', amt: '', note: '' }, cfg: null, paste: '', mk: '', mr: '6M', mq: '', ms: { k: '', d: 0 }, rk: { use: {}, scale: {}, idio: {}, shock: {}, conf: '95', hz: '21', extra: '', add: { id: '', amt: '' } }, hg: { id: '', amt: '', hz: '3', mu: '', short: '', vol: '', r: '', cut: '50', sort: 'eff', pick: '', tgt: '', all: '' }, op: { id: '', exp: '', vol: '', r: '', mu: '', strat: 'pput', sym: '', xid: '', gk: '', fg: 'open', fv: 'up', ft: '', fb: '', fmp: '33', fr: 'ev', fn: false, fm: false, fpk: '', fbk: '', fq: '', cn: '', cp: '', bl: null }, cmp: null, cpx: '', cpy: '', xq: '', nw: calFilters(), cal: calDraft(), view: '', lg: logFilters(), con: conState() } };
+    fund: { tk: tkDefaults(), local: [], who: '', board: 'poly', q: '', idea: ideaDraft(), task: taskDraft(), rf: { stage: '', who: '' }, tf: { show: 'open' }, calc: { amt: '', ccy: '' }, cash: { kind: 'div', amt: '', note: '' }, cfg: null, paste: '', mk: '', mr: '6M', mq: '', ms: { k: '', d: 0 }, rk: { use: {}, scale: {}, idio: {}, shock: {}, conf: '95', hz: '21', extra: '', add: { id: '', amt: '' } }, hg: { id: '', amt: '', hz: '3', mu: '', short: '', vol: '', r: '', cut: '50', sort: 'eff', pick: '', tgt: '', all: '' }, op: { id: '', exp: '', vol: '', r: '', mu: '', strat: 'pput', sym: '', xid: '', gk: '', fg: 'open', fv: 'up', ft: '', fb: '', fmp: '33', fr: 'ev', fn: false, fm: false, fpk: '', fbk: '', fq: '', cn: '', cp: '', bl: null }, cmp: null, cpx: '', cpy: '', pod: { split: '', tg: null }, xq: '', nw: calFilters(), cal: calDraft(), view: '', lg: logFilters(), con: conState() } };
 }
 var KINDS = { STK: 1, OPT: 1, OTHER: 1, BOND: 1, FUT: 1, FX: 1, CUSTOM: 1 }, ISO = /^\d{4}-\d{2}-\d{2}$/;
 function cleanCcy(c) { c = String(c || 'USD').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3); return c.length === 3 ? c : 'USD'; }
@@ -4713,7 +4807,7 @@ function socAll() {
   var imp = E.deskImport({ records: socRaw() }, FUND.file.base || 'USD') || { records: [], base: FUND.file.base || 'USD', dropped: 0 };
   var st = E.deskState(imp.records), cfg = Object.assign({}, FUND0, FUND.file);
   if (shared()) cfg.base = FUND.file.base || 'USD'; // the public ledger takes its settings from the site's file alone
-  else { ['name', 'capital', 'desks', 'bench', 'benchTicker', 'feed', 'salt', 'check', 'cpi', 'cpiAsOf'].forEach(function (k) { if (st.cfg[k] !== undefined) cfg[k] = st.cfg[k]; }); cfg.base = imp.base; }
+  else { ['name', 'capital', 'desks', 'bench', 'benchTicker', 'feed', 'salt', 'check', 'cpi', 'cpiAsOf', 'podSplit', 'saaTargets'].forEach(function (k) { if (st.cfg[k] !== undefined) cfg[k] = st.cfg[k]; }); cfg.base = imp.base; }
   FUND.cfg = cfg;
   return (SOC.cache = { key: key, records: imp.records, state: st, dropped: imp.dropped });
 }
@@ -4935,8 +5029,8 @@ function cpiInfo(b) {
 }
 function cpiPlus() { function m(v, d) { var x = parseFloat(v); return fin(x) && x >= 0 && x <= 30 ? x : d; } return [m(S.fund.cpx, 3), m(S.fund.cpy, 5)]; } // the two margins, in % a year: each reader's own choice
 function cpiK(id) { var p = cpiPlus(); return id === 'CPI+X' ? p[0] / 100 : (id === 'CPI+Y' ? p[1] / 100 : 0); }
-function cmpName(id) { if (!/^CPI\+/.test(id)) return (PXF.rows[id] && PXF.rows[id].name) || id; var p = cpiPlus(); return id === 'CPI+0' ? 'UK inflation' : 'Inflation + ' + (id === 'CPI+X' ? p[0] : p[1]) + '%'; }
-function cmpOk(id) { if (/^CPI\+/.test(id)) return !!CPIV && CPI_IDS.indexOf(id) >= 0; var r = PXF.rows[id]; return !!(r && r.group && !/^(Risk factors|Hedging tools)$/.test(r.group) && PXH.data[id]); }
+function cmpName(id) { if (/^POD:/.test(id)) return (E.POD_NAMES[id.slice(4)] || 'Pod') + ' pod'; if (!/^CPI\+/.test(id)) return (PXF.rows[id] && PXF.rows[id].name) || id; var p = cpiPlus(); return id === 'CPI+0' ? 'UK inflation' : 'Inflation + ' + (id === 'CPI+X' ? p[0] : p[1]) + '%'; }
+function cmpOk(id) { if (/^POD:/.test(id)) return POD_CMP.indexOf(id) >= 0 && podOk(id.slice(4)); if (/^CPI\+/.test(id)) return !!CPIV && CPI_IDS.indexOf(id) >= 0; var r = PXF.rows[id]; return !!(r && r.group && !/^(Risk factors|Hedging tools)$/.test(r.group) && PXH.data[id]); }
 function cmpIds() { var c = Array.isArray(S.fund.cmp) ? S.fund.cmp : [FUND.cfg.benchTicker]; return uniq(c).filter(cmpOk).slice(0, 4); }
 function cmpToggle(id) { // at most four comparisons at once: a fifth pushes out the oldest
   var c = cmpIds(), i = c.indexOf(id);
@@ -4944,6 +5038,7 @@ function cmpToggle(id) { // at most four comparisons at once: a fifth pushes out
   S.fund.cmp = c; fundRepaint();
 }
 function cmpLine(dates, id, start) { // the fund's starting value moved like this benchmark, in the fund's currency where its exchange rate is known
+  if (/^POD:/.test(id)) { var pl = podLine(dates, id.slice(4)); return pl ? { vals: pl.map(function (r) { return start * (1 + r); }), home: true } : null; } // the fund's starting value moved by the pod's own return
   if (/^CPI\+/.test(id)) { if (!CPIV || !dates.length) return null; var g = 1 + CPIV.r + cpiK(id), t0 = Date.parse(dates[0]); return { vals: dates.map(function (d) { return start * Math.pow(g, Math.max(0, Date.parse(d) - t0) / 31557600000); }), home: true }; } // a steady climb at the yearly rate
   var base = FUND.cfg.base, c = ccyOfRow(id), fid = c && c !== base ? fxSid(c) : null, hp = PXH.data[id], hf = fid ? PXH.data[fid] : null, today = new Date().toISOString().slice(0, 10);
   function walker(s, live) { var j = 0, last = null; return function (d) { while (j < s.dates.length && s.dates[j] <= d) { last = s.vals[j]; j++; } return d >= today && live > 0 ? live : last; }; }
@@ -4956,7 +5051,8 @@ function socChart(b, ser) {
   var name = FUND.cfg.bench || 'Benchmark';
   if (!ser) return navChart(b.history, b.capital) + '<p class="note">The line moves at each trade and price update, using the prices known at that moment. The dashed line is the starting ' + fm(b.capital) + '.</p>';
   CPIV = cpiInfo(b);
-  var live = HALL.at > 0 && PXF.order.some(cmpOk), lines = [], legend = '', chips = '', note, cpiOffer = CPIV ? CPI_IDS : [];
+  if (b.pooled && (!PODV || PODV.book !== b)) { PODV = podView(b, sectorFn(b)); PODV.book = b; }
+  var live = HALL.at > 0 && PXF.order.some(function (id) { return !/^POD:/.test(id) && cmpOk(id); }), lines = [], legend = '', chips = '', note, cpiOffer = POD_CMP.filter(cmpOk).concat(CPIV ? CPI_IDS : []);
   function chip(id, on) { return '<button class="chip' + (on ? ' on' : '') + '" data-act="cmp" data-id="' + esc(id) + '" aria-pressed="' + on + '">' + esc(cmpName(id)) + '</button>'; }
   if (live) { // the price sheet has every benchmark's daily prices: let the reader choose which to draw
     var ids = cmpIds(), cls = ['lc2', 'lc3', 'lc4', 'lc5'], own = [];
@@ -4967,10 +5063,11 @@ function socChart(b, ser) {
     note = (lines.length ? 'Each other line is the fund’s starting value moved like that benchmark, in ' + esc(ccyPlain(FUND.cfg.base)) + (own.length ? ' (' + esc(own.join(', ')) + ' in its own currency: no exchange rate on the sheet)' : '') + '. ' : 'Press a benchmark above to compare. ') + 'Up to four at once. ';
   } else {
     if (ser.bench) { lines.push({ name: name, vals: ser.bench, cls: 'lref' }); legend = '<span><i class="ln ref"></i>' + esc(name) + ', in its own currency</span>'; note = 'The grey line is the fund’s starting value moved like the ' + esc(name) + ', before any change in exchange rates. '; }
-    var cids = cmpIds().filter(function (id) { return /^CPI\+/.test(id); }), cls2 = ['lc2', 'lc3', 'lc4']; // with no price sheet to draw the other benchmarks from, the inflation lines can still be drawn
+    var cids = cmpIds().filter(function (id) { return /^(CPI\+|POD:)/.test(id); }), cls2 = ['lc2', 'lc3', 'lc4', 'lc5']; // with no price sheet to draw the other benchmarks from, the inflation lines can still be drawn
     cids.forEach(function (id, i) { var ln = cmpLine(ser.dates, id, ser.fund[0]); if (!ln) return; lines.push({ name: cmpName(id), vals: ln.vals, cls: cls2[i] }); legend += '<span><i class="ln k' + (i + 2) + '"></i>' + esc(cmpName(id)) + '</span>'; });
     if (cpiOffer.length) chips = '<div class="chips" role="group" aria-label="Benchmarks to compare with">' + cpiOffer.map(function (id) { return chip(id, cids.indexOf(id) >= 0); }).join('') + '</div>';
   }
+  if (lines.some(function (l) { return / pod$/.test(l.name); })) note = (note || '') + 'A pod’s line is the fund’s starting value moved by that pod’s own return, so the pods and the fund can be read on one scale. ';
   if (CPIV && lines.some(function (l) { return /inflation/i.test(l.name); })) note = (note || '') + 'An inflation line climbs steadily at UK consumer-price inflation (' + pct(CPIV.r, 1) + ' a year) plus its margin. ';
   lines.push({ name: 'Fund', vals: ser.fund, cls: 'l1' });
   return chips + (lines.length > 1 ? '<div class="legend"><span><i class="ln"></i>Fund</span>' + legend + '</div>' : '') +
@@ -5117,7 +5214,7 @@ function vFund() {
         (cfg.bench ? '<label class="field"><span>' + esc(cfg.bench) + ' level</span><input type="number" step="any" min="0" id="fm-bench" placeholder="' + (b.bench.length ? esc(String(b.bench[b.bench.length - 1].v)) : '') + '"></label>' : '')) +
       '<div class="field"><span>&nbsp;</span><button class="btn" data-act="fund-marks">Record these prices</button></div></div><p class="note" id="fm-msg">Fill in any you know and leave the rest. ' + (shared() ? 'The update is logged under your GitHub name like a trade.' : 'Prices are in each share’s own currency. An exchange rate is how many units of that currency one ' + esc(ccyName(cfg.base)) + ' buys.') + '</p>';
   }
-  h += '</section>';
+  h += '</section>' + podSec(b, sectorOf, can);
   // sector weightings, value over time, and the benchmarks
   var sw = {}, sv = {};
   b.positions.forEach(function (p) { var s = sectorOf(p); sw[s] = (sw[s] || 0) + Math.abs(p.exposure); sv[s] = (sv[s] || []).concat([bareTicker(p.meta.k === 'PM' ? (p.meta.name || p.meta.id) : p.meta.id)]); });
@@ -6632,7 +6729,7 @@ function logCsv(list, base) {
   })).join('\r\n') + '\r\n';
 }
 function logWhat(r) { // one desk record in a sentence
-  var t = r.t, c = r.cash, names = { name: 'the fund’s name', capital: 'starting money', desks: 'the desk names', bench: 'the benchmark’s name', benchTicker: 'the benchmark’s ticker', feed: 'the price sheet', salt: 'the website lock', check: 'the website lock', base: 'the home currency' };
+  var t = r.t, c = r.cash, names = { name: 'the fund’s name', capital: 'starting money', desks: 'the desk names', bench: 'the benchmark’s name', benchTicker: 'the benchmark’s ticker', feed: 'the price sheet', salt: 'the website lock', check: 'the website lock', base: 'the home currency', podSplit: 'the split between the pods', saaTargets: 'the SAA pod’s targets', cpi: 'the inflation rate', cpiAsOf: 'the inflation rate' };
   if (t) return { k: 'trade', what: 'Trade', text: (t.side === 'B' ? 'Bought ' : 'Sold ') + fqty(t.qty) + ' ' + posName(t) + ' at ' + fpx(t, t.px) };
   if (c) return { k: 'cash', what: 'Cash', text: (c.kind === 'div' ? 'Dividend or interest of ' : (c.amt < 0 ? 'Money taken out: ' : 'Money paid in: ')) + fm(Math.abs(c.amt)) + (c.note ? ' · ' + c.note : '') };
   if (r.marks || r.fx || r.bench !== undefined) return { k: 'price', what: 'Prices', text: 'Prices recorded' + (r.marks && r.marks.length ? ' for ' + r.marks.length + (r.marks.length === 1 ? ' holding' : ' holdings') : '') + (r.fx ? ', with ' + Object.keys(r.fx).length + ' exchange ' + (Object.keys(r.fx).length === 1 ? 'rate' : 'rates') : '') };
@@ -6641,6 +6738,7 @@ function logWhat(r) { // one desk record in a sentence
   if (r.cal) return { k: 'cal', what: 'Calendar', text: r.cal.none ? bareTicker(r.cal.ticker || '') + (r.cal.gone ? ' is no longer marked as a fund' : ' marked as a fund with no results day') : (r.cal.gone ? 'Removed: ' : '') + r.cal.title };
   if (r.fig) return { k: 'cal', what: 'Calendar', text: (r.fig.gone ? 'Figures cleared for ' : 'Figures entered for ') + r.fig.id };
   if (r.inst) return { k: 'set', what: 'Sector', text: bareTicker(r.inst.id) + ' set to ' + r.inst.sector };
+  if (r.pod) return { k: 'set', what: 'Pod', text: bareTicker(r.pod.id) + (r.pod.pod ? ' put in the ' + E.POD_NAMES[r.pod.pod] + ' pod' : ' taken out of its pod') };
   if (r.hist) return { k: 'price', what: 'Daily record', text: 'Daily record of the fund’s value brought in' + (Array.isArray(r.hist) ? ', ' + r.hist.length + ' days' : '') };
   if (r.cfg) { var ks = []; Object.keys(r.cfg).forEach(function (k) { var n = names[k] || 'a setting'; if (ks.indexOf(n) < 0) ks.push(n); }); return { k: 'set', what: 'Settings', text: 'Changed ' + ks.join(', ') }; }
   return { k: 'set', what: 'Other', text: 'A record this page does not describe' };
@@ -6768,7 +6866,7 @@ function conHelp() {
     'Money',
     '  cash in 500    cash out 200    div 12.40 AAPL',
     'Look things up',
-    '  pos    pnl    log 10    cashlog    px AAPL    find apple    next',
+    '  pos    pnl    pods    log 10    cashlog    px AAPL    find apple    next',
     'Other',
     '  ccy usd (show money in dollars)    go fund    undo (take back your last trade)    clear',
     'Anything that changes the fund is shown back to you first and booked only when you answer y.'].join('\n');
@@ -6815,6 +6913,12 @@ function conRun(line) {
   else if (p.cmd === 'pos') {
     var ps2 = b.positions.filter(function (x) { return Math.abs(x.qty) > 1e-9; });
     conPut(ps2.length ? 'tab' : 'out', ps2.length ? conTable([['Holding', 'Quantity', 'Price', 'Value', 'Share', 'P&L']].concat(ps2.map(function (x) { return [bareTicker(x.meta.id), fqty(x.qty), conPlain(fpx(x.meta, x.mark)), conM(x.value), conPlain(pct(b.nav > 0 ? x.exposure / b.nav : 0, 1)), conM(x.unreal, true)]; })).concat([['Cash', '', '', conM(b.cash), conPlain(pct(b.nav > 0 ? b.cash / b.nav : 0, 1)), '']])) : 'The fund holds nothing but cash: ' + conM(b.cash) + '.');
+  }
+  else if (p.cmd === 'pods') {
+    var PR = b.pooled ? podView(b, sectorFn(b)) : null, PP = PR && PR.pods;
+    if (!PR) conPut('err', 'This fund is not split into pods.');
+    else conPut('tab', conTable([['Pod', 'Money given', 'In holdings', 'Cash', 'Value', 'P&L', 'Return']].concat(['saa', 'taa'].map(function (id) { var q = PP[id]; return [q.name, conM(q.alloc), conM(q.held), conM(q.cash), conM(q.value), conM(q.pnl, true), q.ret === null ? '' : conPlain(pct(q.ret, 2, true))]; }))
+      .concat(PR.unassigned || Math.abs(PP.none.pnl) > 0.005 ? [['Not in a pod', '', conM(PP.none.held), '', '', conM(PP.none.pnl, true), '']] : []).concat([['The fund', conM(PR.put), conM(PP.saa.held + PP.taa.held + PP.none.held), conM(b.cash), conM(b.nav), conM(b.pnl, true), PR.put > 0 ? conPlain(pct(b.pnl / PR.put, 2, true)) : '']])));
   }
   else if (p.cmd === 'pnl') {
     var put = b.capital + b.paidIn;
@@ -7812,6 +7916,152 @@ document.addEventListener('keydown', function (ev) {
   }
 });
 
+/* ---------- pods: the society's fund as a long-term core (SAA) and shorter-term trades (TAA) ----------
+   Each holding is put in one pod by a record of its own, so the sector tags and the trades are left alone. The split of the
+   fund's money between the two is a setting the committee saves; any reader can type another split to see the pods on it,
+   which changes nothing for anyone else. The sums are E.podBook and E.podPath in the engine. */
+var POD = { msg: null }, PODV = null, PODL = { key: '', path: null };
+var POD_CMP = ['POD:saa', 'POD:taa'];
+function podState() { var p = S.fund.pod; if (!p || typeof p !== 'object') p = S.fund.pod = { split: '', tg: null }; return p; }
+function podOfFn(b) { // the pod of a holding: by its ticker as recorded, with or without the exchange in front
+  var st = (b.desk && b.desk.state && b.desk.state.pods) || {}, bare = {};
+  Object.keys(st).forEach(function (k) { bare[bareTicker(k)] = st[k]; });
+  return function (m) { var x = m ? (st[m.id] || bare[bareTicker(m.id)]) : null; return x && (x.pod === 'saa' || x.pod === 'taa') ? x.pod : ''; };
+}
+function podTidy(x) { return +(+x).toFixed(2); }
+function podSplitNow() { // the fund's own split, and the one being tried out if a reader has typed one
+  var saved = fin(FUND.cfg.podSplit) ? FUND.cfg.podSplit : 70, raw = String(podState().split == null ? '' : podState().split).trim(), typed = parseFloat(raw), ok = raw !== '' && fin(typed) && typed >= 0 && typed <= 100;
+  return { saved: podTidy(saved), use: podTidy(ok ? typed : saved), tried: ok && Math.abs(typed - saved) > 1e-9, bad: raw !== '' && !ok };
+}
+function podView(b, sectorOf) { return E.podBook(b, { podOf: podOfFn(b), split: podSplitNow().use / 100, sectorOf: sectorOf, targets: FUND.cfg.saaTargets || [] }); }
+function podPts(x, sign) { if (!fin(x)) return DASH; var v = x * 100, a = Math.abs(v); return (v < 0 ? MINUS : (sign && v > 0 ? '+' : '')) + a.toFixed(1) + (a.toFixed(1) === '1.0' ? ' pt' : ' pts'); }
+function podSay(text, err) { POD.msg = text ? { text: text, err: !!err } : null; }
+function podSectors(b, R, sectorOf) { // every sector a target could be set for: the society's desks, then whatever the fund holds
+  var out = (FUND.cfg.desks || []).slice();
+  (FUND.cfg.saaTargets || []).forEach(function (x) { out.push(x.s); });
+  b.positions.forEach(function (p) { out.push(sectorOf(p)); });
+  return uniq(out).filter(function (s) { return s && s !== 'Unassigned'; });
+}
+function podTgDraft() { var d = {}; (FUND.cfg.saaTargets || []).forEach(function (x) { d[x.s] = String(x.w); }); return d; }
+function podTgRead() { // the targets as typed: a list, their sum, and what is wrong if anything
+  var d = podState().tg || podTgDraft(), list = [], sum = 0, bad = '';
+  Object.keys(d).forEach(function (s) { var raw = String(d[s] == null ? '' : d[s]).trim(); if (raw === '') return; var v = parseFloat(raw); if (!fin(v) || v < 0 || v > 100) { bad = bad || s; return; } if (v > 0) { list.push({ s: s, w: podTidy(v) }); sum += v; } });
+  return { list: list, sum: sum, bad: bad };
+}
+function podSec(b, sectorOf, can) {
+  if (!b.pooled || !b.events.length) { PODV = null; return ''; }
+  var sp = podSplitNow(), R = podView(b, sectorOf), P = R.pods, podOf = podOfFn(b), nav = b.nav, put = R.put, fundRet = put > 0 ? b.pnl / put : null, showNone = R.unassigned > 0 || Math.abs(P.none.pnl) > 0.005;
+  R.book = b; PODV = R;
+  var h = '<section class="sec" id="pod-sec"><h2>Pods</h2><p class="lede">The fund in two parts. <b>SAA</b>, strategic asset allocation, is the long-term core: holdings meant to be kept, near target weights. <b>TAA</b>, tactical asset allocation, is the shorter-term trades made around that core. Each holding sits in one pod.</p>';
+  h += '<div class="controls flow podctl"><label class="field"><span>SAA’s share of the fund’s money, %</span><input type="number" id="pod-split" data-set="fund.pod.split" min="0" max="100" step="1" value="' + esc(String(String(podState().split || '').trim() !== '' ? podState().split : sp.saved)) + '"></label>' +
+    '<div class="field"><span>TAA has the rest</span><b class="podrest" id="pod-rest">' + podTidy(100 - sp.use) + '%</b></div>' +
+    (can ? '<div class="field"><span>&nbsp;</span><button class="btn" data-act="pod-split-save"' + (sp.tried ? '' : ' disabled') + '>Save this split</button></div>' : '') +
+    (sp.tried ? '<div class="field"><span>&nbsp;</span><button class="btn sm" data-act="pod-split-reset">Back to ' + sp.saved + ' / ' + podTidy(100 - sp.saved) + '</button></div>' : '') + '</div>';
+  h += '<p class="' + (sp.bad ? 'err' : 'note') + '" id="pod-split-note">' + (sp.bad ? 'A share is a number from 0 to 100.' : (sp.tried ? 'Showing the pods on a split of <b>' + sp.use + ' / ' + podTidy(100 - sp.use) + '</b>. It is not saved: the fund’s own split is ' + sp.saved + ' / ' + podTidy(100 - sp.saved) + '.' :
+    'The fund’s split is <b>' + sp.saved + ' / ' + podTidy(100 - sp.saved) + '</b>. ' + (can ? 'Type another to try it, and save it if it should stand.' : 'Type another to see the pods on it. Nothing is saved, and nobody else sees it.'))) + '</p>';
+  function row(q) {
+    var none = q.id === 'none';
+    return '<tr id="pod-row-' + q.id + '"><td class="name">' + esc(q.name) + '<small>' + (none ? (q.positions.length + q.closed ? (q.positions.length + q.closed) + (q.positions.length + q.closed === 1 ? ' holding to place' : ' holdings to place') : 'income that names no holding') : q.positions.length + (q.positions.length === 1 ? ' holding' : ' holdings') + (q.closed ? ', ' + q.closed + ' closed' : '')) + '</small></td>' +
+      '<td>' + (none ? DASH : fm(q.alloc) + '<small>' + pct(q.share, 0) + ' of the money put in</small>') + '</td><td>' + fm(q.held) + '</td><td' + (q.over ? ' class="neg"' : '') + '>' + (none ? DASH : fm(q.cash)) + '</td><td>' + (none ? DASH : '<b>' + fm(q.value) + '</b>') + '</td>' +
+      '<td>' + (none ? pct(nav > 0 ? q.held / nav : 0, 1) : pct(q.weight, 1) + meter(Math.max(0, Math.min(1, q.weight)))) + '</td><td class="' + pnlCls(q.pnl) + '">' + fm(q.pnl, true) + '</td><td class="' + (q.ret === null ? '' : retCls(q.ret)) + '">' + (q.ret === null ? DASH : pct(q.ret, 2, true)) + '</td></tr>';
+  }
+  h += '<div class="tw"><table class="t tight pods" id="pod-table"><thead><tr><th class="l">Pod</th><th>Money given</th><th>In holdings</th><th>Cash</th><th>Value</th><th>Share of the fund</th><th>P&amp;L</th><th>Return</th></tr></thead><tbody>' +
+    row(P.saa) + row(P.taa) + (showNone ? row(P.none) : '') +
+    '<tr class="total" id="pod-row-fund"><td class="name">The fund</td><td>' + fm(put) + '</td><td>' + fm(P.saa.held + P.taa.held + P.none.held) + '</td><td>' + fm(b.cash) + '</td><td><b>' + fm(nav) + '</b></td><td>100%</td><td class="' + pnlCls(b.pnl) + '">' + fm(b.pnl, true) + '</td><td class="' + (fundRet === null ? '' : retCls(fundRet)) + '">' + (fundRet === null ? DASH : pct(fundRet, 2, true)) + '</td></tr></tbody></table></div>';
+  var warn = [];
+  if (!R.assigned && R.unassigned) warn.push('Nothing is in a pod yet. ' + (can ? 'Put each holding in SAA or TAA in the table below.' : 'The committee places each holding on its own desk.'));
+  else if (R.unassigned) warn.push(R.unassigned + (R.unassigned === 1 ? ' holding' : ' holdings') + ' worth ' + fm(P.none.held) + (R.unassigned === 1 ? ' is' : ' are') + ' not in a pod yet. Until ' + (R.unassigned === 1 ? 'it is' : 'they are') + ', the two pods’ cash is too high by about what ' + (R.unassigned === 1 ? 'it' : 'they') + ' cost.');
+  ['saa', 'taa'].forEach(function (id) { if (P[id].over) warn.push(P[id].name + ' holds ' + fm(-P[id].cash) + ' more than its money. Give it a bigger share, or move a holding to the other pod.'); });
+  h += (warn.length ? '<p class="note podwarn" id="pod-warn">▲ ' + warn.map(esc).join(' ▲ ') + '</p>' : '') +
+    '<p class="note">A pod’s value is its share of the money put into the fund, plus everything its holdings have made or lost, closed trades and dividends included. Its cash is whatever of that is not in holdings, and its return is measured on its own money. A dividend counts for a pod when its note names one of that pod’s holdings.</p>';
+  // what each pod holds
+  var order = { saa: 0, taa: 1, none: 2 }, rowsP = b.positions.filter(function (p) { return Math.abs(p.qty) > 1e-9; }).map(function (p) { return { p: p, pod: podOf(p.meta) || 'none' }; }).sort(function (x, y) { return order[x.pod] - order[y.pod] || Math.abs(y.p.exposure) - Math.abs(x.p.exposure); });
+  h += '<h3>What each pod holds</h3>';
+  var shutP = R.closed.slice().sort(function (x, y) { return order[x.pod] - order[y.pod] || Math.abs(y.realised) - Math.abs(x.realised); });
+  function podPick(id, cur) { return can ? '<select data-pod="' + esc(id) + '" aria-label="Pod of ' + esc(id) + '">' + [['', 'Not in a pod'], ['saa', 'SAA'], ['taa', 'TAA']].map(function (o) { return '<option value="' + o[0] + '"' + ((cur === 'none' ? '' : cur) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' : esc(E.POD_NAMES[cur]); }
+  if (!rowsP.length && !shutP.length) h += '<p class="note">The fund holds nothing but cash.</p>';
+  else h += '<div class="tw"><table class="t tight podhold" id="pod-hold"><thead><tr><th class="l">Holding</th><th class="l">Pod</th><th class="l">Sector</th><th>Value</th><th>Share of its pod</th><th>Share of the fund</th><th>P&amp;L</th></tr></thead><tbody>' +
+    rowsP.map(function (x) {
+      var p = x.p, m = p.meta, q = P[x.pod];
+      return '<tr><td class="name">' + esc(posName(m)) + '</td><td class="txt l podsel">' + podPick(m.id, x.pod) + '</td>' +
+        '<td class="txt l">' + esc(sectorOf(p)) + '</td><td>' + fm(m.k === 'FUT' ? p.exposure : p.value) + '</td><td>' + (x.pod === 'none' || !(q.value > 0) ? DASH : pct(p.exposure / q.value, 1)) + '</td><td>' + pct(nav > 0 ? p.exposure / nav : 0, 1) + '</td><td class="' + pnlCls(p.unreal) + '">' + fm(p.unreal, true) + '</td></tr>';
+    }).join('') + shutP.map(function (x) { // sold out, but its profit or loss still belongs to a pod
+      return '<tr class="shut"><td class="name">' + esc(posName(x.meta)) + '<small>closed</small></td><td class="txt l podsel">' + podPick(x.meta.id, x.pod) + '</td><td class="txt l">' + esc(sectorOf({ meta: x.meta, key: x.key })) + '</td><td>' + DASH + '</td><td>' + DASH + '</td><td>' + DASH + '</td><td class="' + pnlCls(x.realised) + '">' + fm(x.realised, true) + '</td></tr>';
+    }).join('') + '</tbody></table></div><p class="note">' + (can ? 'Choosing a pod is logged under your name like a trade. ' : '') + 'A whole holding sits in one pod. One that has been sold out is listed as closed, because what it made or lost still counts for its pod.</p>';
+  // the SAA pod against its targets
+  h += '<h3>SAA against its targets</h3>';
+  if (can) {
+    var draft = podState().tg || podTgDraft(), rd = podTgRead(), secs = podSectors(b, R, sectorOf);
+    h += '<div class="controls podtg" id="pod-tg">' + secs.map(function (s, i) { return '<label class="field"><span>' + esc(s) + ', %</span><input type="number" min="0" max="100" step="0.5" id="pod-tg-' + i + '" data-podtg="' + esc(s) + '" value="' + esc(String(draft[s] === undefined ? '' : draft[s])) + '"></label>'; }).join('') +
+      '<div class="field"><span>&nbsp;</span><button class="btn" data-act="pod-tg-save">Save the targets</button></div></div>' +
+      '<p class="note" id="pod-tg-sum">' + podTgLine(rd) + '</p>';
+  }
+  if (!R.drift.length) h += '<p class="note">' + (R.targets ? 'The SAA pod holds nothing yet.' : 'The SAA pod has no holdings and no targets yet.') + '</p>';
+  else h += '<div class="tw"><table class="t tight poddrift" id="pod-drift"><thead><tr><th class="l">Sector</th><th>Target</th><th>Now</th><th>In money</th><th>Drift</th><th class="l">To put it back</th></tr></thead><tbody>' +
+    R.drift.map(function (d) {
+      var small = d.fix !== null && Math.abs(d.fix) < Math.max(1, 0.0025 * Math.abs(P.saa.value));
+      return '<tr><td class="name">' + esc(d.sector) + '</td><td>' + (d.target === null ? DASH : pct(d.target, 1)) + '</td><td>' + pct(d.actual, 1) + '</td><td>' + fm(d.money) + '</td><td>' + (d.drift === null ? DASH : podPts(d.drift, true)) + '</td>' +
+        '<td class="txt l">' + (d.cash ? (d.drift === null ? DASH : 'What is left once the sectors are on target') : (d.fix === null ? DASH : (small ? 'In line' : (d.fix > 0 ? 'Buy ' : 'Sell ') + fm(Math.abs(d.fix))))) + '</td></tr>';
+    }).join('') + '</tbody></table></div>' +
+    '<p class="note">' + (R.targets ? 'Weights are shares of the SAA pod’s value. Drift is how far a sector sits from its target, in percentage points. The last column is the trade that would bring it back; it is arithmetic, not advice.' + (R.targetSum > 1 + 1e-9 ? ' ▲ The targets add up to more than 100%.' : '') :
+      'No targets are set, so there is nothing to drift from. ' + (can ? 'Type a target for each sector above and save them.' : 'The committee sets them on its own desk.')) + '</p>';
+  // the whole fund against the SAA targets
+  if (R.tilts.length && (R.assigned || R.targets)) {
+    h += '<h3>Where TAA leans the fund</h3><div class="tw"><table class="t tight podtilt" id="pod-tilt"><thead><tr><th class="l">Sector</th><th>SAA target, as a share of the fund</th><th>SAA holds</th><th>TAA holds</th>' + (R.unassigned ? '<th>Not in a pod</th>' : '') + '<th>The fund</th><th class="l">Against the target</th></tr></thead><tbody>' +
+      R.tilts.map(function (t) {
+        var on = t.off !== null && Math.abs(t.off) < 0.0025;
+        return '<tr><td class="name">' + esc(t.sector) + '</td><td>' + (t.policy === null ? DASH : pct(t.policy, 1)) + '</td><td>' + pct(t.saa, 1) + '</td><td>' + (Math.abs(t.taa) > 1e-9 ? pct(t.taa, 1, true) : DASH) + '</td>' + (R.unassigned ? '<td>' + (Math.abs(t.none) > 1e-9 ? pct(t.none, 1) : DASH) + '</td>' : '') +
+          '<td><b>' + pct(t.fund, 1) + '</b></td><td class="txt l">' + (t.off === null ? DASH : (on ? 'On target' : podPts(Math.abs(t.off)) + (t.off > 0 ? ' over' : ' under'))) + '</td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<p class="note">Every figure here is a share of the whole fund. The SAA target is the sector’s target times SAA’s share of the fund; what TAA holds sits on top of it and is the tactical lean.' + (R.targets ? '' : ' With no targets set, the last column stays empty.') + '</p>';
+  }
+  return h + '<p class="' + (POD.msg && POD.msg.err ? 'err' : 'note') + '" id="pod-msg">' + (POD.msg ? esc(POD.msg.text) : '') + '</p></section>';
+}
+function podTgLine(rd) {
+  if (rd.bad) return 'The target for ' + esc(rd.bad) + ' is not a number from 0 to 100.';
+  if (!rd.list.length) return 'An empty box means none of that sector. Saving with every box empty clears the targets.';
+  return 'These add up to <b>' + podTidy(rd.sum) + '%</b> of the SAA pod' + (rd.sum > 100 + 1e-9 ? ': more than 100%, so they cannot be saved.' : ', which leaves ' + podTidy(100 - rd.sum) + '% as cash.');
+}
+function podSave(id, pod) { podSay(''); socWrite([{ pod: { id: clip(String(id), 40), pod: pod === 'saa' || pod === 'taa' ? pod : '' } }], function (err) { if (err) podSay(err, true); fundRepaint(); }); }
+function podAct(act) {
+  var sp = podSplitNow();
+  if (act === 'pod-split-reset') { podState().split = ''; podSay(''); save(); fundRepaint(); return; }
+  if (!socCanWrite() || shared()) return;
+  if (act === 'pod-split-save') {
+    if (sp.bad || !sp.tried) return;
+    socWrite([{ cfg: { podSplit: sp.use } }], function (err) { if (err) podSay(err, true); else { podState().split = ''; podSay('The split is saved: ' + sp.use + ' / ' + podTidy(100 - sp.use) + '.'); save(); } fundRepaint(); });
+  } else if (act === 'pod-tg-save') {
+    var rd = podTgRead();
+    if (rd.bad) { podSay('The target for ' + rd.bad + ' is not a number from 0 to 100.', true); fundRepaint(); return; }
+    if (rd.sum > 100 + 1e-9) { podSay('The targets add up to ' + podTidy(rd.sum) + '%. They cannot be more than 100%.', true); fundRepaint(); return; }
+    socWrite([{ cfg: { saaTargets: rd.list } }], function (err) { if (err) podSay(err, true); else { podState().tg = null; podSay(rd.list.length ? 'The targets are saved.' : 'The targets are cleared.'); save(); } fundRepaint(); });
+  }
+}
+document.addEventListener('change', function (ev) {
+  var t = ev.target; if (!t || !t.getAttribute) return;
+  if (t.hasAttribute('data-pod')) { if (socCanWrite() && !shared()) podSave(t.getAttribute('data-pod'), t.value); return; }
+  if (t.hasAttribute('data-podtg')) { var st = podState(); if (!st.tg) st.tg = podTgDraft(); st.tg[t.getAttribute('data-podtg')] = clip(String(t.value), 8); save(); var ln = $('pod-tg-sum'); if (ln) ln.innerHTML = podTgLine(podTgRead()); } // a form being filled in: the boxes are left alone
+});
+/* A pod's line on the fund chart: the fund's starting value moved by the pod's own return, so pods and fund share one scale. */
+function podOk(id) { var q = PODV && PODV.pods[id]; return !!(q && q.alloc > 0 && (q.positions.length || q.closed || Math.abs(q.pnl) > 0.005)); }
+function podLine(dates, id) {
+  if (!PODV || !podOk(id) || !dates.length) return null;
+  var b = PODV.book, evs = fundEvents(), base = FUND.cfg.base, today = new Date().toISOString().slice(0, 10), key = [dates.length, dates[0], dates[dates.length - 1], evs.length, HALL.at, PXF.at, Object.keys((b && b.desk && b.desk.state.pods) || {}).map(function (k) { return k + b.desk.state.pods[k].pod; }).join(',')].join('|');
+  if (PODL.key !== key) {
+    var cur = {}, podOf = b ? podOfFn(b) : function () { return ''; };
+    var walk = function (name, sid, live) { // each price series is read forwards once, day by day
+      var s = sid ? PXH.data[sid] : null; if (!s) return function (d) { return d >= today && live > 0 ? live : null; };
+      var c = cur[name] || (cur[name] = { j: 0, last: null });
+      return function (d) { while (c.j < s.dates.length && s.dates[c.j] <= d) { c.last = s.vals[c.j]; c.j++; } return d >= today && live > 0 ? live : c.last; };
+    }, pxs = {}, fxs = {};
+    PODL = { key: key, path: E.podPath(evs, { base: base, podOf: podOf, dates: dates,
+      px: function (m, d) { if (m.k !== 'STK') return null; if (!pxs[m.key]) pxs[m.key] = walk('p' + m.key, mkFeedId(m.id), pxOf(m.id) || 0); return pxs[m.key](d); },
+      fx: function (c, d) { var sid = 'CURRENCY:' + c + base; if (!fxs[c]) fxs[c] = walk('f' + c, PXH.data[sid] ? sid : '', PXF.px[sid] || 0); return fxs[c](d); } }) };
+  }
+  var q = PODV.pods[id], path = PODL.path[id];
+  return path.map(function (v) { return v / q.alloc; });
+}
+
 /* ---------- shared view pieces ---------- */
 function argmax(a) { var b = 0; for (var i = 1; i < a.length; i++) if (a[i] > a[b]) b = i; return b; }
 function figs(items) { return '<div class="figs">' + items.map(function (f) { return '<div class="fig"><div class="k">' + f.k + '</div><div class="v' + (f.c ? ' ' + f.c : '') + '">' + f.v + '</div><div class="s">' + (f.s || '') + '</div></div>'; }).join('') + '</div>'; }
@@ -8419,6 +8669,7 @@ document.addEventListener('click', function (ev) {
   else if (act === 'site-lock') siteLock();
   else if (act === 'data-refresh') dataRefresh();
   else if (/^arc-/.test(act)) arcAct(act);
+  else if (/^pod-/.test(act)) podAct(act);
   else if (act === 'soc-export') socExport();
   else if (act === 'soc-paste') { var sp = $('soc-paste'); if (sp && sp.value.trim()) socImportText(sp.value); else { socSay('Paste the text of a desk file first.', true); fundRepaint(); } }
   else if (act === 'soc-clear') { if (CONFIRM !== 'soc-clear') { CONFIRM = 'soc-clear'; fundRepaint(); } else { CONFIRM = null; if (SOC.mode !== 'claude') { S.fund.local = []; SOC.ver++; S.fund.cfg = null; save(); socSay('This desk is empty.'); fundRepaint(); } } }
