@@ -716,6 +716,18 @@ input[type="time"] { font: 500 13px var(--f-mono); }
 .t.brin input[type=text] { width: 100%; min-width: 150px; } .t.brin td:nth-child(3) input { min-width: 320px; }
 @media (max-width: 760px) { .brcols { grid-template-columns: 1fr; } .brfx li { grid-template-columns: 1fr; gap: 2px; } .brcard h4 { font-size: 17px; } .brief { padding: 10px 12px 8px; } }
 
+.brief.daily { border-top: 3px solid var(--ink); }
+.dycard h4 { margin: 2px 0 8px; font-size: 20px; line-height: 1.3; max-width: 980px; }
+.dycard h5 { margin: 10px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-2); font-weight: 600; }
+.dymoves { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 6px; margin: 4px 0 10px; }
+.dym { border: 1px solid var(--rule-2); border-radius: 3px; background: var(--bg); padding: 6px 9px; display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.dym .n { font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dym b { font: 600 16px var(--f-mono); } .dym .c { font: 600 13px var(--f-mono); }
+.dysum, .dynext { max-width: 980px; margin: 0 0 6px; }
+.dywhy { margin: 0 0 6px; padding-left: 22px; max-width: 980px; } .dywhy li { margin: 0 0 7px; } .dywhy li b { display: block; } .dywhy li span { color: var(--ink); }
+.t.dymv td.txt { white-space: normal; min-width: 240px; max-width: 620px; }
+@media (max-width: 760px) { .dycard h4 { font-size: 17px; } .dymoves { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); } }
+
 </style>
 </head>
 <body>
@@ -2572,6 +2584,7 @@ E.deskRecord = function (x, base) {
   if (x.cal) { var cc = E.calClean(x.cal); if (!cc) return null; r.cal = cc; return r; }
   if (x.fig) { var fg = E.figClean(x.fig); if (!fg) return null; r.fig = fg; return r; }
   if (x.brief) { var bf = E.briefClean(x.brief); if (!bf) return null; r.brief = bf; return r; }
+  if (x.daily) { var dy = E.dailyClean(x.daily); if (!dy) return null; r.daily = dy; return r; }
   if (x.pod) { var pid = x.pod && typeof x.pod === 'object' ? (sym(x.pod.id) || txt(x.pod.id, 40).toUpperCase()) : '', pv = x.pod && x.pod.pod; if (!pid || (pv !== 'saa' && pv !== 'taa' && pv !== '')) return null; r.pod = { id: pid, pod: pv }; return r; }
   if (x.inst) { var iid = x.inst && typeof x.inst === 'object' ? (sym(x.inst.id) || txt(x.inst.id, 40).toUpperCase()) : ''; if (!iid) return null; r.inst = { id: iid, sector: txt(x.inst.sector, 40) }; return r; }
   if (x.cash) { var c = x.cash; if (!c || typeof c !== 'object' || !okNum(c.amt, -1e13, 1e13) || !c.amt) return null; r.cash = { kind: c.kind === 'div' ? 'div' : 'dep', amt: c.amt, note: txt(c.note, 140) }; return r; }
@@ -2660,6 +2673,23 @@ E.briefClean = function (o) {
   var out = { id: id, head: txt(o.head, 140), tone: E.BRIEF_TONES[o.tone] ? o.tone : '', why: txt(o.why, 260), sum: txt(o.sum, 700), means: txt(o.means, 700), fx: fx, src: src };
   if (okNum(o.asof, Date.UTC(2020, 0, 1), Date.UTC(2040, 0, 1))) out.asof = Math.round(o.asof); // when the write-up was true as of, when that is not the moment it was saved
   if (o.gone || !(out.head || out.sum || out.means)) out.gone = true; // nothing left to show withdraws it
+  return out;
+};
+/* What moved the markets on one trading day: the day's numbers, the reasons in order of weight, the biggest movers and what
+   comes next. One per day; the newest saved for a day stands. */
+E.dailyClean = function (o) {
+  if (!o || typeof o !== 'object') return null;
+  var day = String(o.day || ''); if (!/^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(day)) return null;
+  function rows(a, max, fn) { return (Array.isArray(a) ? a : []).slice(0, max).map(function (x) { return x && typeof x === 'object' ? fn(x) : null; }).filter(Boolean); }
+  function dir(d) { return E.BRIEF_DIRS[d] ? d : ''; }
+  var out = { day: day, head: txt(o.head, 170), sum: txt(o.sum, 1200),
+    moves: rows(o.moves, 12, function (x) { var r = { n: txt(x.n, 30), v: txt(x.v, 18), c: txt(x.c, 14), d: dir(x.d) }; return r.n && (r.v || r.c) ? r : null; }),
+    why: rows(o.why, 6, function (x) { var r = { t: txt(x.t, 120), x: txt(x.x, 800) }; return r.t || r.x ? r : null; }),
+    movers: rows(o.movers, 10, function (x) { var r = { n: txt(x.n, 44), c: txt(x.c, 14), d: dir(x.d), x: txt(x.x, 240) }; return r.n ? r : null; }),
+    next: txt(o.next, 600),
+    src: rows(o.src, 5, function (x) { var r = { n: txt(x.n, 50), u: link(x.u) }; return r.n || r.u ? r : null; }) };
+  if (okNum(o.asof, Date.UTC(2020, 0, 1), Date.UTC(2040, 0, 1))) out.asof = Math.round(o.asof);
+  if (o.gone || !(out.head || out.sum || out.why.length)) out.gone = true;
   return out;
 };
 E.figNum = function (s) { // "3.7%", "-0.1%", "185K", "4.25%" as a number and the unit it was written in
@@ -2792,7 +2822,7 @@ E.calIcs = function (events, o) {
   return L.map(fold).join('\r\n') + '\r\n';
 };
 E.deskState = function (records) {
-  var ideas = {}, tasks = {}, cfg = {}, inst = {}, pods = {}, cal = {}, figs = {}, briefs = {}, hist = null, rs = records.slice().sort(function (a, b) { return a.at - b.at; });
+  var ideas = {}, tasks = {}, cfg = {}, inst = {}, pods = {}, cal = {}, figs = {}, briefs = {}, daily = {}, hist = null, rs = records.slice().sort(function (a, b) { return a.at - b.at; });
   rs.forEach(function (r) {
     if (r.idea) { var a = ideas[r.idea.id]; ideas[r.idea.id] = { idea: r.idea, who: r.who, at: r.at, by: r.by, n: a ? a.n + 1 : 1, first: a ? a.first : r.at }; }
     else if (r.task) { var b = tasks[r.task.key]; tasks[r.task.key] = { task: r.task, who: r.who, at: r.at, by: r.by, n: b ? b.n + 1 : 1, first: b ? b.first : r.at }; }
@@ -2802,17 +2832,19 @@ E.deskState = function (records) {
     else if (r.cal) cal[r.cal.id] = { cal: r.cal, who: r.who, at: r.at };
     else if (r.fig) figs[r.fig.id] = { fig: r.fig, who: r.who, at: r.at };
     else if (r.brief) briefs[r.brief.id] = { brief: r.brief, who: r.who, at: r.at };
+    else if (r.daily) daily[r.daily.day] = { daily: r.daily, who: r.who, at: r.at };
     else if (r.hist) hist = r.hist;
   });
   function live(x) { return !(x.idea || x.task).gone; } // the newest record can also withdraw the idea or task
-  return { ideas: Object.keys(ideas).map(function (k) { return ideas[k]; }).filter(live), tasks: Object.keys(tasks).map(function (k) { return tasks[k]; }).filter(live), cfg: cfg, hist: hist, inst: inst, pods: pods, cal: Object.keys(cal).map(function (k) { var x = cal[k], g = figs[k], bq = briefs[k]; if (g && !g.fig.gone) x.fig = g; if (bq && !bq.brief.gone) x.brief = bq; return x; }).filter(function (x) { return !x.cal.gone; }).sort(function (a, b) { return a.cal.at - b.cal.at; }) };
+  var days = Object.keys(daily).map(function (k) { return daily[k]; }).filter(function (x) { return !x.daily.gone; }).sort(function (p, q) { return p.daily.day < q.daily.day ? 1 : -1; });
+  return { daily: days, ideas: Object.keys(ideas).map(function (k) { return ideas[k]; }).filter(live), tasks: Object.keys(tasks).map(function (k) { return tasks[k]; }).filter(live), cfg: cfg, hist: hist, inst: inst, pods: pods, cal: Object.keys(cal).map(function (k) { var x = cal[k], g = figs[k], bq = briefs[k]; if (g && !g.fig.gone) x.fig = g; if (bq && !bq.brief.gone) x.brief = bq; return x; }).filter(function (x) { return !x.cal.gone; }).sort(function (a, b) { return a.cal.at - b.cal.at; }) };
 };
 
 /* One writer's records with what they themselves superseded dropped: older versions of the same idea or task, older settings, an older daily record. Trades, prices and cash are never dropped. */
 E.deskCompact = function (recs) {
   var seen = {}, cfg = null, out = [];
   for (var i = recs.length - 1; i >= 0; i--) {
-    var r = recs[i], k = r.idea ? 'i:' + String(r.idea.id).toUpperCase() : (r.task ? 't:' + (r.task.key || r.task.title) : (r.inst ? 'n:' + String(r.inst.id).toUpperCase() : (r.pod ? 'p:' + String(r.pod.id).toUpperCase() : (r.cal ? 'c:' + r.cal.id : (r.fig ? 'g:' + r.fig.id : (r.brief ? 'b:' + r.brief.id : (r.hist ? 'h' : null)))))));
+    var r = recs[i], k = r.idea ? 'i:' + String(r.idea.id).toUpperCase() : (r.task ? 't:' + (r.task.key || r.task.title) : (r.inst ? 'n:' + String(r.inst.id).toUpperCase() : (r.pod ? 'p:' + String(r.pod.id).toUpperCase() : (r.cal ? 'c:' + r.cal.id : (r.fig ? 'g:' + r.fig.id : (r.brief ? 'b:' + r.brief.id : (r.daily ? 'd:' + r.daily.day : (r.hist ? 'h' : null))))))));
     if (r.cfg) { if (!cfg) { cfg = { rid: r.rid, at: r.at, who: r.who, cfg: {} }; out.push(cfg); } Object.keys(r.cfg).forEach(function (f) { if (cfg.cfg[f] === undefined) cfg.cfg[f] = r.cfg[f]; }); continue; }
     if (k) { if (seen[k]) continue; seen[k] = 1; }
     out.push(r);
@@ -4853,13 +4885,33 @@ function siteLoad() {
     } else socRepaint();
   }, function () { SITE.status = 'error'; SITE.err = 'The society’s desk could not be reached.'; socRepaint(); });
 }
+/* The site's public news file: general market write-ups, released figures and daily wraps, which a scheduled task rewrites
+   without the passphrase. It is read as untrusted text: every record goes through the usual checks, and only those three
+   kinds, written by the news desk, are kept. Nothing else in it can reach the desk. */
+var NEWSF = { at: '', busy: false, last: 0, file: 'news.json' };
+function siteNews(force) {
+  if (SOC.mode !== 'site' || SITE.status !== 'open' || NEWSF.busy) return;
+  if (!force && Date.now() - NEWSF.last < 5 * 60000) return;
+  NEWSF.busy = true; NEWSF.last = Date.now();
+  getJson(NEWSF.file + '?t=' + Math.floor(Date.now() / 60000)).then(function (r) {
+    NEWSF.busy = false; var j = r.ok ? r.json : null;
+    if (!j || j.claudia !== 'news/1' || !Array.isArray(j.records) || typeof j.at !== 'string' || j.at === NEWSF.at || SITE.status !== 'open') return;
+    var out = [];
+    j.records.slice(0, 400).forEach(function (x) {
+      if (!x || typeof x !== 'object' || (x.who !== 'News desk' && x.who !== 'Calendar') || typeof x.at !== 'number' || !(x.at <= Date.now() + 300000)) return; // nothing dated ahead of the clock, which would otherwise outrank everything
+      var c = E.deskRecord({ rid: x.rid, at: x.at, who: x.who, brief: x.brief, daily: x.daily, fig: x.brief || x.daily ? undefined : x.fig }, 'USD');
+      if (c && (c.brief || c.daily || c.fig)) { c.by = 'site'; out.push(c); }
+    });
+    SITE.news = out; NEWSF.at = j.at; SOC.ver++; socAll(); socRepaint();
+  }, function () { NEWSF.busy = false; });
+}
 function siteOpen(key) { // resolves once the desk is open, rejects when the key does not fit
   var j = SITE.blob;
   return crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(j.iv) }, key, unb64(j.data)).then(function (buf) {
     var imp = E.deskImport(JSON.parse(new TextDecoder().decode(buf)), 'USD');
     if (!imp) throw new Error('not a desk');
     SITE.recs = imp.records.map(function (r) { r.by = 'site'; return r; }); SITE.at = Date.parse(j.at) || null; SITE.status = 'open'; SITE.err = null; SOC.ver++;
-    socAll(); pxLoad(true); socRepaint();
+    socAll(); pxLoad(true); socRepaint(); siteNews(true);
   });
 }
 function siteUnlock() {
@@ -4875,7 +4927,7 @@ function siteUnlock() {
     });
   }).then(function () { SITE.busy = false; fundRepaint(); }, function () { SITE.busy = false; SITE.status = 'locked'; if (go) go.disabled = false; say('That passphrase does not open the desk.', true); });
 }
-function siteLock() { try { localStorage.removeItem(SITEKEY); } catch (e) { /* ignore */ } SITE.recs = null; SITE.status = SITE.blob ? 'locked' : 'error'; PXF.px = {}; PXF.rows = {}; PXF.order = []; PXF.at = 0; PXF.tried = 0; SOC.ver++; fundRepaint(); }
+function siteLock() { try { localStorage.removeItem(SITEKEY); } catch (e) { /* ignore */ } SITE.recs = null; SITE.news = null; NEWSF.at = ''; NEWSF.last = 0; SITE.status = SITE.blob ? 'locked' : 'error'; PXF.px = {}; PXF.rows = {}; PXF.order = []; PXF.at = 0; PXF.tried = 0; SOC.ver++; fundRepaint(); }
 function siteGate(title) { // what a visitor sees in place of the desk until it is unlocked
   if (SOC.mode !== 'site' || SITE.status === 'open') return '';
   if (SITE.status === 'loading') return socWaitPage(title);
@@ -5015,7 +5067,7 @@ function socDoc() { return SOC.uid || (SOC.admin ? 'editors' : null); } // each 
 function socCanWrite() { return SOC.mode === 'site' ? false : (SOC.mode !== 'claude' ? true : (!SOC.ro && SOC.canWrite !== false && !!socDoc())); }
 function socName() { return clip(S.fund.who, 39).replace(/[^A-Za-z0-9 .\-]/g, '').trim(); }
 function socRaw() {
-  if (SOC.mode === 'site') return SITE.status === 'open' && SITE.recs ? SITE.recs : [];
+  if (SOC.mode === 'site') return SITE.status === 'open' && SITE.recs ? (SITE.news && SITE.news.length ? SITE.recs.concat(SITE.news) : SITE.recs) : [];
   if (SOC.mode !== 'claude') return S.fund.local.map(function (x) { return Object.assign({}, x, { by: 'me' }); });
   var out = [];
   Object.keys(SOC.docs).forEach(function (id) { SOC.docs[id].forEach(function (x) { if (x && typeof x === 'object') out.push(Object.assign({}, x, { by: id, who: (typeof x.who === 'string' && x.who) || SOC.names[id] || (id.indexOf('import') === 0 ? 'Spreadsheet' : 'A member') })); }); });
@@ -6707,6 +6759,26 @@ function calAlerts(nShown) {
     '<div class="row"><button class="btn pri" data-act="nw-ics" data-id="">Download the calendar file</button><span class="note inline">' + nShown + (nShown === 1 ? ' date' : ' dates') + ' still to come that match the calendar’s filters, each with the reminders ticked here.</span></div>' +
     '<p class="note">The calendar file ends in <code>.ics</code> and opens in Apple, Google and Outlook calendars. It is a copy made now: if a date moves on the desk later, download it again. On a phone, alerts from a web page are unreliable, so use the calendar file there.</p>' + calNote('alerts') + '</section>';
 }
+/* ---------- what is moving the markets: one wrap for each trading day ---------- */
+function dailyDay(day) { var p = String(day).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+function dailyPanel() {
+  var list = (socAll().state.daily || []).slice(0, 5); if (!list.length) return '';
+  siteNews(false);
+  var f = S.fund.nw, cur = list.filter(function (x) { return x.daily.day === f.dd; })[0] || list[0], q = cur.daily, d = dailyDay(q.day), when = q.asof || cur.at, nowD = new Date();
+  var isToday = d.getFullYear() === nowD.getFullYear() && d.getMonth() === nowD.getMonth() && d.getDate() === nowD.getDate();
+  function arrow(x) { return x === 'up' ? '▲' : (x === 'down' ? '▼' : (x === 'flat' ? '=' : '')); }
+  function cls(x) { return x === 'up' ? 'pos' : (x === 'down' ? 'neg' : ''); }
+  var h = '<div class="brief daily" id="nw-today"><div class="brbar"><h3>What’s moving the markets' + (isToday ? ' today' : '') + '</h3>' + (list.length > 1 ? '<div class="chips" role="tablist" aria-label="Recent days">' + list.map(function (x) { var dd = dailyDay(x.daily.day), on = x.daily.day === q.day; return '<button class="chip' + (on ? ' on' : '') + '" role="tab" aria-selected="' + on + '" data-act="nw-daily" data-id="' + esc(x.daily.day) + '">' + CAL_DOW[dd.getDay()] + ' ' + dd.getDate() + ' ' + CAL_MON[dd.getMonth()] + '</button>'; }).join('') + '</div>' : '') + '</div>' +
+    '<article class="dycard" id="dy-card" data-day="' + esc(q.day) + '"><p class="brk"><span><b>' + CAL_DAYNAME[d.getDay()] + ' ' + d.getDate() + ' ' + CAL_MONTH[d.getMonth()] + ' ' + d.getFullYear() + '</b></span><span>as it stood ' + fmtTime(when) + '</span></p>' +
+    (q.head ? '<h4 id="dy-head">' + esc(q.head) + '</h4>' : '') +
+    (q.moves.length ? '<div class="dymoves" id="dy-moves">' + q.moves.map(function (m) { return '<div class="dym"><span class="n">' + esc(m.n) + '</span><b>' + esc(m.v || DASH) + '</b>' + (m.c ? '<span class="c ' + cls(m.d) + '">' + arrow(m.d) + ' ' + esc(m.c) + '</span>' : '') + '</div>'; }).join('') + '</div>' : '') +
+    (q.sum ? '<p class="dysum" id="dy-sum">' + esc(q.sum) + '</p>' : '') +
+    (q.why.length ? '<h5>Why, most important first</h5><ol class="dywhy" id="dy-why">' + q.why.map(function (w) { return '<li><b>' + esc(w.t) + '</b>' + (w.x ? '<span>' + esc(w.x) + '</span>' : '') + '</li>'; }).join('') + '</ol>' : '') +
+    (q.movers.length ? '<h5>Biggest movers</h5><div class="tw"><table class="t tight dymv" id="dy-movers"><thead><tr><th class="l">Share or sector</th><th>Move</th><th class="l">Why</th></tr></thead><tbody>' + q.movers.map(function (m) { return '<tr><td class="name l">' + esc(m.n) + '</td><td class="' + cls(m.d) + '">' + (m.c ? arrow(m.d) + ' ' + esc(m.c) : DASH) + '</td><td class="txt l">' + esc(m.x) + '</td></tr>'; }).join('') + '</tbody></table></div>' : '') +
+    (q.next ? '<h5>What to watch next</h5><p class="dynext" id="dy-next">' + esc(q.next) + '</p>' : '') +
+    '<p class="pn brsrc">' + (q.src.length ? '<b>Sources.</b> ' + q.src.map(function (s2) { return s2.u ? '<a href="' + esc(s2.u) + '" target="_blank" rel="noopener noreferrer">' + esc(s2.n || 'Link') + '</a>' : esc(s2.n); }).join(' · ') + '. ' : '') + 'Written ' + fmtTime(cur.at) + (cur.who ? ' by ' + esc(cur.who) : '') + ', from public market reports. Closing figures are as reported there. Not advice.</p></article></div>';
+  return h;
+}
 /* ---------- what just happened: a write-up of each date once it is out ---------- */
 var BRIEF_GLYPH = { hawk: '▲', dove: '▼', neutral: '=', mixed: '◆', beat: '▲', miss: '▼', inline: '=' }, BRIEF_DIRG = { up: '▲', down: '▼', flat: '=', mixed: '◆' };
 var BRIEF_DAYS = 45, BRIEF_MAX = 6; // how far back the panel looks, and how many it offers
@@ -6733,6 +6805,7 @@ function briefCard(D, c, can) {
     '<div class="row"><button class="btn sm" data-act="nw-ev" data-id="' + esc(c.id) + '">Show it on the calendar</button>' + (can ? '<button class="btn sm" data-act="br-edit" data-id="' + esc(c.id) + '">Edit the write-up</button>' : '') + '</div></article>';
 }
 function briefPanel(D, can) {
+  siteNews(false);
   var list = briefList(D), f = S.fund.nw, cur = list.filter(function (c) { return c.id === f.br; })[0] || list[0];
   var todo = can ? D.evs.filter(function (c) { return !D.brief[c.id] && c.at <= D.now && c.at > D.now - 10 * 864e5 && c.kind !== 'other'; }).sort(function (a, b) { return b.at - a.at; }).slice(0, 4) : [];
   if (!list.length && !todo.length) return can ? '<div class="brief" id="nw-brief"><div class="brbar"><h3>What just happened</h3></div><p class="note">Nothing has been written up yet. Once a date on the calendar has passed, “Write up what happened” appears beside it.</p></div>' : '';
@@ -6806,7 +6879,7 @@ function vNews() {
   var b = fundData(), D = calData(b), can = socCanWrite(), f = S.fund.nw, w = calWindow(f, D.now), list = calShown(D, f), tz = calTz();
   var up = D.evs.filter(function (c) { return c.at > D.now - CAL_GRACE; }), next = up[0], rate = up.filter(function (c) { return c.kind === 'rates'; })[0], R = calResults(D, b, can);
   function sub(c, none) { return c ? esc(c.title) + (c.day ? '' : ', ' + calTime(c)) + ' · <span data-cd="' + c.at + '|' + (c.day ? 1 : 0) + '">' + esc(calWhen(c, D.now)) + '</span>' : none; }
-  var h = '<section class="sec"><h2>News and dates</h2><p class="lede">The dates that move markets, in one place: central-bank interest-rate decisions, inflation and jobs figures, growth, and the results day of every share the fund holds. Times are shown in ' + (tz ? 'your own time zone (' + esc(tz.replace(/_/g, ' ')) + ')' : 'your own time zone') + '.</p>' + socBanner(b) + briefPanel(D, can) +
+  var h = '<section class="sec"><h2>News and dates</h2><p class="lede">The dates that move markets, in one place: central-bank interest-rate decisions, inflation and jobs figures, growth, and the results day of every share the fund holds. Times are shown in ' + (tz ? 'your own time zone (' + esc(tz.replace(/_/g, ' ')) + ')' : 'your own time zone') + '.</p>' + socBanner(b) + dailyPanel() + briefPanel(D, can) +
     figs([
       { k: 'Next date', v: next ? calDate(next) : DASH, s: sub(next, 'nothing on the calendar') },
       { k: 'Next rate decision', v: rate ? calDate(rate) : DASH, s: sub(rate, 'none on the calendar') },
@@ -7067,6 +7140,7 @@ function logWhat(r) { // one desk record in a sentence
   if (r.task) return { k: 'task', what: 'Task', text: (r.task.gone ? 'Removed: ' : '') + r.task.title + (r.task.status && !r.task.gone ? ' · ' + r.task.status : '') };
   if (r.cal) return { k: 'cal', what: 'Calendar', text: r.cal.none ? bareTicker(r.cal.ticker || '') + (r.cal.gone ? ' is no longer marked as a fund' : ' marked as a fund with no results day') : (r.cal.gone ? 'Removed: ' : '') + r.cal.title };
   if (r.fig) return { k: 'cal', what: 'Calendar', text: (r.fig.gone ? 'Figures cleared for ' : 'Figures entered for ') + r.fig.id };
+  if (r.daily) return { k: 'cal', what: 'Calendar', text: (r.daily.gone ? 'Market wrap removed for ' : 'Market wrap for ') + r.daily.day };
   if (r.brief) return { k: 'cal', what: 'Calendar', text: (r.brief.gone ? 'Write-up removed for ' : 'Wrote up what happened: ') + (r.brief.gone ? r.brief.id : (r.brief.head || r.brief.id)) };
   if (r.inst) return { k: 'set', what: 'Sector', text: bareTicker(r.inst.id) + ' set to ' + r.inst.sector };
   if (r.pod) return { k: 'set', what: 'Pod', text: bareTicker(r.pod.id) + (r.pod.pod ? ' put in the ' + E.POD_NAMES[r.pod.pod] + ' pod' : ' taken out of its pod') };
@@ -9463,6 +9537,7 @@ document.addEventListener('click', function (ev) {
   else if (act === 'nw-save') calSave(false);
   else if (act === 'nw-clear') { S.fund.cal = calDraft(); calSay(null); fundRepaint(); }
   else if (act === 'nw-rm') { if (CONFIRM !== 'nw-rm') { CONFIRM = 'nw-rm'; fundRepaint(); } else { CONFIRM = null; calSave(true); } }
+  else if (act === 'nw-daily') { S.fund.nw.dd = String(id || ''); fundRepaint(); }
   else if (act === 'nw-brief') briefPick(id);
   else if (act === 'br-edit') briefEdit(id);
   else if (act === 'br-save') briefSave(false);
