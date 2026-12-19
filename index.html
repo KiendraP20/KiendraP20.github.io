@@ -728,21 +728,155 @@ input[type="time"] { font: 500 13px var(--f-mono); }
 .t.dymv td.txt { white-space: normal; min-width: 240px; max-width: 620px; }
 @media (max-width: 760px) { .dycard h4 { font-size: 17px; } .dymoves { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); } }
 
+/* ---------- workstation shell ----------
+   A dark rail of sections down the left, a slim bar with the desk's status, the section's pages in one strip, and every
+   section of a page drawn as a panel with a header bar on a slightly darker ground. The rail stays dark in both themes. */
+:root { --canvas: #eceff3; --rail: #171b21; --rail-ink: #aeb5c0; --rail-on: #ffffff; --rail-mark: #6ea5f5; --head: #f5f6f8; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --canvas: #090b0e; --rail: #0c0e12; --head: #141820; } }
+:root[data-theme="dark"] { --canvas: #090b0e; --rail: #0c0e12; --head: #141820; }
+html { scroll-padding-top: 96px; }
+body { background: var(--canvas); }
+.shell { display: grid; grid-template-columns: 68px minmax(0, 1fr); min-height: 100vh; }
+.rail { position: sticky; top: 0; align-self: start; height: 100vh; display: flex; flex-direction: column; gap: 2px; padding: 8px 6px 10px; background: var(--rail); border-right: 1px solid var(--rule); z-index: 20; overflow-y: auto; scrollbar-width: none; }
+.rail .rlogo { display: flex; justify-content: center; padding: 4px 0 10px; margin-bottom: 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.09); }
+.rail .rlogo svg { width: 28px; height: 28px; }
+.rail .o1 { fill: none; stroke: var(--rail-ink); stroke-width: 1; } .rail .o2 { fill: none; stroke: var(--rail-mark); stroke-width: 1.4; } .rail .sun { fill: var(--rail-mark); } .rail .pl { fill: var(--rail-on); }
+.rail .rb { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 2px 7px; border: 0; border-radius: 6px; background: none; cursor: pointer; text-decoration: none; text-align: center; font: 500 10.5px/1.15 var(--f-ui); letter-spacing: 0.01em; color: var(--rail-ink); }
+.rail .rb svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.rail .rb:hover { color: var(--rail-on); background: rgba(255, 255, 255, 0.07); }
+.rail .rb[aria-current] { color: var(--rail-on); background: rgba(255, 255, 255, 0.11); }
+.rail .rb[aria-current]::before { content: ""; position: absolute; left: -6px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--rail-mark); }
+.rail .rb:focus-visible, .rail .rlogo:focus-visible { outline-color: var(--rail-mark); }
+.rail .grow { flex: 1; }
+.wrap { max-width: none; margin: 0; padding: 0 20px 48px; min-width: 0; }
+.top { position: sticky; top: 0; z-index: 15; margin: 0 -20px; padding: 0 20px; background: var(--canvas); border-bottom: 1px solid var(--rule); }
+.mast { padding: 9px 0 5px; gap: 6px 24px; flex-wrap: nowrap; }
+.brand b { font-size: 16px; } .brand div { display: flex; align-items: baseline; gap: 10px; white-space: nowrap; } .brand span { margin-top: 0; font-size: 12.5px; }
+.status { font-size: 12.5px; line-height: 1.35; max-width: none; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status br { display: none; } .status strong::after { content: " · "; font-weight: 400; color: var(--muted); }
+.tabs { border: 0; margin: 0; padding: 0; gap: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar, .rail::-webkit-scrollbar { display: none; }
+.tabs .tg { display: none; }
+body[data-g="book"] .tabs .tg[data-g="book"], body[data-g="fund"] .tabs .tg[data-g="fund"], body[data-g="plat"] .tabs .tg[data-g="plat"], body[data-g="ref"] .tabs .tg[data-g="ref"] { display: flex; gap: 0 2px; }
+.tabs a { padding: 7px 11px 6px; font-size: 13.5px; white-space: nowrap; border-bottom: 2px solid transparent; margin-bottom: 0; border-radius: 5px 5px 0 0; }
+.tabs a:hover { background: var(--well); }
+.tabs a[aria-current="page"] { background: var(--bg); box-shadow: inset 1px 0 0 var(--rule), inset -1px 0 0 var(--rule), inset 0 1px 0 var(--rule); }
+#view { display: block; padding-top: 12px; max-width: 1680px; }
+footer { border-top: 0; margin-top: 4px; }
+/* a section is a panel; its heading is the panel's header bar */
+.sec { border: 1px solid var(--rule); border-radius: 6px; background: var(--bg); padding: 14px 16px 14px; margin: 0 0 12px; }
+.sec:first-child { border-top: 1px solid var(--rule); }
+.sec > h2:first-child { margin: -14px -16px 12px; padding: 9px 16px 8px; border-bottom: 1px solid var(--rule); border-radius: 5px 5px 0 0; background: var(--head); font: 600 14.5px/1.3 var(--f-ui); letter-spacing: 0.005em; }
+.sec.two { border: 0; border-radius: 0; background: none; padding: 0; gap: 12px; }
+.sec.two > .col { border: 1px solid var(--rule); border-radius: 6px; background: var(--bg); padding: 14px 16px; }
+.sec.two > .col > h2:first-child { margin: -14px -16px 12px; padding: 9px 16px 8px; border-bottom: 1px solid var(--rule); border-radius: 5px 5px 0 0; background: var(--head); font: 600 14.5px/1.3 var(--f-ui); }
+.sec .figs:last-child { border-bottom: 0; margin-bottom: -6px; }
+@media (max-width: 760px) {
+  html { scroll-padding-top: 8px; }
+  .shell { display: block; }
+  .rail { position: static; height: auto; flex-direction: row; align-items: center; gap: 2px; padding: 4px 8px; border-right: 0; overflow-x: auto; }
+  .rail .rlogo { padding: 2px 8px 2px 0; margin: 0 4px 0 0; border-bottom: 0; border-right: 1px solid rgba(255, 255, 255, 0.09); }
+  .rail .rlogo svg { width: 24px; height: 24px; }
+  .rail .rb { gap: 2px; padding: 5px 7px 4px; min-width: 52px; font-size: 10.5px; white-space: nowrap; }
+  .rail .rb svg { width: 18px; height: 18px; }
+  .rail .rb[aria-current]::before { left: 10px; right: 10px; top: auto; bottom: -4px; width: auto; height: 3px; border-radius: 3px 3px 0 0; }
+  .wrap { padding: 0 12px 40px; }
+  .top { position: static; margin: 0 -12px; padding: 0 12px; }
+  .mast { flex-wrap: wrap; } .brand span { display: none; } .status { white-space: normal; text-align: left; }
+  .tabs { flex-wrap: wrap; overflow: visible; }
+  body[data-g] .tabs .tg { flex-wrap: wrap; }
+  .tabs a { padding: 7px 9px 6px; }
+  .sec, .sec.two > .col { padding: 12px 12px; border-radius: 5px; }
+  .sec > h2:first-child, .sec.two > .col > h2:first-child { margin: -12px -12px 10px; padding: 8px 12px 7px; }
+}
+@media (max-height: 560px) and (min-width: 761px) { .top { position: static; } html { scroll-padding-top: 8px; } }
+@media print { .rail, .tabs { display: none; } .shell { display: block; } .top { position: static; } body { background: #fff; } }
+
+/* ---------- dashboard: panels on a twelve-column grid ---------- */
+.dashtop .dtools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin: 0 0 12px; }
+.dashtop .dtools .viewccy { margin: 0; } .dashtop .dtools .row { margin: 0; }
+.dash { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.pnl { grid-column: span 4; display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--rule); border-radius: 6px; background: var(--bg); }
+.pnl.h2 { grid-row: span 2; } .pnl.w3 { grid-column: span 3; } .pnl.w5 { grid-column: span 5; } .pnl.w7 { grid-column: span 7; } .pnl.w8 { grid-column: span 8; } .pnl.w12 { grid-column: span 12; }
+.pnl > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 35px; padding: 7px 14px 6px; border-bottom: 1px solid var(--rule); border-radius: 5px 5px 0 0; background: var(--head); }
+.pnl > header h3 { margin: 0; font: 600 12px/1.3 var(--f-ui); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.pnl > header a { font-size: 12.5px; font-weight: 500; color: var(--brass); text-decoration: none; white-space: nowrap; }
+.pnl > header a:hover { text-decoration: underline; }
+.pnl > header .nb { display: inline-block; min-width: 17px; margin-left: 6px; padding: 0 5px; border-radius: 9px; background: var(--brass); color: var(--on-ink); font: 700 11px/17px var(--f-ui); letter-spacing: 0; text-align: center; font-style: normal; vertical-align: 1px; }
+.pnl .pb { flex: 1; min-width: 0; padding: 12px 14px; }
+.pnl .pb > .note { margin-top: 10px; } .pnl .pb > .note:only-child { margin-top: 0; }
+.dbars { display: grid; gap: 8px; }
+.dbr { display: grid; grid-template-columns: minmax(0, 9.6em) minmax(30px, 1fr) 4.2em; gap: 10px; align-items: center; border-radius: 3px; }
+.dbr .n { font: 600 13.5px/1.25 var(--f-ui); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dbr .n small { font-weight: 400; font-size: 12.5px; color: var(--muted); } .dbr .n .lnk { font: inherit; }
+.dbr .b { height: 12px; border-left: 1px solid var(--rule); }
+.dbr .b i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--s1); }
+.dbr .b i.cash, .dbr .b i.rest { background: var(--s-ref); }
+.dbr .b i.short { background: none; box-shadow: inset 0 0 0 2px var(--s1); }
+.dbr .v { font: 500 13px var(--f-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.dcount { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 0 10px; border: 1px solid var(--rule-2); border-radius: 5px; }
+.dcount > div { padding: 7px 12px 6px; border-left: 1px solid var(--rule-2); } .dcount > div:first-child { border-left: 0; }
+.dcount b { display: block; font: 600 22px/1.15 var(--f-ui); } .dcount span { font-size: 12.5px; font-weight: 600; }
+.dcount .ok span { color: var(--pos); } .dcount .close span { color: var(--warn); } .dcount .over span { color: var(--neg); }
+.t.dlim td.name { min-width: 0; font-size: 13.5px; white-space: normal; line-height: 1.3; } .t.tight.dlim th:first-child, .t.tight.dlim td:first-child { width: auto; padding-right: 8px; } .t.dlim th:nth-child(4), .t.dlim td:nth-child(4) { width: 26%; } .t.dlim th, .t.dlim td { padding-top: 5px; padding-bottom: 5px; }
+.ubar { position: relative; display: inline-block; width: 100%; min-width: 64px; max-width: 150px; height: 8px; border-radius: 4px; background: var(--well); vertical-align: middle; }
+.ubar i { display: block; height: 100%; border-radius: 4px; background: var(--pos); } .ubar.close i { background: var(--warn); } .ubar.over i { background: var(--neg); } .ubar.none i { background: var(--s-ref); }
+.ubar em { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink-2); }
+.lst { font: 600 12.5px var(--f-ui); white-space: nowrap; } .lst.ok { color: var(--pos); } .lst.close { color: var(--warn); } .lst.over { color: var(--neg); } .lst.none, .lst.wait { color: var(--muted); font-weight: 400; }
+.dal, .dev, .dlog, .dwm { list-style: none; margin: 0; padding: 0; }
+.dal li { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--rule-2); font-size: 13.5px; line-height: 1.4; }
+.dal li:first-child, .dev li:first-child, .dlog li:first-child { padding-top: 0; } .dal li:last-child, .dev li:last-child, .dlog li:last-child, .dwm li:last-child { border-bottom: 0; padding-bottom: 0; }
+.dal i { font-style: normal; font-size: 11.5px; line-height: 1.65; text-align: center; } .dal .bad i { color: var(--neg); } .dal .warn i { color: var(--warn); } .dal .info i { color: var(--brass); font-size: 8.5px; line-height: 2.3; }
+.dal a { text-decoration: none; color: var(--ink); overflow-wrap: anywhere; } .dal a:hover { text-decoration: underline; } .dal .bad a { font-weight: 600; }
+.dev li, .dlog li { display: grid; grid-template-columns: 6.4em minmax(0, 1fr); gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--rule-2); font-size: 13.5px; line-height: 1.35; }
+.dlog li { grid-template-columns: 8.6em minmax(0, 1fr); }
+.dev .dt b { display: block; font: 600 13px var(--f-ui); } .dev .dt small, .dlog .dt { font: 400 12px/1.5 var(--f-mono); color: var(--muted); }
+.dev .dtx { min-width: 0; font-weight: 500; } .dev .dtx small, .dlog .dtx small { display: block; margin-top: 2px; font-weight: 400; font-size: 12.5px; color: var(--muted); }
+.dev .dtx small b { color: var(--ink-2); font-weight: 600; }
+.dlog .dtx { min-width: 0; color: var(--ink-2); overflow-wrap: anywhere; } .dlog .dtx b { color: var(--ink); font-weight: 600; }
+.dwk { margin: 0 0 4px; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.dwk:not(:first-child) { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--rule-2); }
+.dwh { margin: 0 0 8px; font: 600 15px/1.35 var(--f-ui); text-wrap: pretty; } .dwh.sm { font-size: 13.5px; font-weight: 500; margin-bottom: 0; }
+.dwh a { text-decoration: none; } .dwh a:hover { text-decoration: underline; } .dwh .tone { margin-left: 4px; white-space: nowrap; }
+.dwm li { display: grid; grid-template-columns: minmax(5.5em, 1fr) minmax(0, auto); gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--rule-2); font-size: 13px; }
+.dwm .r { text-align: right; overflow: visible; white-space: normal; overflow-wrap: anywhere; color: var(--ink); }
+.dwm span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); } .dwm b { font: 500 13px var(--f-mono); } .dwm em { font: 500 12.5px var(--f-mono); font-style: normal; text-align: right; white-space: nowrap; }
+.dwm .pos { color: var(--pos); } .dwm .neg { color: var(--neg); }
+.dstack { display: flex; gap: 2px; height: 18px; margin: 2px 0 14px; }
+.dstack i { display: block; min-width: 3px; border-radius: 2px; } .dstack i:first-child { border-radius: 4px 2px 2px 4px; } .dstack i:last-child { border-radius: 2px 4px 4px 2px; } .dstack i:only-child { border-radius: 4px; }
+.dstack .c1 { background: var(--c1); } .dstack .c2 { background: var(--c2); } .dstack .c3 { background: var(--c3); } .dstack .c4 { background: var(--c4); } .dstack .c5 { background: var(--c5); } .dstack .c6 { background: var(--c6); } .dstack .c7 { background: var(--c7); } .dstack .c8 { background: var(--c8); } .dstack .cx { background: var(--s-ref); }
+.pielg.dlg { max-width: none; min-width: 0; font-size: 13.5px; }
+.t.dmv td.name { min-width: 0; }
+@media (max-width: 1180px) { .dash { grid-auto-flow: row dense; } .pnl.h2 { grid-row: auto; } .pnl, .pnl.w3, .pnl.w5 { grid-column: span 6; } .pnl.w7, .pnl.w8 { grid-column: span 12; } }
+@media (max-width: 560px) { .t.dlim th:nth-child(4), .t.dlim td:nth-child(4) { display: none; } .dbr { grid-template-columns: minmax(0, 8.2em) minmax(30px, 1fr) 4.2em; } }
+@media (max-width: 760px) { .dash { gap: 10px; } .dash > .pnl { grid-column: 1 / -1; } .pnl .pb { padding: 10px 12px; } .pnl > header { padding: 7px 12px 6px; } }
+
 </style>
 </head>
 <body>
+<div class="shell">
+<aside class="rail" id="rail" aria-label="Sections">
+  <a class="rlogo" href="#dash" title="Claudia Securities: the dashboard"><svg class="lg" viewBox="0 0 40 40" aria-hidden="true"><circle class="o1" cx="20" cy="20" r="18"/><circle class="o2" cx="20" cy="20" r="11"/><circle class="sun" cx="20" cy="20" r="3"/><circle class="pl" cx="33.5" cy="8" r="2.6"/><circle class="pl" cx="11.5" cy="27" r="1.9"/></svg></a>
+  <a class="rb" data-g="fund" href="#dash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20.5h18"/><path d="M6 17v-6"/><path d="M11 17V6"/><path d="M16 17v-4"/><path d="M20 17V9"/></svg><span>Fund</span></a>
+  <a class="rb" data-g="book" href="#book"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10.5 5.2 8 4.6 4.5 4.8v13c3.5-.2 6 .4 7.5 1.7 1.5-1.3 4-1.9 7.5-1.7v-13c-3.5-.2-6 .4-7.5 1.7z"/><path d="M12 6.5v13"/></svg><span>My book</span></a>
+  <a class="rb" data-g="plat" href="#platform"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"/></svg><span>Platform</span></a>
+  <a class="rb" data-g="ref" href="#factors"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><path d="M12 7.6v.2"/></svg><span>Reference</span></a>
+  <span class="grow"></span>
+  <button class="rb" type="button" id="theme-btn" data-act="theme" title="Switch between dark, light and your device’s setting"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor" stroke="none"/></svg><span id="theme-lbl">Auto</span></button>
+</aside>
 <div class="wrap">
+  <div class="top">
   <header class="mast">
     <div class="brand">
-      <svg viewBox="0 0 40 40" aria-hidden="true"><circle class="o1" cx="20" cy="20" r="18"/><circle class="o2" cx="20" cy="20" r="11"/><circle class="sun" cx="20" cy="20" r="3"/><circle class="pl" cx="33.5" cy="8" r="2.6"/><circle class="pl" cx="11.5" cy="27" r="1.9"/></svg>
       <div><b>Claudia <i>Securities</i></b><span>Portfolio risk and optimisation</span></div>
     </div>
     <div class="status" id="status" aria-live="polite"></div>
   </header>
-  <nav class="tabs" id="tabs" aria-label="Views">
-    <a href="#book">Book</a><a href="#risk">Risk</a><a href="#sizing">Sizing</a><a href="#performance">Performance</a><a href="#currency">Currency</a><a href="#scenarios">Scenarios</a><a href="#optimizer">Optimizer</a><span class="brk" aria-hidden="true"></span><a href="#fund">Fund</a><a href="#markets">Markets</a><a href="#news">News<i class="nb" id="news-n" hidden></i></a><a href="#frisk">Fund risk</a><a href="#hedge">Hedge</a><a href="#options">Options</a><a href="#trade">Trade</a><a href="#income">Income</a><a href="#console">Console</a><a href="#log">Log book</a><a href="#research">Research</a><a href="#tasks">Tasks</a><span class="brk" aria-hidden="true"></span><a href="#platform">Platform</a><a href="#strategies">Strategies</a><a href="#desk">PM desk</a><a href="#factors">Factors</a><a href="#glossary">Glossary</a></nav>
+  <nav class="tabs" id="tabs" aria-label="Views"><span class="tg" data-g="book"><a href="#book">Book</a><a href="#risk">Risk</a><a href="#sizing">Sizing</a><a href="#performance">Performance</a><a href="#currency">Currency</a><a href="#scenarios">Scenarios</a><a href="#optimizer">Optimizer</a></span><span class="tg" data-g="fund"><a href="#dash">Dashboard</a><a href="#fund">Fund</a><a href="#markets">Markets</a><a href="#news">News<i class="nb" id="news-n" hidden></i></a><a href="#frisk">Fund risk</a><a href="#hedge">Hedge</a><a href="#options">Options</a><a href="#trade">Trade</a><a href="#income">Income</a><a href="#console">Console</a><a href="#log">Log book</a><a href="#research">Research</a><a href="#tasks">Tasks</a></span><span class="tg" data-g="plat"><a href="#platform">Platform</a><a href="#strategies">Strategies</a><a href="#desk">PM desk</a></span><span class="tg" data-g="ref"><a href="#factors">Factors</a><a href="#glossary">Glossary</a></span></nav>
+  </div>
   <main id="view"></main>
   <footer>Claudia Securities is the name of this calculator, not a registered firm. It runs a simplified factor model on assumptions you can edit. It is not investment advice, and its numbers are estimates that can be badly wrong in a crisis.</footer>
+</div>
 </div>
 <div id="tip" role="tooltip" hidden></div>
 <div id="cal-toast" role="status" aria-live="polite"></div>
@@ -4773,7 +4907,7 @@ var GAMMA = 'https://gamma-api.polymarket.com', KALSHI = 'https://external-api.k
 var online = !window.claude; // inside Claude the page may not reach other sites
 function clip(x, n) { return typeof x === 'string' ? x.replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n) : ''; }
 function socRid() { var s = ''; while (s.length < 12) s += Math.random().toString(36).slice(2); return s.slice(0, 12); }
-function socView() { return S.view === 'fund' || S.view === 'markets' || S.view === 'news' || S.view === 'frisk' || S.view === 'hedge' || S.view === 'options' || S.view === 'trade' || S.view === 'income' || S.view === 'console' || S.view === 'log' || S.view === 'research' || S.view === 'tasks'; }
+function socView() { return S.view === 'dash' || S.view === 'fund' || S.view === 'markets' || S.view === 'news' || S.view === 'frisk' || S.view === 'hedge' || S.view === 'options' || S.view === 'trade' || S.view === 'income' || S.view === 'console' || S.view === 'log' || S.view === 'research' || S.view === 'tasks'; }
 function fundRepo() {
   if (FUND.file.repo) return FUND.file.repo;
   var h = String(location.hostname || '');
@@ -6431,13 +6565,13 @@ function vOptionsLive() {
   if (!op.sym && picks.length) op.sym = picks[0];
   if (op.sym && !typing()) op.sym = optSymOf(op.sym); // an exchange prefix is dropped: options are looked up by the US ticker
   var sym = optSymOf(op.sym), h = '<section class="sec"><h2>Options</h2><p class="lede">Real option quotes for a US-listed share, read through the Interactive Brokers connector on your own Claude account about every five minutes, with a check for prices that look out of line. Nothing needs setting up here: the first time, Claude asks you to allow it.</p>' + socBanner(b);
-  h += '<div class="controls"><label class="field"><span>Share: type any US ticker</span><input type="text" id="op-sym" data-set="fund.op.sym" value="' + esc(op.sym || '') + '" list="op-picks" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="META"><datalist id="op-picks">' + picks.map(function (s) { return '<option value="' + esc(s) + '">'; }).join('') + '</datalist></label>' +
+  h += '<div class="controls"><label class="field"><span>Share: type any US ticker</span><input type="text" id="op-sym" data-set="fund.op.sym" value="' + esc(op.sym || '') + '" list="op-picks" maxlength="8" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="AAPL"><datalist id="op-picks">' + picks.map(function (s) { return '<option value="' + esc(s) + '">'; }).join('') + '</datalist></label>' +
     (OPTQ.sym === sym && OPTQ.exps.length ? '<label class="field"><span>Expiry</span><select id="op-xid" data-set="fund.op.xid">' + OPTQ.exps.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === OPTQ.xid ? ' selected' : '') + '>' + esc(fmtDate(x.date)) + '</option>'; }).join('') + '</select></label>' : '') +
     '<label class="field"><span>Volatility you expect, % a year</span><input type="number" step="1" min="1" id="op-vol" data-set="fund.op.vol" value="' + esc(op.vol) + '" placeholder="' + (OPTQ.sym === sym && OPTQ.hv ? Math.round(OPTQ.hv * 100) : '') + '"></label>' +
     '<label class="field"><span>You expect it to return, % a year</span><input type="number" step="1" id="op-mu" data-set="fund.op.mu" value="' + esc(op.mu) + '" placeholder="8"></label>' +
     '<label class="field"><span>Interest rate, %</span><input type="number" step="0.25" id="op-r" data-set="fund.op.r" value="' + esc(op.r) + '" placeholder="4"></label>' +
     '<div class="field"><span>&nbsp;</span><button class="btn" data-act="op-read"' + (OPTQ.busy || !sym ? ' disabled' : '') + '>' + (OPTQ.busy ? 'Reading…' : 'Read again') + '</button></div></div>';
-  if (!sym) return h + '<p class="note">Type a US ticker, for example META, to read its option chain.</p></section>';
+  if (!sym) return h + '<p class="note">Type a US ticker, for example AAPL, to read its option chain.</p></section>';
   optQuotes(false);
   if (OPTQ.err) h += '<p class="err">' + esc(OPTQ.err) + '</p>';
   if (OPTQ.sym !== sym || !OPTQ.rows.length) return h + '<p class="note">' + (OPTQ.busy ? 'Reading the option chain for ' + esc(sym) + ' from Interactive Brokers…' : (OPTQ.err ? 'Nothing to show for ' + esc(sym) + ' yet.' : 'Waiting for Interactive Brokers.')) + ' Claude may ask you to allow this page to read option prices.</p></section>';
@@ -7251,7 +7385,7 @@ function conBuild(b, side, id, size, px, note, hint) { // a trade from the comma
   }
   if (!(qty > 0)) return { err: 'That comes to nothing. Check the size and the price.' };
   var inst = b.desk.state.inst || {}, nm = deskNames(b).of(id), t = E.fundClean({ k: 'STK', side: side, id: id, qty: qty, px: p, ccy: ccy, fx: fx, desk: inst[id] ? inst[id].sector : '', note: note || '', src: typed ? 'typed' : 'price sheet', name: nm && nm !== id ? nm : '' }, base);
-  if (!t) return { err: 'That ticker is not in a form the desk knows. Use letters and digits, with an exchange in front if you like, as in LON:AZN.' };
+  if (!t) return { err: 'That ticker is not in a form the desk knows. Use letters and digits, with an exchange in front if you like, as in LON:VOD.' };
   var value = t.qty * t.px * t.mult * t.fx, shares = pence ? t.qty * 100 : t.qty, held = pos ? pos.qty : 0, after = b.cash + (side === 'B' ? -value : value), warn = [];
   if (side === 'B' && after < -0.005) warn.push('That is ' + conM(-after) + ' more than the fund has in cash.');
   if (side === 'S' && t.qty > held + 1e-9) warn.push(held > 1e-9 ? 'The fund holds only ' + fqty(pence ? held * 100 : held) + ', so the rest would be a short position.' : 'The fund does not hold it, so this opens a short position.');
@@ -8966,6 +9100,157 @@ function riskModelSec(b, su, R) {
 function riskJump() { // a line of jumps down a long page
   return '<p class="rkjump" id="rk-jump">On this page: ' + [['rk-limits', 'Limits'], ['strat-sec', 'SAA and TAA'], ['rk-var', 'A bad spell'], ['rk-model', 'The model'], ['rk-where', 'Where the risk comes from'], ['rk-holdings', 'Holding by holding'], ['rk-attr', 'Where the return came from'], ['rk-bl', 'Guide weights']].map(function (x) { return '<button class="link" data-act="rk-jump" data-id="' + x[0] + '">' + x[1] + '</button>'; }).join(' · ') + '</p>';
 }
+/* ---------- the dashboard: the fund on one screen, as panels ----------
+   Each panel sums up a page that already exists and its header links there. Nothing is entered or saved here, so the
+   dashboard reads the same on the committee's desk and on the members' view-only copy. */
+var DASH_TOP = 8; // how many holdings the exposure panel names before the rest are added together
+function dPanel(id, cls, title, body, link) {
+  return '<section class="pnl ' + cls + '" id="' + id + '"><header><h3>' + title + '</h3>' + (link ? '<a href="#' + link[0] + '">' + link[1] + ' <span aria-hidden="true">→</span></a>' : '') + '</header><div class="pb">' + body + '</div></section>';
+}
+function dBars(rows) { // rows: { name (html), v (a share of the fund), val (text), tip, cls }; the longest bar fills the track
+  var max = 0; rows.forEach(function (r) { if (Math.abs(r.v) > max) max = Math.abs(r.v); });
+  return '<div class="dbars">' + rows.map(function (r) {
+    var w = max > 0 ? Math.abs(r.v) / max * 100 : 0;
+    return '<div class="dbr"' + (r.tip ? tip(r.tip) : '') + '><span class="n">' + r.name + '</span><span class="b"><i class="' + (r.cls || '') + '" style="width:' + (r.v ? Math.max(w, 1.5) : 0).toFixed(1) + '%"></i></span><span class="v">' + (r.val || pct(r.v, 1)) + '</span></div>';
+  }).join('') + '</div>';
+}
+function dashDay(p) { var q = p.meta.k === 'STK' && p.markSrc === 'live' ? PXF.rows[String(p.meta.id).toUpperCase()] : null; return q && q.day !== null && fin(q.day) ? q.day : null; } // today's move, where the price sheet has it
+function dashShort(m) { return m.k === 'STK' ? bareTicker(m.id) : posName(m).slice(0, 26); }
+function dashLimits(b) { // every limit with where the fund stands; without a year of prices only the ones that need no model
+  var rows = null, full = false;
+  if (b.positions.length && !deskGate('', '', b)) { var su = riskSetup(b); if (su.hold.length) { rows = riskLimitRows(b, su, riskRun(su)); full = true; } }
+  if (!rows) {
+    var SV = riskLimSaved(), L = SV.L, sectorOf = sectorFn(b), secW = {}, topPos = null, topSec = null;
+    b.positions.forEach(function (p) {
+      var w = b.nav > 0 ? Math.abs(p.exposure) / b.nav : 0, s = sectorOf(p);
+      if (!topPos || w > topPos.v) topPos = { v: w, name: dashShort(p.meta) };
+      secW[s] = (secW[s] || 0) + w;
+    });
+    Object.keys(secW).forEach(function (s) { if (!topSec || secW[s] > topSec.v) topSec = { v: secW[s], name: s }; });
+    var simple = { pos: topPos || { v: 0 }, sector: topSec || { v: 0 }, cash: { v: b.nav > 0 ? b.cash / b.nav : 0 } };
+    rows = RK_LIMITS.map(function (d) {
+      var unit = d[5], lim = fin(L[d[0]]) ? (unit === '%' ? L[d[0]] / 100 : L[d[0]]) : null, x = simple[d[0]], st = 'none';
+      if (!x) return { id: d[0], name: d[1], kind: d[2], unit: unit, now: null, who: '', limit: lim, amber: lim === null ? null : d[3] * lim, status: 'wait', word: 'Needs a year of prices' };
+      if (lim !== null) st = d[2] === 'max' ? (x.v > lim + 1e-9 ? 'over' : (x.v > d[3] * lim ? 'close' : 'ok')) : (x.v < lim - 1e-9 ? 'over' : (x.v < d[3] * lim ? 'close' : 'ok'));
+      return { id: d[0], name: d[1], kind: d[2], unit: unit, now: x.v, who: x.name || '', limit: lim, amber: lim === null ? null : d[3] * lim, status: st, word: st === 'none' ? 'No limit set' : (st === 'ok' ? 'Within' : (st === 'close' ? 'Warning: close to it' : (d[2] === 'max' ? 'Over the limit' : 'Under the minimum'))) };
+    });
+  }
+  return { rows: rows, full: full };
+}
+var DASH_ST = { ok: ['✓', 'Within'], close: ['◆', 'Close'], over: ['▲', 'Over'], none: ['', 'No limit'], wait: ['', 'Waiting'] };
+function dashUse(r) { // how much of the limit is used, 0 to 1 and beyond; for a minimum, how close the fund is to falling under it
+  if (r.limit === null || r.now === null) return null;
+  if (r.kind === 'max') return r.limit > 0 ? r.now / r.limit : (r.now > 0 ? 2 : 0);
+  return r.now > 0 ? r.limit / r.now : 2;
+}
+function dashLimitPanel(LM) {
+  var set = LM.rows.filter(function (r) { return r.limit !== null && r.status !== 'wait'; }), n = { ok: 0, close: 0, over: 0 };
+  set.forEach(function (r) { n[r.status]++; });
+  var h = '<div class="dcount"><div class="ok"><b>' + n.ok + '</b><span>✓ within</span></div><div class="close"><b>' + n.close + '</b><span>◆ close</span></div><div class="over"><b>' + n.over + '</b><span>▲ over</span></div></div>';
+  h += '<div class="tw"><table class="t tight dlim"><thead><tr><th class="l">Limit</th><th>Now</th><th>Allowed</th><th class="l">Used</th><th class="l">Status</th></tr></thead><tbody>' + LM.rows.map(function (r) {
+    var u = dashUse(r), amberAt = r.kind === 'max' ? (r.limit ? r.amber / r.limit : null) : (r.amber ? r.limit / r.amber : null), g = DASH_ST[r.status];
+    return '<tr class="st-' + r.status + '"><td class="name l">' + esc(r.name) + (r.who ? '<small>' + esc(r.who) + '</small>' : '') + '</td><td>' + (r.now === null ? DASH : riskShow(r, r.now)) + '</td><td>' + (r.limit === null ? DASH : (r.kind === 'min' ? '≥ ' : '≤ ') + riskShow(r, r.limit)) + '</td>' +
+      '<td class="l">' + (u === null ? '<span class="dim">' + DASH + '</span>' : '<span class="ubar ' + r.status + '"' + tip([r.name, 'Now ' + riskShow(r, r.now) + ', allowed ' + (r.kind === 'min' ? 'at least ' : 'at most ') + riskShow(r, r.limit), r.kind === 'max' ? Math.round(u * 100) + '% of the limit used' : 'The floor is ' + Math.round(u * 100) + '% of what the fund has']) + '><i style="width:' + Math.min(Math.max(u, 0), 1) * 100 + '%"></i>' + (amberAt !== null && amberAt < 1 ? '<em style="left:' + (amberAt * 100).toFixed(0) + '%"></em>' : '') + '</span>') + '</td>' +
+      '<td class="l"><span class="lst ' + r.status + '">' + (g[0] ? g[0] + ' ' : '') + g[1] + '</span></td></tr>';
+  }).join('') + '</tbody></table></div>';
+  h += '<p class="note">' + (LM.full ? 'Checked against the fund as it stands now. The tick on each bar is where amber starts.' : 'Limits that need the risk model (volatility, bad day, market loading) are checked ' + (online ? 'once a year of prices has been read.' : 'on the society’s website, where the price sheet can be read.')) + (riskLimSaved().own ? '' : ' These are starting limits: the committee has not saved its own yet.') + '</p>';
+  return h;
+}
+function vDash() {
+  fundConfig(); fundStale();
+  if (socWaiting()) return socWaitPage('Dashboard');
+  var gate = siteGate('Dashboard'); if (gate) return gate;
+  pxLoad(false); if (typeof histAll === 'function') histAll(); siteNews(false);
+  var b = fundData(), cfg = FUND.cfg, st = b.desk.state, now = Date.now(), nav = b.nav, put = b.capital + b.paidIn, fundRet = put > 0 ? b.pnl / put : 0, sectorOf = sectorFn(b), kinds = E.FUND_KINDS;
+  var share = function (v) { return nav > 0 ? v / nav : 0; }, pos = b.positions.filter(function (p) { return Math.abs(p.qty) > 1e-9; });
+  // the figures across the top
+  var bms = benchRows(), main = bms.filter(function (x) { return x.id === cfg.benchTicker && x.home !== null; })[0], dayPnl = 0, dayN = 0;
+  pos.forEach(function (p) { var d = dashDay(p); if (d !== null && d > -1) { dayPnl += p.value * d / (1 + d); dayN++; } });
+  var figsList = [{ k: 'Fund value', v: fm(nav), s: 'started with ' + fm(b.capital) + (b.paidIn ? ', ' + fm(b.paidIn, true) + ' paid in since' : '') },
+    { k: 'P&amp;L', v: fm(b.pnl, true), c: pnlCls(b.pnl), s: pct(fundRet, 2, true) + ' since the start' }];
+  if (dayN) figsList.push({ k: 'Today', v: fm(dayPnl, true), c: pnlCls(dayPnl), s: pct(share(dayPnl), 2, true) + ' of the fund · ' + dayN + ' of ' + pos.length + ' priced live' });
+  if (main) figsList.push({ k: 'vs ' + esc(main.name), v: leadTxt(fundRet - main.home), c: retCls(fundRet - main.home), s: esc(main.name) + ' ' + pct(main.home, 1, true) + ' over the same time' });
+  figsList.push({ k: 'Cash', v: fm(b.cash), s: pct(share(b.cash), 1) + ' of the fund' }, { k: 'Invested', v: fm(b.gross), s: pos.length + (pos.length === 1 ? ' position' : ' positions') });
+  var h = '<section class="sec dashtop"><h2>Dashboard</h2><div class="dtools">' + (online && cfg.feed ? '<span class="row">' + refreshBtn() + '</span>' : '') + (shared() ? '' : viewBar()) + '</div>' + figs(figsList) + '</section>';
+  if (!b.events.length) return h + '<section class="sec"><h2>No trades yet</h2><p class="lede">The fund is all cash. Place the first trade on the <a href="#trade">Trade</a> page and this page fills in.</p></section>';
+
+  // limits
+  var LM = dashLimits(b), panels = dPanel('d-limits', 'w5 h2', 'Limits monitor', dashLimitPanel(LM), ['frisk', 'Fund risk']);
+
+  // exposure by holding
+  var byExp = pos.slice().sort(function (x, y) { return Math.abs(y.exposure) - Math.abs(x.exposure); }), topRows = byExp.slice(0, DASH_TOP).map(function (p) {
+    var m = p.meta, w = share(Math.abs(p.exposure));
+    return { name: mkLink(m.id, dashShort(m)), v: w, cls: p.qty < 0 ? 'short' : '', tip: [posName(m), pct(w, 1) + ' of the fund' + (p.qty < 0 ? ', held short' : ''), fm(m.k === 'FUT' ? p.exposure : p.value), sectorOf(p)] };
+  });
+  if (byExp.length > DASH_TOP) { var restV = 0; byExp.slice(DASH_TOP).forEach(function (p) { restV += share(Math.abs(p.exposure)); }); topRows.push({ name: (byExp.length - DASH_TOP) + ' more', v: restV, cls: 'rest', tip: [(byExp.length - DASH_TOP) + ' smaller holdings', pct(restV, 1) + ' of the fund'] }); }
+  panels += dPanel('d-hold', 'w4', 'Exposure by holding', pos.length ? dBars(topRows) + '<p class="note">Share of the fund’s value; cash is the other ' + pct(share(b.cash), 1) + '. Click a name for its chart.</p>' : '<p class="note">Every position has been closed.</p>', ['fund', 'Fund']);
+
+  // alerts: what needs a look, most pressing first
+  var al = [];
+  LM.rows.forEach(function (r) { if (r.status === 'over') al.push({ c: 'bad', g: '▲', t: esc(r.name) + ' is ' + (r.kind === 'max' ? 'over its limit' : 'under its minimum') + ': ' + riskShow(r, r.now) + ' against ' + riskShow(r, r.limit) + (r.who ? ' (' + esc(r.who) + ')' : ''), to: 'frisk' }); });
+  LM.rows.forEach(function (r) { if (r.status === 'close') al.push({ c: 'warn', g: '◆', t: esc(r.name) + ' is close to its limit: ' + riskShow(r, r.now) + ' against ' + riskShow(r, r.limit) + (r.who ? ' (' + esc(r.who) + ')' : ''), to: 'frisk' }); });
+  var D = calData(b), soon = D.evs.filter(function (c) { return c.at > now - CAL_GRACE && c.at - now < 36 * 3600000; }).sort(function (x, y) { return x.at - y.at; });
+  soon.slice(0, 3).forEach(function (c) { al.push({ c: 'info', g: '●', t: esc(c.title) + ': ' + calDate(c) + (c.day ? '' : ', ' + calTime(c)) + ' (' + esc(calWhen(c, now)) + ')' + (calIsHeld(D, c) ? ' · the fund holds it' : ''), to: 'news' }); });
+  var fresh = briefList(D).filter(function (c) { return c.at > now - 3 * 86400000; })[0];
+  if (fresh) { var fb = D.brief[fresh.id].brief; al.push({ c: 'info', g: '●', t: 'Written up: ' + esc(fb.head || fresh.title) + (E.BRIEF_TONES[fb.tone] ? ' · ' + esc(E.BRIEF_TONES[fb.tone]) : ''), to: 'news' }); }
+  var notLive = pos.filter(function (p) { return p.markSrc !== 'live'; });
+  if (notLive.length && online && cfg.feed && PXF.order.length) al.push({ c: 'warn', g: '◆', t: notLive.length + (notLive.length === 1 ? ' holding is' : ' holdings are') + ' on the last recorded price, not a live one: ' + esc(notLive.slice(0, 4).map(function (p) { return dashShort(p.meta); }).join(', ')) + (notLive.length > 4 ? '…' : ''), to: 'fund' });
+  var tk = st.tasks.filter(function (x) { return !x.task.weekly; }), hi = tk.filter(function (x) { return x.task.status === 'Not started' && x.task.pri === 'High'; }).length, prog = tk.filter(function (x) { return x.task.status === 'In progress'; }).length;
+  if (hi) al.push({ c: 'warn', g: '◆', t: hi + ' high-priority ' + (hi === 1 ? 'task has' : 'tasks have') + ' not been started', to: 'tasks' });
+  if (prog) al.push({ c: 'info', g: '●', t: prog + (prog === 1 ? ' task is' : ' tasks are') + ' in progress', to: 'tasks' });
+  panels += dPanel('d-alerts', 'w3', 'Alerts' + (al.length ? ' <i class="nb">' + al.length + '</i>' : ''), al.length ? '<ul class="dal">' + al.slice(0, 9).map(function (a) { return '<li class="' + a.c + '"><i aria-hidden="true">' + a.g + '</i><a href="#' + a.to + '">' + a.t + '</a></li>'; }).join('') + '</ul>' : '<p class="note">Nothing needs a look: no limit is close, and no date falls in the next day and a half.</p>');
+
+  // by sector, by currency, by kind
+  var sw = {}, sv = {}, cw = {}, kw = {};
+  pos.forEach(function (p) {
+    var s = sectorOf(p), a = Math.abs(p.exposure), c = p.meta.k === 'CRYPTO' ? 'USD' : (p.meta.ccy === 'GBX' ? 'GBP' : (p.meta.ccy || cfg.base));
+    sw[s] = (sw[s] || 0) + a; (sv[s] = sv[s] || []).push(dashShort(p.meta)); cw[c] = (cw[c] || 0) + a; kw[p.meta.k] = (kw[p.meta.k] || 0) + a;
+  });
+  var secRows = Object.keys(sw).sort(function (x, y) { return sw[y] - sw[x]; }).map(function (s) { return { name: esc(s), v: share(sw[s]), tip: [s, pct(share(sw[s]), 1) + ' of the fund', fm(sw[s]), sv[s].join(', ')] }; });
+  panels += dPanel('d-sector', 'w4', 'Sector exposure', secRows.length ? dBars(secRows) + '<p class="note">Share of the fund’s value in each sector. Point at a bar to see what is in it.</p>' : '<p class="note">Every position has been closed.</p>', ['fund', 'Fund']);
+  if (b.cash > 0) cw[cfg.base] = (cw[cfg.base] || 0) + b.cash;
+  var ccyRows = Object.keys(cw).sort(function (x, y) { return cw[y] - cw[x]; }).map(function (c) { return { name: esc(c) + ' <small>' + esc(ccyPlain(c)) + '</small>', v: share(cw[c]), tip: [c + ', ' + ccyPlain(c), pct(share(cw[c]), 1) + ' of the fund', fm(cw[c]) + (c === cfg.base && b.cash > 0 ? ', cash included' : '')] }; });
+  var kOrder = Object.keys(kinds).filter(function (k) { return kw[k] > 0; }), parts = kOrder.map(function (k) { return { name: kinds[k], v: share(kw[k]), cls: 'c' + (Object.keys(kinds).indexOf(k) % 8 + 1), amt: kw[k] }; });
+  if (b.cash > 0) parts.push({ name: 'Cash', v: share(b.cash), cls: 'cx', amt: b.cash });
+  var tot = 0; parts.forEach(function (x) { tot += x.v; });
+  var mix = '<div class="dstack" role="img" aria-label="' + esc('What the fund is made of: ' + parts.map(function (x) { return x.name + ' ' + pct(x.v, 1); }).join(', ')) + '">' + parts.map(function (x) { return '<i class="' + x.cls + '" style="flex:' + Math.max(x.v / (tot || 1), 0.004).toFixed(4) + '"' + tip([x.name, pct(x.v, 1) + ' of the fund', fm(x.amt)]) + '></i>'; }).join('') + '</div>' +
+    '<div class="pielg dlg">' + parts.map(function (x) { return '<i class="sw ' + x.cls + '"></i><span class="nm">' + esc(x.name) + '</span><span class="val">' + pct(x.v, 1) + '</span>'; }).join('') + '</div>';
+  panels += dPanel('d-ccy', 'w3', 'Currency exposure', dBars(ccyRows) + '<p class="note">The currency each holding is priced in. Cash sits in ' + esc(ccyPlain(cfg.base)) + '.</p>', ['hedge', 'Hedge']);
+
+  // movers
+  var mv = pos.map(function (p) { var cost = Math.abs(p.value) - p.unreal; return { p: p, day: dashDay(p), since: cost > 0 && fin(p.unreal) ? p.unreal / cost : null }; }), anyDay = mv.some(function (x) { return x.day !== null; });
+  mv.sort(function (x, y) { var a = anyDay ? x.day : x.since, c = anyDay ? y.day : y.since; return (c === null ? -9 : c) - (a === null ? -9 : a) || ((y.since === null ? -9 : y.since) - (x.since === null ? -9 : x.since)); });
+  var mvShow = mv.length > 10 ? mv.slice(0, 5).concat(mv.slice(-5)) : mv;
+  panels += dPanel('d-movers', 'w5', 'Winners and losers', mv.length ? '<div class="tw"><table class="t tight dmv"><thead><tr><th class="l">Holding</th>' + (anyDay ? '<th>Today</th>' : '') + '<th>Since bought</th><th>P&amp;L</th></tr></thead><tbody>' + mvShow.map(function (x) {
+    var m = x.p.meta;
+    return '<tr><td class="name l">' + mkLink(m.id, dashShort(m)) + '</td>' + (anyDay ? (x.day === null ? '<td class="na">' + DASH + '</td>' : '<td class="' + retCls(x.day, 2) + '">' + (x.day > 0.00005 ? '▲ ' : (x.day < -0.00005 ? '▼ ' : '')) + pct(x.day, 2, true) + '</td>') : '') + '<td class="' + retCls(x.since, 1) + '">' + pct(x.since, 1, true) + '</td><td class="' + pnlCls(x.p.unreal) + '">' + fm(x.p.unreal, true) + '</td></tr>';
+  }).join('') + '</tbody></table></div><p class="note">' + (anyDay ? 'Sorted by today’s move, the change since the previous close. A dash means the price sheet has no live price for it.' : 'Sorted by the gain or loss since the fund bought.') + (mv.length > 10 ? ' The five best and the five worst of ' + mv.length + '.' : '') + '</p>' : '<p class="note">Every position has been closed.</p>', ['markets', 'Markets']);
+
+  // the calendar
+  var up = D.evs.filter(function (c) { return c.at > now - CAL_GRACE && c.at - now < 28 * 86400000; }).sort(function (x, y) { return x.at - y.at; }).slice(0, 6);
+  panels += dPanel('d-cal', 'w4', 'Events calendar', up.length ? '<ul class="dev">' + up.map(function (c) {
+    return '<li><span class="dt"><b>' + calDate(c) + '</b>' + (c.day ? '' : '<small>' + calTime(c) + '</small>') + '</span><span class="dtx">' + esc(c.title) + '<small>' + calKind(c.kind) + ' ' + esc(calWhen(c, now)) + (calIsHeld(D, c) ? ' · <b>held</b>' : '') + '</small></span></li>';
+  }).join('') + '</ul>' : '<p class="note">No dates in the next four weeks.</p>', ['news', 'News']);
+
+  // the latest market wrap and write-up
+  var dl = (st.daily || [])[0], wrap = '';
+  if (dl) {
+    var q = dl.daily, dd = dailyDay(q.day);
+    wrap = '<p class="dwk">' + CAL_DOW[dd.getDay()] + ' ' + dd.getDate() + ' ' + CAL_MON[dd.getMonth()] + ' · market wrap</p>' + (q.head ? '<p class="dwh"><a href="#news">' + esc(q.head) + '</a></p>' : '') +
+      (q.moves.length ? '<ul class="dwm">' + q.moves.slice(0, 5).map(function (m) { return '<li><span>' + esc(m.n) + '</span><span class="r"><b>' + esc(m.v || DASH) + '</b>' + (m.c ? ' <em class="' + (m.d === 'up' ? 'pos' : (m.d === 'down' ? 'neg' : '')) + '">' + (m.d === 'up' ? '▲ ' : (m.d === 'down' ? '▼ ' : '')) + esc(m.c) + '</em>' : '') + '</span></li>'; }).join('') + '</ul>' : '');
+  }
+  if (fresh) wrap += '<p class="dwk">' + calDate(fresh) + ' · what just happened</p><p class="dwh sm"><a href="#news">' + esc(D.brief[fresh.id].brief.head || fresh.title) + '</a> ' + briefTone(D.brief[fresh.id].brief.tone) + '</p>';
+  panels += dPanel('d-news', 'w3', 'Markets today', wrap || '<p class="note">No market wrap has been written yet. One is added each weekday evening.</p>', ['news', 'News']);
+
+  // the fund's value over time, and what was last done on the desk
+  var ser = socSeries(b, st.hist);
+  panels += dPanel('d-nav', 'w7 h2', 'Fund value over time', socChart(b, ser), ['fund', 'Fund']);
+  panels += dPanel('d-mix', 'w5', 'What the fund is made of', mix, ['fund', 'Fund']);
+  var recs = b.desk.records.slice().sort(function (x, y) { return y.at - x.at; }).slice(0, 6);
+  panels += dPanel('d-log', 'w5', 'Latest on the desk', recs.length ? '<ul class="dlog">' + recs.map(function (r) { var w = logWhat(r); return '<li><span class="dt">' + esc(when(r.at)) + '</span><span class="dtx"><b>' + esc(w.what) + '</b> ' + esc(w.text.length > 96 ? w.text.slice(0, 94).replace(/\s+\S*$/, '') + '…' : w.text) + (r.who && r.who !== w.what ? '<small>' + esc(r.who) + '</small>' : '') + '</span></li>'; }).join('') + '</ul>' : '<p class="note">Nothing has been entered yet.</p>', ['log', 'Log book']);
+
+  return h + '<div class="dash" id="dash">' + panels + '</div>';
+}
 
 /* ---------- shared view pieces ---------- */
 function argmax(a) { var b = 0; for (var i = 1; i < a.length; i++) if (a[i] > a[b]) b = i; return b; }
@@ -9326,10 +9611,33 @@ function vGloss() {
 }
 
 /* ---------- render ---------- */
-var VIEWS = { book: vBook, risk: vRisk, sizing: vSizing, performance: vPerf, currency: vCcy, scenarios: vScen, optimizer: vOpt, platform: vPlatform, strategies: vStrats, desk: vDesk, fund: vFund, markets: vMarkets, news: vNews, console: vConsole, log: vLog, frisk: vFrisk, hedge: vHedge, options: vOptions, trade: vTrade, income: vIncome, research: vResearch, tasks: vTasks, factors: vFactors, glossary: vGloss };
+var VIEWS = { dash: vDash, book: vBook, risk: vRisk, sizing: vSizing, performance: vPerf, currency: vCcy, scenarios: vScen, optimizer: vOpt, platform: vPlatform, strategies: vStrats, desk: vDesk, fund: vFund, markets: vMarkets, news: vNews, console: vConsole, log: vLog, frisk: vFrisk, hedge: vHedge, options: vOptions, trade: vTrade, income: vIncome, research: vResearch, tasks: vTasks, factors: vFactors, glossary: vGloss };
+function deskStatus() { // the top bar on the fund desk's pages: whose desk this is, which copy, and how fresh the prices are
+  var bits = [];
+  if (SOC.mode === 'site') { if (SITE.status !== 'open') bits.push('locked: members only'); else { bits.push('members’ view-only copy' + (SITE.at ? ', saved ' + esc(when(SITE.at)) : '')); if (PXF.at) bits.push('prices read ' + esc(when(PXF.at))); } }
+  else if (SOC.mode === 'claude') bits.push(socCanWrite() ? 'the committee’s desk' : 'view only');
+  else bits.push('private desk in this browser');
+  return '<strong>' + esc(FUND.cfg.name || 'Fund desk') + '</strong><br>' + bits.join(' · ');
+}
 function renderStatus() {
+  if ((VIEW_GROUP[S.view] || 'fund') === 'fund') { $('status').innerHTML = deskStatus(); return; }
   var who = S.src === 'manual' ? 'Your own book' : 'Sample book';
   $('status').innerHTML = '<strong>' + who + '</strong><br>' + (FIT ? 'Model fitted to prices to ' + esc(fmtDate(FIT.asOf)) : 'Built-in model estimates') + (SYNC.busy ? ' · syncing' : '');
+}
+var VIEW_GROUP = { book: 'book', risk: 'book', sizing: 'book', performance: 'book', currency: 'book', scenarios: 'book', optimizer: 'book', platform: 'plat', strategies: 'plat', desk: 'plat', factors: 'ref', glossary: 'ref' }; // every other page belongs to the fund desk
+var THEME_KEY = 'orrery.theme', THEME_NAMES = { '': 'Auto', dark: 'Dark', light: 'Light' };
+function themeNow() { var t = document.documentElement.getAttribute('data-theme'); return t === 'dark' || t === 'light' ? t : ''; }
+function themeSet(t) { // dark, light, or '' to follow the device; remembered in this browser only
+  if (t) document.documentElement.setAttribute('data-theme', t); else document.documentElement.removeAttribute('data-theme');
+  try { if (t) localStorage.setItem(THEME_KEY, t); else localStorage.removeItem(THEME_KEY); } catch (e) { /* private browsing: the choice lasts for this visit */ }
+  var l = $('theme-lbl'); if (l) l.textContent = THEME_NAMES[t] || 'Auto';
+  if (typeof ARC !== 'undefined') ARC.cols = null; // the arcade reads its colours again
+}
+function themeStart() { var t = ''; try { t = localStorage.getItem(THEME_KEY) || ''; } catch (e) { /* ignore */ } themeSet(t === 'dark' || t === 'light' ? t : ''); }
+function shellPaint() { // which section the rail lights, and which strip of pages shows
+  var g = VIEW_GROUP[S.view] || 'fund', rb = document.querySelectorAll('#rail .rb[data-g]');
+  document.body.setAttribute('data-g', g);
+  for (var i = 0; i < rb.length; i++) { if (rb[i].getAttribute('data-g') === g) rb[i].setAttribute('aria-current', 'true'); else rb[i].removeAttribute('aria-current'); }
 }
 var PENDING = false, CONFIRM = null, MISSED = {}, SEQ = 0;
 function typing() { var a = document.activeElement; return !!(a && $('view').contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); }
@@ -9339,7 +9647,7 @@ function render() {
   PENDING = false; TS = {};
   var links = $('tabs').querySelectorAll('a');
   for (var i = 0; i < links.length; i++) { if (links[i].getAttribute('href') === '#' + S.view) links[i].setAttribute('aria-current', 'page'); else links[i].removeAttribute('aria-current'); }
-  renderStatus(); closePop(); hideTip();
+  shellPaint(); renderStatus(); closePop(); hideTip();
   $('view').innerHTML = VIEWS[S.view]();
   calBadgeNow();
 }
@@ -9475,6 +9783,7 @@ document.addEventListener('click', function (ev) {
   var act = t.getAttribute('data-act'), id = t.getAttribute('data-id');
   if (CONFIRM && act !== CONFIRM) { CONFIRM = null; if (act !== 'edit') paintSource(); }
   if (act === 'pop-x') closePop();
+  else if (act === 'theme') { var th = themeNow(); themeSet(th === '' ? 'dark' : (th === 'dark' ? 'light' : '')); if (!arcHolds()) render(); }
   else if (act === 'empty') { if (!guard('empty')) { S.positions = []; S.cash = 0; S.src = 'manual'; S.origin = null; S.navReported = null; S.syncedAt = null; S.spots = {}; S.opt.off = {}; S.editing = false; SYNC.error = null; SYNC.failed = []; changed(); } }
   else if (act === 'prices') sync(false, true);
   else if (act === 'edit') { S.editing = !S.editing; paintSource(); }
@@ -9727,7 +10036,7 @@ window.addEventListener('hashchange', function () { SOC.msg = null; route(); win
 document.addEventListener('visibilitychange', function () { if (!document.hidden && FUND.pending && (S.view === 'fund' || S.view === 'trade')) fundLoad(true); });
 
 /* ---------- start ---------- */
-socStart(); loadSeries(); compute(); route();
+themeStart(); socStart(); loadSeries(); compute(); route();
 setInterval(function () { if (!document.hidden && socView()) pxLoad(false); }, 30000); // the price sheet is read again about once a minute while a desk page is open
 if (!window.claude) refreshFx(true); // outside Claude the page may fetch the day's exchange rates itself
 getMcp().then(function (m) {
